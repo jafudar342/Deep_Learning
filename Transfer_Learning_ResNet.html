@@ -1,0 +1,1552 @@
+<!DOCTYPE html>
+<html lang="en" class="scroll-smooth">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Transfer Learning using ResNet50 on MNIST — B.Sc. CS Deep Learning Lab</title>
+
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+
+  <!-- Google Fonts: Inter & JetBrains Mono -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet" />
+
+  <!-- KaTeX for crisp math rendering -->
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css" />
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js"></script>
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/contrib/auto-render.min.js"></script>
+
+  <style>
+    body {
+      font-family: 'Inter', sans-serif;
+      background-color: #f8fafc;
+      color: #0f172a;
+    }
+    code, pre {
+      font-family: 'JetBrains Mono', monospace;
+    }
+
+    /* Syntax Highlighting Colors (Dark Slate Theme) */
+    .tok-kw { color: #c084fc; font-weight: 600; }
+    .tok-fn { color: #38bdf8; }
+    .tok-str { color: #4ade80; }
+    .tok-num { color: #fb923c; }
+    .tok-cm { color: #94a3b8; font-style: italic; }
+    .tok-cls { color: #facc15; }
+
+    /* Animated dashed flow for SVGs */
+    @keyframes dashFlow {
+      to { stroke-dashoffset: -24; }
+    }
+    @keyframes dashFlowReverse {
+      to { stroke-dashoffset: 24; }
+    }
+    .animate-flow {
+      stroke-dasharray: 6 6;
+      animation: dashFlow 0.9s linear infinite;
+    }
+    .animate-flow-rev {
+      stroke-dasharray: 6 6;
+      animation: dashFlowReverse 1.1s linear infinite;
+    }
+
+    /* Active TOC link */
+    .toc-link.active {
+      background-color: #eef2ff;
+      color: #4f46e5;
+      font-weight: 700;
+      border-left-color: #4f46e5;
+    }
+
+    /* Custom Scrollbar */
+    ::-webkit-scrollbar { width: 8px; height: 8px; }
+    ::-webkit-scrollbar-track { background: #f1f5f9; }
+    ::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 9999px; }
+    ::-webkit-scrollbar-thumb:hover { background: #94a3b8; }
+  </style>
+</head>
+<body class="antialiased selection:bg-indigo-200 selection:text-indigo-900">
+
+  <!-- Top Reading Progress Bar -->
+  <div class="fixed top-0 left-0 w-full h-1.5 bg-slate-200 z-50">
+    <div id="reading-progress" class="h-full w-0 bg-gradient-to-r from-indigo-600 via-pink-500 to-orange-500 transition-all duration-150"></div>
+  </div>
+
+  <!-- Toast Notification (replaces alert) -->
+  <div id="toast" class="fixed bottom-6 right-6 z-50 hidden items-center gap-2 bg-slate-900 text-white px-4 py-3 rounded-xl shadow-xl border border-slate-700 text-sm font-medium transition-all">
+    <span class="inline-block w-2.5 h-2.5 rounded-full bg-emerald-400"></span>
+    <span id="toast-msg">Copied to clipboard!</span>
+  </div>
+
+  <!-- Mobile Top Nav -->
+  <header class="lg:hidden sticky top-1.5 z-40 bg-white/90 backdrop-blur-md border-b border-slate-200 px-4 py-3 flex items-center justify-between shadow-sm">
+    <div class="flex items-center gap-2">
+      <span class="w-8 h-8 rounded-lg bg-gradient-to-br from-indigo-600 to-pink-600 text-white font-extrabold flex items-center justify-center text-sm shadow">DL</span>
+      <div>
+        <div class="text-xs font-bold text-indigo-600 uppercase tracking-wider">B.Sc. CS • Sem V</div>
+        <div class="text-sm font-extrabold text-slate-900 leading-tight">ResNet50 on MNIST</div>
+      </div>
+    </div>
+    <button id="mobile-menu-btn" class="p-2 rounded-lg bg-indigo-50 text-indigo-700 font-semibold text-xs border border-indigo-200">
+      Contents ☰
+    </button>
+  </header>
+
+  <!-- Mobile Drawer -->
+  <div id="mobile-drawer" class="lg:hidden fixed inset-0 z-50 hidden bg-slate-900/50 backdrop-blur-sm">
+    <div class="w-72 max-w-[85vw] h-full bg-white p-5 overflow-y-auto shadow-2xl">
+      <div class="flex items-center justify-between mb-4 pb-3 border-b border-slate-200">
+        <span class="font-extrabold text-indigo-700">Lab Contents</span>
+        <button id="mobile-close-btn" class="px-2.5 py-1 rounded-lg bg-slate-100 text-slate-700 font-bold text-sm">✕</button>
+      </div>
+      <nav id="mobile-toc" class="space-y-1 text-sm"></nav>
+    </div>
+  </div>
+
+  <!-- Main Layout Container -->
+  <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-6 pb-20 flex flex-col lg:flex-row gap-8">
+
+    <!-- Sticky Left Sidebar TOC (Desktop) -->
+    <aside class="hidden lg:block w-64 shrink-0">
+      <div class="sticky top-8 bg-white rounded-2xl border border-slate-200 shadow-sm p-4">
+        <div class="flex items-center gap-2.5 pb-3 mb-3 border-b border-slate-100">
+          <div class="w-9 h-9 rounded-xl bg-gradient-to-br from-indigo-600 via-purple-600 to-pink-500 text-white font-black flex items-center justify-center shadow-md">R50</div>
+          <div>
+            <div class="text-[11px] font-bold uppercase tracking-wider text-indigo-600">Deep Learning Lab</div>
+            <div class="text-sm font-extrabold text-slate-900">B.Sc. Sem V</div>
+          </div>
+        </div>
+        <nav id="desktop-toc" class="space-y-1 text-xs font-medium text-slate-600">
+          <a href="#overview" class="toc-link block px-3 py-2 rounded-lg border-l-2 border-transparent hover:bg-slate-50 transition">1. Overview &amp; Aim</a>
+          <a href="#theory" class="toc-link block px-3 py-2 rounded-lg border-l-2 border-transparent hover:bg-slate-50 transition">2. Theory &amp; Skip Connections</a>
+          <a href="#step1" class="toc-link block px-3 py-2 rounded-lg border-l-2 border-transparent hover:bg-slate-50 transition">3. Step 1: Imports &amp; Config</a>
+          <a href="#step2" class="toc-link block px-3 py-2 rounded-lg border-l-2 border-transparent hover:bg-slate-50 transition">4. Step 2: Load &amp; Split MNIST</a>
+          <a href="#step3" class="toc-link block px-3 py-2 rounded-lg border-l-2 border-transparent hover:bg-slate-50 transition">5. Step 3: Preprocessing &amp; tf.data</a>
+          <a href="#step4-5" class="toc-link block px-3 py-2 rounded-lg border-l-2 border-transparent hover:bg-slate-50 transition">6. Steps 4–5: ResNet50 &amp; Head</a>
+          <a href="#step6-7" class="toc-link block px-3 py-2 rounded-lg border-l-2 border-transparent hover:bg-slate-50 transition">7. Steps 6–7: Two-Phase Training</a>
+          <a href="#step8-9" class="toc-link block px-3 py-2 rounded-lg border-l-2 border-transparent hover:bg-slate-50 transition">8. Steps 8–9: Eval &amp; Plots</a>
+          <a href="#viva" class="toc-link block px-3 py-2 rounded-lg border-l-2 border-transparent hover:bg-slate-50 transition">9. Result &amp; Viva Flashcards</a>
+        </nav>
+        <div class="mt-4 pt-3 border-t border-slate-100">
+          <button onclick="downloadFullScript()" class="w-full py-2 px-3 rounded-xl bg-gradient-to-r from-indigo-600 to-teal-600 hover:from-indigo-700 hover:to-teal-700 text-white text-xs font-bold shadow-sm transition flex items-center justify-center gap-1.5">
+            ⬇ Download .py Script
+          </button>
+        </div>
+      </div>
+    </aside>
+
+    <!-- Main Content Column -->
+    <main class="flex-1 min-w-0 space-y-12">
+
+      <!-- ========================================================= -->
+      <!-- SECTION 1: HERO HEADER & LAB OVERVIEW                     -->
+      <!-- ========================================================= -->
+      <section id="overview" class="scroll-mt-8 space-y-6">
+        <div class="relative overflow-hidden rounded-3xl bg-gradient-to-br from-indigo-600 via-purple-600 to-pink-600 p-7 sm:p-10 text-white shadow-xl">
+          <div class="absolute -top-16 -right-16 w-64 h-64 rounded-full bg-white/10 blur-2xl pointer-events-none"></div>
+          <div class="absolute -bottom-20 -left-10 w-72 h-72 rounded-full bg-amber-300/20 blur-3xl pointer-events-none"></div>
+
+          <div class="relative z-10 space-y-4">
+            <div class="flex flex-wrap gap-2">
+              <span class="px-3 py-1 rounded-full bg-white/20 backdrop-blur-sm text-xs font-bold tracking-wide">🎓 B.Sc. Computer Science • Sem V</span>
+              <span class="px-3 py-1 rounded-full bg-amber-400/90 text-slate-900 text-xs font-extrabold tracking-wide">🧪 Deep Learning Lab</span>
+              <span class="px-3 py-1 rounded-full bg-teal-400/90 text-slate-900 text-xs font-extrabold tracking-wide">⚡ TensorFlow / Keras</span>
+              <span class="px-3 py-1 rounded-full bg-white/20 backdrop-blur-sm text-xs font-bold tracking-wide">ResNet50 + MNIST</span>
+            </div>
+
+            <h1 class="text-3xl sm:text-4xl lg:text-5xl font-black tracking-tight leading-tight">
+              Transfer Learning using <span class="text-amber-300">ResNet50</span> on the <span class="text-teal-200">MNIST</span> Dataset
+            </h1>
+
+            <p class="text-indigo-100 text-base sm:text-lg max-w-3xl leading-relaxed">
+              An interactive, figure-rich lab manual that explains <strong>every single block of code</strong>, why we typed it, and how a 50-layer ImageNet model learns to classify handwritten digits (0–9) with <strong>97–99% accuracy</strong>.
+            </p>
+          </div>
+        </div>
+
+        <!-- AIM & Requirements Cards -->
+        <div class="grid md:grid-cols-2 gap-5">
+          <div class="bg-white rounded-2xl p-6 border-2 border-teal-200 shadow-sm">
+            <div class="inline-flex items-center gap-2 px-3 py-1 rounded-lg bg-teal-100 text-teal-800 text-xs font-extrabold uppercase tracking-wider mb-3">
+              🎯 Practical Aim
+            </div>
+            <p class="text-slate-700 leading-relaxed text-sm sm:text-base">
+              To classify handwritten digits (<strong>0–9</strong>) from the <strong>MNIST</strong> dataset using <strong>Transfer Learning</strong> with a <strong>ResNet50</strong> convolutional neural network pre-trained on <strong>ImageNet</strong>, utilizing a two-phase strategy (Feature Extraction followed by Fine-Tuning).
+            </p>
+          </div>
+
+          <div class="bg-white rounded-2xl p-6 border-2 border-amber-200 shadow-sm">
+            <div class="inline-flex items-center gap-2 px-3 py-1 rounded-lg bg-amber-100 text-amber-800 text-xs font-extrabold uppercase tracking-wider mb-3">
+              📦 Lab Requirements
+            </div>
+            <div class="bg-slate-900 text-emerald-300 rounded-xl p-3 text-xs sm:text-sm font-mono flex items-center justify-between gap-2 mb-2.5">
+              <span class="overflow-x-auto">pip install tensorflow numpy matplotlib scikit-learn seaborn</span>
+              <button onclick="copyText('pip install tensorflow numpy matplotlib scikit-learn seaborn', 'Install command copied!')" class="shrink-0 px-2.5 py-1 rounded-lg bg-slate-700 hover:bg-slate-600 text-white text-xs font-sans font-semibold">Copy</button>
+            </div>
+            <p class="text-xs text-slate-500">
+              <strong>Note:</strong> An internet connection is required the first time to download the MNIST dataset and the ResNet50 ImageNet weights (~98 MB).
+            </p>
+          </div>
+        </div>
+
+        <!-- 9-Step Algorithm Roadmap -->
+        <div class="bg-white rounded-2xl p-6 border border-slate-200 shadow-sm">
+          <h2 class="text-lg font-extrabold text-slate-900 mb-4 flex items-center gap-2">
+            <span class="w-7 h-7 rounded-lg bg-indigo-100 text-indigo-700 flex items-center justify-center text-sm">🗺️</span>
+            9-Step Practical Algorithm Roadmap
+          </h2>
+          <div class="grid sm:grid-cols-2 lg:grid-cols-3 gap-3 text-xs sm:text-sm">
+            <div class="p-3 rounded-xl bg-indigo-50 border border-indigo-100"><span class="font-extrabold text-indigo-700">1. Import &amp; Seed:</span> Load TensorFlow, Keras, NumPy, Matplotlib &amp; set seeds.</div>
+            <div class="p-3 rounded-xl bg-teal-50 border border-teal-100"><span class="font-extrabold text-teal-700">2. Load MNIST:</span> Slice CPU-friendly subset &amp; split 90% Train / 10% Val.</div>
+            <div class="p-3 rounded-xl bg-amber-50 border border-amber-100"><span class="font-extrabold text-amber-700">3. Preprocess:</span> Convert 28×28 gray → 64×64 RGB via <code>tf.data</code>.</div>
+            <div class="p-3 rounded-xl bg-purple-50 border border-purple-100"><span class="font-extrabold text-purple-700">4. Load ResNet50:</span> Fetch ImageNet weights with <code>include_top=False</code>.</div>
+            <div class="p-3 rounded-xl bg-pink-50 border border-pink-100"><span class="font-extrabold text-pink-700">5. Freeze &amp; Head:</span> Freeze base; add GAP → Dense(256) → Dropout → Softmax.</div>
+            <div class="p-3 rounded-xl bg-orange-50 border border-orange-100"><span class="font-extrabold text-orange-700">6. Phase 1 Train:</span> Feature extraction with Adam ($\text{LR}=10^{-3}$).</div>
+            <div class="p-3 rounded-xl bg-rose-50 border border-rose-100"><span class="font-extrabold text-rose-700">7. Phase 2 Tune:</span> Unfreeze last 30 layers (keep BN frozen), $\text{LR}=10^{-5}$.</div>
+            <div class="p-3 rounded-xl bg-emerald-50 border border-emerald-100"><span class="font-extrabold text-emerald-700">8. Evaluate:</span> Test accuracy, predictions &amp; classification report.</div>
+            <div class="p-3 rounded-xl bg-sky-50 border border-sky-100"><span class="font-extrabold text-sky-700">9. Plot &amp; Save:</span> Curves, confusion matrix, sample grid &amp; save <code>.keras</code>.</div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ========================================================= -->
+      <!-- SECTION 2: CORE THEORY + INTERACTIVE FIGURES 1 & 2        -->
+      <!-- ========================================================= -->
+      <section id="theory" class="scroll-mt-8 space-y-6">
+        <div class="flex items-center gap-3">
+          <span class="px-3 py-1 rounded-xl bg-teal-600 text-white text-xs font-extrabold uppercase tracking-wider">Theory</span>
+          <h2 class="text-2xl sm:text-3xl font-black text-slate-900">Why Transfer Learning &amp; ResNet50 Work</h2>
+        </div>
+
+        <!-- INTERACTIVE FIGURE 1: Transfer Learning -->
+        <div class="bg-white rounded-2xl border-2 border-indigo-200 shadow-sm overflow-hidden">
+          <div class="bg-gradient-to-r from-indigo-50 via-purple-50 to-teal-50 px-5 py-3.5 border-b border-indigo-100 flex flex-wrap items-center justify-between gap-2">
+            <h3 class="font-extrabold text-indigo-950 text-sm sm:text-base">Interactive Figure 1: Transfer Learning (ImageNet → MNIST)</h3>
+            <span class="text-xs font-semibold text-indigo-600 bg-white px-2.5 py-1 rounded-full border border-indigo-200">👆 Click any layer block below</span>
+          </div>
+
+          <div class="p-5">
+            <div class="overflow-x-auto">
+              <svg viewBox="0 0 860 220" class="w-full min-w-[640px] h-auto select-none">
+                <defs>
+                  <linearGradient id="tlGrad" x1="0" y1="0" x2="1" y2="0">
+                    <stop offset="0%" stop-color="#0d9488"/>
+                    <stop offset="100%" stop-color="#4f46e5"/>
+                  </linearGradient>
+                  <marker id="arrowTeal" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+                    <path d="M 0 1 L 10 5 L 0 9 z" fill="#0d9488"/>
+                  </marker>
+                  <marker id="arrowIndigo" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+                    <path d="M 0 1 L 10 5 L 0 9 z" fill="#4f46e5"/>
+                  </marker>
+                </defs>
+
+                <!-- Source Task Box -->
+                <rect x="12" y="25" width="145" height="165" rx="16" fill="#f0fdfa" stroke="#0d9488" stroke-width="2.5"/>
+                <text x="84" y="52" text-anchor="middle" font-size="13" font-weight="800" fill="#0f766e">SOURCE TASK</text>
+                <text x="84" y="72" text-anchor="middle" font-size="12" font-weight="700" fill="#1e293b">ImageNet</text>
+                <text x="84" y="94" text-anchor="middle" font-size="22">🐶 🚗 🌸 🐦</text>
+                <text x="84" y="122" text-anchor="middle" font-size="11" fill="#475569">1.4M RGB Images</text>
+                <text x="84" y="138" text-anchor="middle" font-size="11" fill="#475569">1,000 Classes</text>
+                <rect x="30" y="152" width="108" height="24" rx="12" fill="#0d9488"/>
+                <text x="84" y="168" text-anchor="middle" font-size="10.5" font-weight="700" fill="#fff">Pre-trained Weights</text>
+
+                <!-- Arrow -->
+                <line x1="162" y1="108" x2="195" y2="108" stroke="#0d9488" stroke-width="3" class="animate-flow" marker-end="url(#arrowTeal)"/>
+
+                <!-- Clickable Feature Hierarchy -->
+                <g class="cursor-pointer hover:opacity-90 transition" onclick="selectTLNode('early')">
+                  <rect id="tl-early" x="202" y="35" width="110" height="145" rx="14" fill="#e0e7ff" stroke="#4f46e5" stroke-width="2.5"/>
+                  <text x="257" y="60" text-anchor="middle" font-size="11.5" font-weight="800" fill="#3730a3">Early Layers</text>
+                  <text x="257" y="88" text-anchor="middle" font-size="22">╱ ╲ ⌒</text>
+                  <text x="257" y="116" text-anchor="middle" font-size="11" font-weight="700" fill="#1e293b">Edges &amp; Curves</text>
+                  <text x="257" y="134" text-anchor="middle" font-size="10" fill="#475569">Universal features</text>
+                  <rect x="220" y="148" width="74" height="20" rx="10" fill="#4f46e5"/>
+                  <text x="257" y="161" text-anchor="middle" font-size="9.5" font-weight="700" fill="#fff">❄️ Frozen</text>
+                </g>
+
+                <g class="cursor-pointer hover:opacity-90 transition" onclick="selectTLNode('mid')">
+                  <rect id="tl-mid" x="322" y="35" width="110" height="145" rx="14" fill="#f3e8ff" stroke="#9333ea" stroke-width="2.5"/>
+                  <text x="377" y="60" text-anchor="middle" font-size="11.5" font-weight="800" fill="#6b21a8">Middle Layers</text>
+                  <text x="377" y="88" text-anchor="middle" font-size="22">▦ ◯ ◿</text>
+                  <text x="377" y="116" text-anchor="middle" font-size="11" font-weight="700" fill="#1e293b">Textures &amp; Loops</text>
+                  <text x="377" y="134" text-anchor="middle" font-size="10" fill="#475569">Stroke patterns</text>
+                  <rect x="340" y="148" width="74" height="20" rx="10" fill="#9333ea"/>
+                  <text x="377" y="161" text-anchor="middle" font-size="9.5" font-weight="700" fill="#fff">❄️ Frozen</text>
+                </g>
+
+                <g class="cursor-pointer hover:opacity-90 transition" onclick="selectTLNode('deep')">
+                  <rect id="tl-deep" x="442" y="35" width="110" height="145" rx="14" fill="#fce7f3" stroke="#db2777" stroke-width="2.5"/>
+                  <text x="497" y="60" text-anchor="middle" font-size="11.5" font-weight="800" fill="#9d174d">Top 30 Layers</text>
+                  <text x="497" y="88" text-anchor="middle" font-size="22">🧩 🔍</text>
+                  <text x="497" y="116" text-anchor="middle" font-size="11" font-weight="700" fill="#1e293b">High-Level Parts</text>
+                  <text x="497" y="134" text-anchor="middle" font-size="10" fill="#475569">Adapted in Ph. 2</text>
+                  <rect x="454" y="148" width="86" height="20" rx="10" fill="#db2777"/>
+                  <text x="497" y="161" text-anchor="middle" font-size="9.5" font-weight="700" fill="#fff">🔥 Fine-Tuned</text>
+                </g>
+
+                <!-- Glowing Transfer Arrow -->
+                <line x1="558" y1="108" x2="594" y2="108" stroke="#4f46e5" stroke-width="3.5" class="animate-flow" marker-end="url(#arrowIndigo)"/>
+
+                <!-- Target Head -->
+                <g class="cursor-pointer hover:opacity-90 transition" onclick="selectTLNode('head')">
+                  <rect id="tl-head" x="602" y="35" width="122" height="145" rx="14" fill="#fff7ed" stroke="#f97316" stroke-width="2.5"/>
+                  <text x="663" y="60" text-anchor="middle" font-size="11.5" font-weight="800" fill="#c2410c">New Head</text>
+                  <text x="663" y="84" text-anchor="middle" font-size="10.5" font-weight="700" fill="#1e293b">GAP → Dense(256)</text>
+                  <text x="663" y="102" text-anchor="middle" font-size="10.5" font-weight="700" fill="#1e293b">Dropout(0.5)</text>
+                  <text x="663" y="120" text-anchor="middle" font-size="10.5" font-weight="700" fill="#1e293b">Softmax(10)</text>
+                  <rect x="618" y="148" width="90" height="20" rx="10" fill="#f97316"/>
+                  <text x="663" y="161" text-anchor="middle" font-size="9.5" font-weight="700" fill="#fff">🔥 Always Trained</text>
+                </g>
+
+                <!-- Output -->
+                <line x1="728" y1="108" x2="754" y2="108" stroke="#10b981" stroke-width="3" class="animate-flow"/>
+                <rect x="758" y="48" width="90" height="120" rx="14" fill="#ecfdf5" stroke="#10b981" stroke-width="2.5"/>
+                <text x="803" y="75" text-anchor="middle" font-size="11.5" font-weight="800" fill="#065f46">MNIST</text>
+                <text x="803" y="112" text-anchor="middle" font-size="28" font-weight="900" fill="#047857">0–9</text>
+                <text x="803" y="142" text-anchor="middle" font-size="10" font-weight="700" fill="#059669">97–99% Acc</text>
+              </svg>
+            </div>
+
+            <!-- Interactive Tooltip Box -->
+            <div id="tl-info" class="mt-4 p-4 rounded-xl bg-indigo-50 border border-indigo-200 text-sm text-indigo-950 flex items-start gap-3">
+              <span class="text-xl">💡</span>
+              <div>
+                <div id="tl-info-title" class="font-extrabold text-indigo-800">Early Layers — Edges &amp; Curves (Click any block above!)</div>
+                <p id="tl-info-body" class="text-slate-700 mt-0.5">Even though ImageNet contains dogs, cars, and flowers, the earliest convolutional filters detect universal horizontal/vertical edges and curves—the exact building blocks of handwritten MNIST digits!</p>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- INTERACTIVE FIGURE 2: ResNet Skip Connection -->
+        <div class="bg-white rounded-2xl border-2 border-orange-200 shadow-sm overflow-hidden">
+          <div class="bg-gradient-to-r from-orange-50 via-amber-50 to-rose-50 px-5 py-3.5 border-b border-orange-100 flex flex-wrap items-center justify-between gap-3">
+            <h3 class="font-extrabold text-orange-950 text-sm sm:text-base">Interactive Figure 2: ResNet Residual Skip Connection ($y = F(x) + x$)</h3>
+            <div class="inline-flex rounded-xl bg-white p-1 border border-orange-200 shadow-sm">
+              <button id="btn-resnet" onclick="setSkipMode('resnet')" class="px-3 py-1.5 rounded-lg text-xs font-extrabold bg-orange-500 text-white transition">✅ ResNet (Skip Connection)</button>
+              <button id="btn-plain" onclick="setSkipMode('plain')" class="px-3 py-1.5 rounded-lg text-xs font-extrabold text-slate-600 hover:bg-slate-100 transition">⚠️ Plain Deep Net</button>
+            </div>
+          </div>
+
+          <div class="p-5">
+            <div class="overflow-x-auto">
+              <svg viewBox="0 0 820 215" class="w-full min-w-[600px] h-auto">
+                <defs>
+                  <marker id="arrOrange" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+                    <path d="M 0 1 L 10 5 L 0 9 z" fill="#f97316"/>
+                  </marker>
+                  <marker id="arrBlue" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+                    <path d="M 0 1 L 10 5 L 0 9 z" fill="#3b82f6"/>
+                  </marker>
+                </defs>
+
+                <!-- Skip Connection Arc -->
+                <g id="skip-arc-group" class="transition-opacity duration-300">
+                  <path d="M 105 115 C 105 22, 625 22, 625 93" fill="none" stroke="#f97316" stroke-width="4.5" class="animate-flow" marker-end="url(#arrOrange)"/>
+                  <rect x="268" y="14" width="205" height="26" rx="13" fill="#fff7ed" stroke="#f97316" stroke-width="1.5"/>
+                  <text x="370" y="31" text-anchor="middle" font-size="12" font-weight="800" fill="#c2410c">Identity Skip Connection (+ x)</text>
+                </g>
+
+                <!-- Input x -->
+                <circle cx="58" cy="115" r="24" fill="#eff6ff" stroke="#3b82f6" stroke-width="2.5"/>
+                <text x="58" y="120" text-anchor="middle" font-size="14" font-weight="800" fill="#1d4ed8">x</text>
+                <line x1="82" y1="115" x2="145" y2="115" stroke="#3b82f6" stroke-width="3" marker-end="url(#arrBlue)"/>
+
+                <!-- Main Path Blocks -->
+                <rect x="150" y="82" width="90" height="66" rx="12" fill="#3b82f6"/>
+                <text x="195" y="119" text-anchor="middle" font-size="12.5" font-weight="800" fill="#fff">Conv2D</text>
+                <line x1="240" y1="115" x2="266" y2="115" stroke="#64748b" stroke-width="2.5"/>
+
+                <rect x="268" y="82" width="94" height="66" rx="12" fill="#10b981"/>
+                <text x="315" y="119" text-anchor="middle" font-size="12" font-weight="800" fill="#fff">BatchNorm</text>
+                <line x1="362" y1="115" x2="388" y2="115" stroke="#64748b" stroke-width="2.5"/>
+
+                <rect x="390" y="82" width="76" height="66" rx="12" fill="#8b5cf6"/>
+                <text x="428" y="119" text-anchor="middle" font-size="12.5" font-weight="800" fill="#fff">ReLU</text>
+                <line x1="466" y1="115" x2="492" y2="115" stroke="#64748b" stroke-width="2.5"/>
+
+                <rect x="494" y="82" width="90" height="66" rx="12" fill="#f43f5e"/>
+                <text x="539" y="119" text-anchor="middle" font-size="12.5" font-weight="800" fill="#fff">Conv2D</text>
+
+                <!-- F(x) bracket -->
+                <text x="368" y="172" text-anchor="middle" font-size="13" font-weight="800" fill="#334155">F(x) — Learned Residual Transformation</text>
+
+                <!-- Addition Circle -->
+                <line x1="584" y1="115" x2="603" y2="115" stroke="#f43f5e" stroke-width="3"/>
+                <circle id="plus-circle" cx="625" cy="115" r="20" fill="#ffedd5" stroke="#f97316" stroke-width="3"/>
+                <text id="plus-text" x="625" y="122" text-anchor="middle" font-size="22" font-weight="900" fill="#c2410c">+</text>
+
+                <!-- Output y -->
+                <line x1="645" y1="115" x2="682" y2="115" stroke="#4f46e5" stroke-width="3" marker-end="url(#arrIndigo)"/>
+                <rect x="688" y="85" width="120" height="60" rx="14" fill="#eef2ff" stroke="#4f46e5" stroke-width="2.5"/>
+                <text id="skip-output-label" x="748" y="120" text-anchor="middle" font-size="14" font-weight="900" fill="#3730a3">y = F(x) + x</text>
+
+                <!-- Backward Gradient Flow Bar -->
+                <rect x="150" y="190" width="434" height="14" rx="7" fill="#e2e8f0"/>
+                <rect id="grad-bar" x="150" y="190" width="415" height="14" rx="7" fill="#10b981" class="transition-all duration-500"/>
+                <text id="grad-label" x="368" y="201" text-anchor="middle" font-size="9.5" font-weight="800" fill="#ffffff">Backward Gradient Strength: 96% (Healthy!)</text>
+              </svg>
+            </div>
+
+            <div id="skip-explain" class="mt-3 p-3.5 rounded-xl bg-emerald-50 border border-emerald-200 text-xs sm:text-sm text-emerald-950">
+              <strong>ResNet50 Advantage:</strong> Because the derivative of $y = F(x) + x$ with respect to $x$ is $\frac{\partial y}{\partial x} = \frac{\partial F(x)}{\partial x} + 1$, that <strong>$+1$</strong> acts as a gradient superhighway—preventing gradients from shrinking to zero across 50 layers!
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ========================================================= -->
+      <!-- SECTION 3: STEP 1 - IMPORTS & CONFIGURATION               -->
+      <!-- ========================================================= -->
+      <section id="step1" class="scroll-mt-8 space-y-5">
+        <div class="flex items-center gap-3">
+          <span class="px-3 py-1 rounded-xl bg-indigo-600 text-white text-xs font-extrabold">STEP 1</span>
+          <h2 class="text-2xl font-black text-slate-900">Import Libraries &amp; Lab Configuration</h2>
+        </div>
+
+        <!-- Code Card -->
+        <div class="rounded-2xl overflow-hidden border border-slate-800 shadow-lg bg-slate-900">
+          <div class="bg-slate-800 px-4 py-2.5 flex items-center justify-between border-b border-slate-700">
+            <div class="flex items-center gap-2">
+              <span class="w-3 h-3 rounded-full bg-rose-500"></span>
+              <span class="w-3 h-3 rounded-full bg-amber-400"></span>
+              <span class="w-3 h-3 rounded-full bg-emerald-400"></span>
+              <span class="ml-2 text-xs font-mono text-indigo-300 font-semibold">step1_imports_config.py</span>
+            </div>
+            <button onclick="copyCodeBlock('code-step1')" class="px-3 py-1 rounded-lg bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-bold transition">📋 Copy Code</button>
+          </div>
+          <pre id="code-step1" class="p-5 text-xs sm:text-sm text-slate-100 overflow-x-auto leading-relaxed"><span class="tok-kw">import</span> numpy <span class="tok-kw">as</span> np
+<span class="tok-kw">import</span> matplotlib.pyplot <span class="tok-kw">as</span> plt
+<span class="tok-kw">import</span> seaborn <span class="tok-kw">as</span> sns
+<span class="tok-kw">import</span> tensorflow <span class="tok-kw">as</span> tf
+<span class="tok-kw">from</span> tensorflow.keras <span class="tok-kw">import</span> layers, models, optimizers
+<span class="tok-kw">from</span> tensorflow.keras.datasets <span class="tok-kw">import</span> mnist
+<span class="tok-kw">from</span> tensorflow.keras.applications <span class="tok-kw">import</span> <span class="tok-cls">ResNet50</span>
+<span class="tok-kw">from</span> tensorflow.keras.applications.resnet50 <span class="tok-kw">import</span> preprocess_input
+<span class="tok-kw">from</span> sklearn.metrics <span class="tok-kw">import</span> confusion_matrix, classification_report
+
+<span class="tok-fn">print</span>(<span class="tok-str">"TensorFlow version:"</span>, tf.__version__)
+tf.random.<span class="tok-fn">set_seed</span>(<span class="tok-num">42</span>)
+np.random.<span class="tok-fn">set_seed</span>(<span class="tok-num">42</span>)
+
+IMG_SIZE = <span class="tok-num">64</span>            <span class="tok-cm"># ResNet50 needs >= 32x32; 64 gives better accuracy</span>
+BATCH_SIZE = <span class="tok-num">64</span>
+NUM_CLASSES = <span class="tok-num">10</span>
+TRAIN_SAMPLES = <span class="tok-num">12000</span>    <span class="tok-cm"># subset of the 60,000 images, for faster training on CPU</span>
+TEST_SAMPLES = <span class="tok-num">2000</span>      <span class="tok-cm"># subset of the 10,000 images</span>
+EPOCHS_FEATURE = <span class="tok-num">5</span>       <span class="tok-cm"># phase 1 epochs</span>
+EPOCHS_FINETUNE = <span class="tok-num">3</span>      <span class="tok-cm"># phase 2 epochs</span></pre>
+        </div>
+
+        <!-- Colorful Pill Cards: Why We Typed This -->
+        <div class="bg-amber-50/80 border-2 border-amber-200 rounded-2xl p-5">
+          <div class="text-sm font-extrabold text-amber-900 mb-3 flex items-center gap-2">💡 Why We Typed This (Parameter Breakdown)</div>
+          <div class="grid sm:grid-cols-2 lg:grid-cols-3 gap-3 text-xs sm:text-sm">
+            <div class="bg-white p-3.5 rounded-xl border border-indigo-200 shadow-sm">
+              <div class="font-mono font-bold text-indigo-700 mb-1">set_seed(42)</div>
+              <p class="text-slate-600">Fixes random weight initialization and shuffling so every student in the lab gets reproducible results.</p>
+            </div>
+            <div class="bg-white p-3.5 rounded-xl border border-teal-200 shadow-sm">
+              <div class="font-mono font-bold text-teal-700 mb-1">IMG_SIZE = 64</div>
+              <p class="text-slate-600">ResNet50 rejects inputs smaller than <code>32×32</code>. Using <code>64×64</code> gives sharp digit features without slowing down lab PCs.</p>
+            </div>
+            <div class="bg-white p-3.5 rounded-xl border border-orange-200 shadow-sm">
+              <div class="font-mono font-bold text-orange-700 mb-1">BATCH_SIZE = 64</div>
+              <p class="text-slate-600">Processes 64 images at once before updating weights—balancing fast matrix math with stable gradients.</p>
+            </div>
+            <div class="bg-white p-3.5 rounded-xl border border-pink-200 shadow-sm">
+              <div class="font-mono font-bold text-pink-700 mb-1">TRAIN_SAMPLES = 12000</div>
+              <p class="text-slate-600">Uses 20% of MNIST's 60,000 images so training finishes in minutes on standard college lab CPUs.</p>
+            </div>
+            <div class="bg-white p-3.5 rounded-xl border border-purple-200 shadow-sm">
+              <div class="font-mono font-bold text-purple-700 mb-1">EPOCHS_FEATURE = 5</div>
+              <p class="text-slate-600">5 passes over the dataset to quickly warm up our brand-new classifier head while ResNet50 is frozen.</p>
+            </div>
+            <div class="bg-white p-3.5 rounded-xl border border-emerald-200 shadow-sm">
+              <div class="font-mono font-bold text-emerald-700 mb-1">EPOCHS_FINETUNE = 3</div>
+              <p class="text-slate-600">3 gentle fine-tuning epochs with a tiny learning rate to polish the top 30 ResNet50 layers.</p>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ========================================================= -->
+      <!-- SECTION 4: STEP 2 - LOAD & SPLIT MNIST                    -->
+      <!-- ========================================================= -->
+      <section id="step2" class="scroll-mt-8 space-y-5">
+        <div class="flex items-center gap-3">
+          <span class="px-3 py-1 rounded-xl bg-teal-600 text-white text-xs font-extrabold">STEP 2</span>
+          <h2 class="text-2xl font-black text-slate-900">Load MNIST &amp; Create Validation Split</h2>
+        </div>
+
+        <!-- INTERACTIVE FIGURE 3a: Dataset Split & Sample Grid -->
+        <div class="bg-white rounded-2xl border-2 border-teal-200 shadow-sm p-5 space-y-5">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <h3 class="font-extrabold text-teal-950 text-sm sm:text-base">Interactive Figure 3a: Dataset Split &amp; Sample MNIST Digits</h3>
+            <span class="text-xs font-bold text-teal-700 bg-teal-50 px-2.5 py-1 rounded-full border border-teal-200">Total Used: 14,000 Images</span>
+          </div>
+
+          <!-- Proportional Split Bars -->
+          <div class="space-y-3">
+            <div>
+              <div class="flex justify-between text-xs font-bold mb-1">
+                <span class="text-indigo-700">Training Subset (12,000 images → 90% Train / 10% Val)</span>
+                <span class="text-slate-500">val_split = int(0.9 * 12000)</span>
+              </div>
+              <div class="w-full h-9 rounded-xl overflow-hidden flex shadow-inner border border-slate-200">
+                <div class="w-[90%] bg-gradient-to-r from-indigo-500 to-blue-500 text-white text-xs font-extrabold flex items-center justify-center">
+                  Train: 10,800 (90%)
+                </div>
+                <div class="w-[10%] bg-amber-400 text-slate-900 text-[11px] font-extrabold flex items-center justify-center">
+                  Val: 1.2k
+                </div>
+              </div>
+            </div>
+            <div>
+              <div class="flex justify-between text-xs font-bold mb-1">
+                <span class="text-emerald-700">Held-Out Test Set (Final Exam — Never Seen During Training)</span>
+                <span class="text-slate-500">x_test[:2000]</span>
+              </div>
+              <div class="w-full h-8 rounded-xl bg-gradient-to-r from-emerald-500 to-teal-500 text-white text-xs font-extrabold flex items-center justify-center gap-1.5 shadow-sm">
+                🔒 Test Set: 2,000 Images (Locked for Step 8 Evaluation)
+              </div>
+            </div>
+          </div>
+
+          <!-- 10 Sample MNIST Digits Grid -->
+          <div>
+            <div class="text-xs font-bold text-slate-500 uppercase tracking-wider mb-2">Sample MNIST Grayscale Digits (28×28 pixels)</div>
+            <div id="mnist-sample-grid" class="grid grid-cols-5 sm:grid-cols-10 gap-2"></div>
+          </div>
+        </div>
+
+        <!-- Code Card -->
+        <div class="rounded-2xl overflow-hidden border border-slate-800 shadow-lg bg-slate-900">
+          <div class="bg-slate-800 px-4 py-2.5 flex items-center justify-between border-b border-slate-700">
+            <span class="text-xs font-mono text-teal-300 font-semibold">step2_load_mnist.py</span>
+            <button onclick="copyCodeBlock('code-step2')" class="px-3 py-1 rounded-lg bg-teal-600 hover:bg-teal-500 text-white text-xs font-bold transition">📋 Copy Code</button>
+          </div>
+          <pre id="code-step2" class="p-5 text-xs sm:text-sm text-slate-100 overflow-x-auto leading-relaxed">(x_train, y_train), (x_test, y_test) = mnist.<span class="tok-fn">load_data</span>()
+<span class="tok-fn">print</span>(<span class="tok-str">"Original train shape:"</span>, x_train.shape, <span class="tok-str">" test shape:"</span>, x_test.shape)
+
+<span class="tok-cm"># Take a subset to keep training time reasonable</span>
+x_train, y_train = x_train[:TRAIN_SAMPLES], y_train[:TRAIN_SAMPLES]
+x_test, y_test = x_test[:TEST_SAMPLES], y_test[:TEST_SAMPLES]
+
+<span class="tok-cm"># Split part of the training data off for validation (10%)</span>
+val_split = <span class="tok-fn">int</span>(<span class="tok-num">0.9</span> * <span class="tok-fn">len</span>(x_train))
+x_val, y_val = x_train[val_split:], y_train[val_split:]
+x_train, y_train = x_train[:val_split], y_train[:val_split]
+
+<span class="tok-fn">print</span>(<span class="tok-str">f"Train: {x_train.shape[0]}, Validation: {x_val.shape[0]}, "</span>
+      <span class="tok-str">f"Test: {x_test.shape[0]}"</span>)
+
+<span class="tok-cm"># Show a few sample images</span>
+plt.<span class="tok-fn">figure</span>(figsize=(<span class="tok-num">10</span>, <span class="tok-num">2</span>))
+<span class="tok-kw">for</span> i <span class="tok-kw">in</span> <span class="tok-fn">range</span>(<span class="tok-num">10</span>):
+    plt.<span class="tok-fn">subplot</span>(<span class="tok-num">1</span>, <span class="tok-num">10</span>, i + <span class="tok-num">1</span>)
+    plt.<span class="tok-fn">imshow</span>(x_train[i], cmap=<span class="tok-str">"gray"</span>)
+    plt.<span class="tok-fn">title</span>(<span class="tok-fn">str</span>(y_train[i]))
+    plt.<span class="tok-fn">axis</span>(<span class="tok-str">"off"</span>)
+plt.<span class="tok-fn">suptitle</span>(<span class="tok-str">"Sample MNIST Images"</span>)
+plt.<span class="tok-fn">show</span>()</pre>
+        </div>
+
+        <div class="bg-teal-50 border-l-4 border-teal-500 rounded-r-2xl p-4 text-sm text-slate-700 space-y-1.5">
+          <div class="font-extrabold text-teal-900">💡 Why We Typed This</div>
+          <p>• <strong>Validation Split (<code>x_val</code>):</strong> Acts like a weekly quiz after every epoch so we can detect <em>overfitting</em> early without ever contaminating the final exam (<code>x_test</code>).</p>
+          <p>• <strong>Visual Sanity Check:</strong> Plotting 10 images with <code>cmap="gray"</code> verifies that pixel values and integer labels align before we spend time training.</p>
+        </div>
+      </section>
+
+      <!-- ========================================================= -->
+      <!-- SECTION 5: STEP 3 - PREPROCESSING & tf.data PIPELINE      -->
+      <!-- ========================================================= -->
+      <section id="step3" class="scroll-mt-8 space-y-5">
+        <div class="flex items-center gap-3">
+          <span class="px-3 py-1 rounded-xl bg-amber-500 text-white text-xs font-extrabold">STEP 3</span>
+          <h2 class="text-2xl font-black text-slate-900">Preprocessing &amp; <code>tf.data</code> Pipeline</h2>
+        </div>
+
+        <!-- INTERACTIVE FIGURE 3b: Preprocessing Stepper -->
+        <div class="bg-white rounded-2xl border-2 border-amber-200 shadow-sm overflow-hidden">
+          <div class="bg-gradient-to-r from-amber-50 via-orange-50 to-yellow-50 px-5 py-3.5 border-b border-amber-100 flex flex-wrap items-center justify-between gap-2">
+            <h3 class="font-extrabold text-amber-950 text-sm sm:text-base">Interactive Figure 3b: Watch a Digit Transform Step-by-Step</h3>
+            <div class="flex items-center gap-1.5">
+              <button onclick="prevPrepStep()" class="px-2.5 py-1 rounded-lg bg-white border border-amber-300 text-amber-900 text-xs font-bold hover:bg-amber-100">◀ Prev</button>
+              <button onclick="nextPrepStep()" class="px-2.5 py-1 rounded-lg bg-amber-500 text-white text-xs font-bold hover:bg-amber-600">Next ▶</button>
+            </div>
+          </div>
+
+          <div class="p-5 space-y-5">
+            <!-- Stepper Pills -->
+            <div class="grid grid-cols-2 sm:grid-cols-4 gap-2">
+              <button onclick="setPrepStep(0)" id="prep-btn-0" class="prep-tab p-2.5 rounded-xl border-2 text-left text-xs font-bold transition"></button>
+              <button onclick="setPrepStep(1)" id="prep-btn-1" class="prep-tab p-2.5 rounded-xl border-2 text-left text-xs font-bold transition"></button>
+              <button onclick="setPrepStep(2)" id="prep-btn-2" class="prep-tab p-2.5 rounded-xl border-2 text-left text-xs font-bold transition"></button>
+              <button onclick="setPrepStep(3)" id="prep-btn-3" class="prep-tab p-2.5 rounded-xl border-2 text-left text-xs font-bold transition"></button>
+            </div>
+
+            <!-- Live Visual Stage -->
+            <div class="grid md:grid-cols-2 gap-6 items-center bg-slate-50 rounded-2xl p-5 border border-slate-200">
+              <div class="flex flex-col items-center justify-center">
+                <div id="prep-visual-box" class="relative flex items-center justify-center h-44 w-full"></div>
+                <div id="prep-shape-badge" class="mt-2 px-3 py-1 rounded-full bg-slate-900 text-amber-300 font-mono text-xs font-bold"></div>
+              </div>
+              <div class="space-y-3">
+                <div id="prep-title" class="text-lg font-extrabold text-slate-900"></div>
+                <div id="prep-code" class="bg-slate-900 text-sky-300 font-mono text-xs p-3 rounded-xl"></div>
+                <p id="prep-desc" class="text-sm text-slate-600 leading-relaxed"></p>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Code Card -->
+        <div class="rounded-2xl overflow-hidden border border-slate-800 shadow-lg bg-slate-900">
+          <div class="bg-slate-800 px-4 py-2.5 flex items-center justify-between border-b border-slate-700">
+            <span class="text-xs font-mono text-amber-300 font-semibold">step3_preprocessing.py</span>
+            <button onclick="copyCodeBlock('code-step3')" class="px-3 py-1 rounded-lg bg-amber-500 hover:bg-amber-600 text-white text-xs font-bold transition">📋 Copy Code</button>
+          </div>
+          <pre id="code-step3" class="p-5 text-xs sm:text-sm text-slate-100 overflow-x-auto leading-relaxed"><span class="tok-kw">def</span> <span class="tok-fn">preprocess</span>(image, label):
+    image = tf.<span class="tok-fn">expand_dims</span>(image, -<span class="tok-num">1</span>)                  <span class="tok-cm"># (28,28) -> (28,28,1)</span>
+    image = tf.image.<span class="tok-fn">grayscale_to_rgb</span>(image)           <span class="tok-cm"># (28,28,1) -> (28,28,3)</span>
+    image = tf.image.<span class="tok-fn">resize</span>(image, (IMG_SIZE, IMG_SIZE))
+    image = <span class="tok-fn">preprocess_input</span>(tf.<span class="tok-fn">cast</span>(image, tf.float32))  <span class="tok-cm"># ImageNet style</span>
+    <span class="tok-kw">return</span> image, label
+
+<span class="tok-kw">def</span> <span class="tok-fn">make_dataset</span>(x, y, shuffle=<span class="tok-kw">False</span>):
+    ds = tf.data.Dataset.<span class="tok-fn">from_tensor_slices</span>((x, y))
+    <span class="tok-kw">if</span> shuffle:
+        ds = ds.<span class="tok-fn">shuffle</span>(<span class="tok-num">10000</span>)
+    ds = ds.<span class="tok-fn">map</span>(preprocess, num_parallel_calls=tf.data.AUTOTUNE)
+    <span class="tok-kw">return</span> ds.<span class="tok-fn">batch</span>(BATCH_SIZE).<span class="tok-fn">prefetch</span>(tf.data.AUTOTUNE)
+
+train_ds = <span class="tok-fn">make_dataset</span>(x_train, y_train, shuffle=<span class="tok-kw">True</span>)
+val_ds = <span class="tok-fn">make_dataset</span>(x_val, y_val)
+test_ds = <span class="tok-fn">make_dataset</span>(x_test, y_test)</pre>
+        </div>
+
+        <div class="bg-amber-50 border-l-4 border-amber-500 rounded-r-2xl p-4 text-sm text-slate-700 space-y-1.5">
+          <div class="font-extrabold text-amber-900">💡 Why We Typed This</div>
+          <p>• <strong>Why on-the-fly with <code>tf.data</code>?</strong> Resizing 12,000 images to <code>64×64×3</code> float32 in NumPy eats ~600 MB of RAM immediately. Streaming batches on the fly keeps memory tiny.</p>
+          <p>• <strong>Why <code>shuffle=True</code> ONLY for <code>train_ds</code>?</strong> Shuffling prevents the network from memorizing digit order, while keeping <code>test_ds</code> unshuffled ensures our predictions match <code>y_test</code> 1-to-1.</p>
+          <p>• <strong><code>prefetch(AUTOTUNE)</code>:</strong> Prepares Batch $N+1$ on the CPU while Batch $N$ is training, eliminating idle waiting time.</p>
+        </div>
+      </section>
+
+      <!-- ========================================================= -->
+      <!-- SECTION 6: STEPS 4 & 5 - RESNET50 & CUSTOM HEAD           -->
+      <!-- ========================================================= -->
+      <section id="step4-5" class="scroll-mt-8 space-y-5">
+        <div class="flex items-center gap-3">
+          <span class="px-3 py-1 rounded-xl bg-purple-600 text-white text-xs font-extrabold">STEPS 4 &amp; 5</span>
+          <h2 class="text-2xl font-black text-slate-900">Load ResNet50 Base &amp; Build Custom Classifier Head</h2>
+        </div>
+
+        <!-- INTERACTIVE FIGURE 4: Architecture Explorer -->
+        <div class="bg-white rounded-2xl border-2 border-purple-200 shadow-sm overflow-hidden">
+          <div class="bg-gradient-to-r from-purple-50 via-indigo-50 to-pink-50 px-5 py-3.5 border-b border-purple-100 flex flex-wrap items-center justify-between gap-2">
+            <h3 class="font-extrabold text-purple-950 text-sm sm:text-base">Interactive Figure 4: ResNet50 + Custom Head Architecture Explorer</h3>
+            <button onclick="simulateDropout()" class="px-3 py-1.5 rounded-xl bg-amber-500 hover:bg-amber-600 text-white text-xs font-extrabold shadow-sm transition">
+              🎲 Simulate Dropout(0.5)
+            </button>
+          </div>
+
+          <div class="p-5 space-y-5">
+            <!-- Clickable Horizontal Block Pipeline -->
+            <div class="flex flex-wrap lg:flex-nowrap items-center justify-between gap-2 overflow-x-auto pb-2">
+              <button onclick="inspectArch('input')" id="arch-input" class="arch-node flex-1 min-w-[105px] p-3 rounded-xl bg-sky-50 border-2 border-sky-400 text-center transition hover:scale-[1.02]">
+                <div class="text-xs font-black text-sky-900">Input</div>
+                <div class="text-[11px] font-mono text-sky-700 mt-0.5">64×64×3</div>
+              </button>
+              <span class="text-slate-400 font-bold">→</span>
+              <button onclick="inspectArch('resnet')" id="arch-resnet" class="arch-node flex-1 min-w-[125px] p-3 rounded-xl bg-indigo-100 border-2 border-indigo-500 text-center transition hover:scale-[1.02]">
+                <div class="text-xs font-black text-indigo-900">❄️ ResNet50</div>
+                <div class="text-[11px] font-mono text-indigo-700 mt-0.5">2×2×2048</div>
+              </button>
+              <span class="text-slate-400 font-bold">→</span>
+              <button onclick="inspectArch('gap')" id="arch-gap" class="arch-node flex-1 min-w-[110px] p-3 rounded-xl bg-purple-100 border-2 border-purple-400 text-center transition hover:scale-[1.02]">
+                <div class="text-xs font-black text-purple-900">GAP 2D</div>
+                <div class="text-[11px] font-mono text-purple-700 mt-0.5">(2048,)</div>
+              </button>
+              <span class="text-slate-400 font-bold">→</span>
+              <button onclick="inspectArch('dense256')" id="arch-dense256" class="arch-node flex-1 min-w-[110px] p-3 rounded-xl bg-orange-100 border-2 border-orange-400 text-center transition hover:scale-[1.02]">
+                <div class="text-xs font-black text-orange-900">Dense 256</div>
+                <div class="text-[11px] font-mono text-orange-700 mt-0.5">ReLU</div>
+              </button>
+              <span class="text-slate-400 font-bold">→</span>
+              <button onclick="inspectArch('dropout')" id="arch-dropout" class="arch-node flex-1 min-w-[110px] p-3 rounded-xl bg-amber-100 border-2 border-amber-400 text-center transition hover:scale-[1.02]">
+                <div class="text-xs font-black text-amber-900">Dropout</div>
+                <div class="text-[11px] font-mono text-amber-700 mt-0.5">rate = 0.5</div>
+              </button>
+              <span class="text-slate-400 font-bold">→</span>
+              <button onclick="inspectArch('softmax')" id="arch-softmax" class="arch-node flex-1 min-w-[110px] p-3 rounded-xl bg-emerald-100 border-2 border-emerald-500 text-center transition hover:scale-[1.02]">
+                <div class="text-xs font-black text-emerald-900">Dense 10</div>
+                <div class="text-[11px] font-mono text-emerald-700 mt-0.5">Softmax</div>
+              </button>
+            </div>
+
+            <!-- Inspector + Dropout/Softmax Visualizer -->
+            <div class="grid md:grid-cols-2 gap-4">
+              <div id="arch-inspector" class="p-4 rounded-xl bg-purple-50 border border-purple-200 space-y-1.5">
+                <div class="flex items-center justify-between">
+                  <span id="arch-title" class="font-extrabold text-purple-900 text-sm">❄️ Frozen ResNet50 Base</span>
+                  <span id="arch-shape" class="px-2 py-0.5 rounded-md bg-purple-200 text-purple-900 font-mono text-xs font-bold">Output: (None, 2, 2, 2048)</span>
+                </div>
+                <p id="arch-desc" class="text-xs sm:text-sm text-slate-700 leading-relaxed"></p>
+              </div>
+
+              <!-- Live Dropout Neuron Grid & Softmax Bars -->
+              <div class="p-4 rounded-xl bg-slate-50 border border-slate-200 space-y-3">
+                <div class="flex items-center justify-between text-xs font-bold text-slate-700">
+                  <span>Dropout(0.5) Neuron Visualizer (16 sample units)</span>
+                  <span id="dropout-count" class="text-amber-700">8 / 16 active</span>
+                </div>
+                <div id="dropout-grid" class="grid grid-cols-8 gap-1.5"></div>
+                <div class="pt-2 border-t border-slate-200">
+                  <div class="text-[11px] font-bold text-slate-600 mb-1.5">Softmax Output Probabilities (Digit "7" = 98.4%)</div>
+                  <div id="softmax-bars" class="flex items-end gap-1.5 h-16"></div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Code Card -->
+        <div class="rounded-2xl overflow-hidden border border-slate-800 shadow-lg bg-slate-900">
+          <div class="bg-slate-800 px-4 py-2.5 flex items-center justify-between border-b border-slate-700">
+            <span class="text-xs font-mono text-purple-300 font-semibold">step4_5_model_architecture.py</span>
+            <button onclick="copyCodeBlock('code-step45')" class="px-3 py-1 rounded-lg bg-purple-600 hover:bg-purple-500 text-white text-xs font-bold transition">📋 Copy Code</button>
+          </div>
+          <pre id="code-step45" class="p-5 text-xs sm:text-sm text-slate-100 overflow-x-auto leading-relaxed"><span class="tok-cm"># Step 4: Load pre-trained ResNet50 (without the top classifier)</span>
+base_model = <span class="tok-cls">ResNet50</span>(weights=<span class="tok-str">"imagenet"</span>,
+                      include_top=<span class="tok-kw">False</span>,
+                      input_shape=(IMG_SIZE, IMG_SIZE, <span class="tok-num">3</span>))
+
+<span class="tok-cm"># Step 5: Freeze the base model and add a new classification head</span>
+base_model.trainable = <span class="tok-kw">False</span>   <span class="tok-cm"># freeze all ResNet50 layers</span>
+
+inputs = layers.<span class="tok-cls">Input</span>(shape=(IMG_SIZE, IMG_SIZE, <span class="tok-num">3</span>))
+x = <span class="tok-fn">base_model</span>(inputs, training=<span class="tok-kw">False</span>)     <span class="tok-cm"># keep BatchNorm in inference mode</span>
+x = layers.<span class="tok-cls">GlobalAveragePooling2D</span>()(x)
+x = layers.<span class="tok-cls">Dense</span>(<span class="tok-num">256</span>, activation=<span class="tok-str">"relu"</span>)(x)
+x = layers.<span class="tok-cls">Dropout</span>(<span class="tok-num">0.5</span>)(x)
+outputs = layers.<span class="tok-cls">Dense</span>(NUM_CLASSES, activation=<span class="tok-str">"softmax"</span>)(x)
+
+model = models.<span class="tok-cls">Model</span>(inputs, outputs, name=<span class="tok-str">"ResNet50_Transfer_MNIST"</span>)
+model.<span class="tok-fn">summary</span>()</pre>
+        </div>
+
+        <div class="bg-purple-50 border-l-4 border-purple-500 rounded-r-2xl p-4 text-sm text-slate-700 space-y-1.5">
+          <div class="font-extrabold text-purple-900">💡 Why We Typed This</div>
+          <p>• <strong><code>include_top=False</code>:</strong> Drops ResNet50's original 1,000-class ImageNet classifier so we can attach our 10-class MNIST head.</p>
+          <p>• <strong><code>training=False</code>:</strong> Critical Keras trick! Keeps ResNet50's internal <code>BatchNormalization</code> layers in inference mode so their ImageNet running mean/variance aren't corrupted.</p>
+          <p>• <strong><code>GlobalAveragePooling2D()</code>:</strong> Averages each $2\times 2$ feature map into 1 number (2,048 values total instead of $2\times 2\times 2048 = 8,192$ with <code>Flatten</code>), preventing overfitting.</p>
+          <p>• <strong>Softmax formula:</strong> $\text{Softmax}(z_i) = \frac{e^{z_i}}{\sum_{j=0}^{9} e^{z_j}}$ converts raw scores into probabilities summing to $1.0$.</p>
+        </div>
+      </section>
+
+      <!-- ========================================================= -->
+      <!-- SECTION 7: STEPS 6 & 7 - TWO-PHASE TRAINING               -->
+      <!-- ========================================================= -->
+      <section id="step6-7" class="scroll-mt-8 space-y-5">
+        <div class="flex items-center gap-3">
+          <span class="px-3 py-1 rounded-xl bg-rose-600 text-white text-xs font-extrabold">STEPS 6 &amp; 7</span>
+          <h2 class="text-2xl font-black text-slate-900">Two-Phase Training: Feature Extraction &amp; Fine-Tuning</h2>
+        </div>
+
+        <!-- INTERACTIVE FIGURE 5: Two-Phase Training & Loss Landscape -->
+        <div class="bg-white rounded-2xl border-2 border-rose-200 shadow-sm overflow-hidden">
+          <div class="bg-gradient-to-r from-rose-50 via-pink-50 to-orange-50 px-5 py-3.5 border-b border-rose-100 flex flex-wrap items-center justify-between gap-3">
+            <h3 class="font-extrabold text-rose-950 text-sm sm:text-base">Interactive Figure 5: Two-Phase Training &amp; Loss Landscape Simulator</h3>
+            <div class="inline-flex rounded-xl bg-white p-1 border border-rose-200 shadow-sm">
+              <button id="btn-phase1" onclick="setTrainingPhase(1)" class="px-3 py-1.5 rounded-lg text-xs font-extrabold bg-indigo-600 text-white transition">Phase 1: Feature Extraction</button>
+              <button id="btn-phase2" onclick="setTrainingPhase(2)" class="px-3 py-1.5 rounded-lg text-xs font-extrabold text-slate-600 hover:bg-slate-100 transition">Phase 2: Fine-Tuning</button>
+            </div>
+          </div>
+
+          <div class="p-5 grid lg:grid-cols-2 gap-6 items-center">
+            <!-- Left: Layer Stack Status -->
+            <div class="space-y-2.5">
+              <div class="text-xs font-extrabold uppercase tracking-wider text-slate-500">ResNet50 Layer Freeze State</div>
+              <div class="p-3.5 rounded-xl bg-gradient-to-r from-orange-500 to-amber-500 text-white shadow-sm flex items-center justify-between">
+                <div>
+                  <div class="font-extrabold text-sm">🔥 Custom Classifier Head</div>
+                  <div class="text-xs text-orange-100">GAP → Dense(256) → Dropout → Softmax(10)</div>
+                </div>
+                <span class="px-2.5 py-1 rounded-lg bg-white/20 text-xs font-extrabold">TRAINABLE</span>
+              </div>
+
+              <div id="phase-top30" class="p-3.5 rounded-xl border-2 transition-all duration-300 flex items-center justify-between">
+                <div>
+                  <div id="phase-top30-title" class="font-extrabold text-sm"></div>
+                  <div id="phase-top30-sub" class="text-xs"></div>
+                </div>
+                <span id="phase-top30-badge" class="px-2.5 py-1 rounded-lg text-xs font-extrabold"></span>
+              </div>
+
+              <div class="p-3.5 rounded-xl bg-sky-50 border-2 border-sky-300 text-sky-900 flex items-center justify-between">
+                <div>
+                  <div class="font-extrabold text-sm">❄️ Early ResNet50 Layers (0 to -30)</div>
+                  <div class="text-xs text-sky-700">Universal edge &amp; curve detectors preserved</div>
+                </div>
+                <span class="px-2.5 py-1 rounded-lg bg-sky-200 text-sky-900 text-xs font-extrabold">FROZEN</span>
+              </div>
+
+              <div id="phase-bn-note" class="p-2.5 rounded-xl bg-slate-100 border border-slate-200 text-xs text-slate-700">
+                🔒 <strong>BatchNormalization Guard:</strong> All <code>BatchNormalization</code> layers remain frozen in both phases for stable validation accuracy.
+              </div>
+            </div>
+
+            <!-- Right: Loss Landscape SVG -->
+            <div class="bg-slate-50 rounded-2xl p-4 border border-slate-200">
+              <div class="flex items-center justify-between mb-2">
+                <span class="text-xs font-extrabold text-slate-700">Loss Landscape Step Size</span>
+                <span id="lr-badge" class="px-2.5 py-0.5 rounded-full text-xs font-mono font-bold bg-indigo-100 text-indigo-800">LR = 1e-3 (Fast)</span>
+              </div>
+              <svg viewBox="0 0 360 175" class="w-full h-auto">
+                <!-- Axes -->
+                <line x1="32" y1="15" x2="32" y2="148" stroke="#94a3b8" stroke-width="2"/>
+                <line x1="32" y1="148" x2="345" y2="148" stroke="#94a3b8" stroke-width="2"/>
+                <text x="14" y="85" font-size="10" font-weight="700" fill="#64748b" transform="rotate(-90 14 85)">Loss</text>
+                <text x="188" y="168" text-anchor="middle" font-size="10" font-weight="700" fill="#64748b">Model Weights</text>
+
+                <!-- Valley Curve -->
+                <path d="M 50 28 Q 188 220 326 28" fill="none" stroke="#4f46e5" stroke-width="3.5" stroke-linecap="round"/>
+
+                <!-- Phase 1 Big Steps -->
+                <g id="loss-steps-p1">
+                  <circle cx="72" cy="56" r="5" fill="#f97316"/>
+                  <path d="M 77 58 L 112 96" stroke="#f97316" stroke-width="2.5" stroke-dasharray="4 3"/>
+                  <circle cx="115" cy="99" r="5" fill="#f97316"/>
+                  <path d="M 120 101 L 154 118" stroke="#f97316" stroke-width="2.5" stroke-dasharray="4 3"/>
+                  <circle cx="158" cy="120" r="5" fill="#f97316"/>
+                  <path d="M 163 121 L 184 124" stroke="#f97316" stroke-width="2.5" stroke-dasharray="4 3"/>
+                  <circle cx="188" cy="124" r="6" fill="#10b981"/>
+                </g>
+
+                <!-- Phase 2 Tiny Steps -->
+                <g id="loss-steps-p2" class="hidden">
+                  <circle cx="136" cy="111" r="3.5" fill="#db2777"/>
+                  <circle cx="145" cy="115" r="3.5" fill="#db2777"/>
+                  <circle cx="154" cy="118" r="3.5" fill="#db2777"/>
+                  <circle cx="163" cy="121" r="3.5" fill="#db2777"/>
+                  <circle cx="172" cy="123" r="3.5" fill="#db2777"/>
+                  <circle cx="180" cy="124" r="3.5" fill="#db2777"/>
+                  <circle cx="188" cy="124" r="5.5" fill="#10b981"/>
+                </g>
+              </svg>
+              <p id="loss-explain" class="text-xs text-slate-600 mt-1"></p>
+            </div>
+          </div>
+        </div>
+
+        <!-- Code Card -->
+        <div class="rounded-2xl overflow-hidden border border-slate-800 shadow-lg bg-slate-900">
+          <div class="bg-slate-800 px-4 py-2.5 flex items-center justify-between border-b border-slate-700">
+            <span class="text-xs font-mono text-rose-300 font-semibold">step6_7_two_phase_training.py</span>
+            <button onclick="copyCodeBlock('code-step67')" class="px-3 py-1 rounded-lg bg-rose-600 hover:bg-rose-500 text-white text-xs font-bold transition">📋 Copy Code</button>
+          </div>
+          <pre id="code-step67" class="p-5 text-xs sm:text-sm text-slate-100 overflow-x-auto leading-relaxed"><span class="tok-cm"># Step 6: Compile and train (Phase 1 - feature extraction)</span>
+model.<span class="tok-fn">compile</span>(optimizer=optimizers.<span class="tok-cls">Adam</span>(learning_rate=<span class="tok-num">1e-3</span>),
+              loss=<span class="tok-str">"sparse_categorical_crossentropy"</span>,
+              metrics=[<span class="tok-str">"accuracy"</span>])
+
+<span class="tok-fn">print</span>(<span class="tok-str">"\n===== Phase 1: Feature Extraction (base frozen) ====="</span>)
+history1 = model.<span class="tok-fn">fit</span>(train_ds,
+                     validation_data=val_ds,
+                     epochs=EPOCHS_FEATURE)
+
+<span class="tok-cm"># Step 7: Fine-tuning (Phase 2) - unfreeze the last ~30 layers</span>
+base_model.trainable = <span class="tok-kw">True</span>
+<span class="tok-kw">for</span> layer <span class="tok-kw">in</span> base_model.layers[:-<span class="tok-num">30</span>]:
+    layer.trainable = <span class="tok-kw">False</span>
+<span class="tok-cm"># Keep BatchNormalization layers frozen for stable fine-tuning</span>
+<span class="tok-kw">for</span> layer <span class="tok-kw">in</span> base_model.layers:
+    <span class="tok-kw">if</span> <span class="tok-fn">isinstance</span>(layer, layers.<span class="tok-cls">BatchNormalization</span>):
+        layer.trainable = <span class="tok-kw">False</span>
+
+model.<span class="tok-fn">compile</span>(optimizer=optimizers.<span class="tok-cls">Adam</span>(learning_rate=<span class="tok-num">1e-5</span>),  <span class="tok-cm"># very low LR</span>
+              loss=<span class="tok-str">"sparse_categorical_crossentropy"</span>,
+              metrics=[<span class="tok-str">"accuracy"</span>])
+
+<span class="tok-fn">print</span>(<span class="tok-str">"\n===== Phase 2: Fine-Tuning (top layers unfrozen) ====="</span>)
+history2 = model.<span class="tok-fn">fit</span>(train_ds,
+                     validation_data=val_ds,
+                     epochs=EPOCHS_FEATURE + EPOCHS_FINETUNE,
+                     initial_epoch=EPOCHS_FEATURE)</pre>
+        </div>
+
+        <div class="bg-rose-50 border-l-4 border-rose-500 rounded-r-2xl p-4 text-sm text-slate-700 space-y-1.5">
+          <div class="font-extrabold text-rose-900">💡 Why We Typed This</div>
+          <p>• <strong><code>sparse_categorical_crossentropy</code>:</strong> Used because MNIST labels are plain integers (<code>0, 1, ..., 9</code>) instead of one-hot vectors.</p>
+          <p>• <strong>Why drop the Learning Rate $100\times$ ($\text{LR}=10^{-3} \to 10^{-5}$)?</strong> A large learning rate in Phase 2 would shatter the carefully learned ImageNet filters. $\text{LR}=10^{-5}$ makes tiny, surgical adjustments.</p>
+          <p>• <strong><code>initial_epoch=EPOCHS_FEATURE</code>:</strong> Tells Keras to continue counting cleanly from Epoch 6 to Epoch 8.</p>
+        </div>
+      </section>
+
+      <!-- ========================================================= -->
+      <!-- SECTION 8: STEPS 8 & 9 - EVALUATION, PLOTS & SAVE         -->
+      <!-- ========================================================= -->
+      <section id="step8-9" class="scroll-mt-8 space-y-5">
+        <div class="flex items-center gap-3">
+          <span class="px-3 py-1 rounded-xl bg-emerald-600 text-white text-xs font-extrabold">STEPS 8 &amp; 9</span>
+          <h2 class="text-2xl font-black text-slate-900">Evaluation, Visual Diagnostics &amp; Saving</h2>
+        </div>
+
+        <!-- INTERACTIVE FIGURE 6: Model Evaluation Dashboard -->
+        <div class="bg-white rounded-2xl border-2 border-emerald-200 shadow-sm overflow-hidden">
+          <div class="bg-gradient-to-r from-emerald-50 via-teal-50 to-sky-50 px-5 py-3.5 border-b border-emerald-100 flex flex-wrap items-center justify-between gap-2">
+            <h3 class="font-extrabold text-emerald-950 text-sm sm:text-base">Interactive Figure 6: Model Evaluation Dashboard</h3>
+            <div class="flex flex-wrap gap-1.5">
+              <button onclick="setEvalTab('curves')" id="tab-curves" class="eval-tab px-3 py-1.5 rounded-lg text-xs font-extrabold bg-emerald-600 text-white">📈 Accuracy &amp; Loss</button>
+              <button onclick="setEvalTab('cm')" id="tab-cm" class="eval-tab px-3 py-1.5 rounded-lg text-xs font-extrabold bg-white text-slate-700 border border-slate-200">🟦 Confusion Matrix</button>
+              <button onclick="setEvalTab('preds')" id="tab-preds" class="eval-tab px-3 py-1.5 rounded-lg text-xs font-extrabold bg-white text-slate-700 border border-slate-200">🔢 Sample Predictions</button>
+            </div>
+          </div>
+
+          <div class="p-5">
+            <!-- Tab A: Accuracy & Loss Curves -->
+            <div id="panel-curves" class="space-y-3">
+              <div class="flex flex-wrap items-center justify-between gap-2 text-xs text-slate-600">
+                <span>Hover over any epoch dot (1–8) to inspect exact Train &amp; Validation metrics.</span>
+                <span id="curve-hover-readout" class="font-mono font-bold text-indigo-700 bg-indigo-50 px-3 py-1 rounded-full">Epoch 8: Train 99.1% | Val 98.6%</span>
+              </div>
+              <div class="grid md:grid-cols-2 gap-4">
+                <div class="bg-slate-50 p-3 rounded-xl border border-slate-200">
+                  <div class="text-xs font-extrabold text-slate-800 text-center mb-1">Accuracy vs Epochs (1–8)</div>
+                  <svg id="svg-acc-chart" viewBox="0 0 360 190" class="w-full h-auto"></svg>
+                </div>
+                <div class="bg-slate-50 p-3 rounded-xl border border-slate-200">
+                  <div class="text-xs font-extrabold text-slate-800 text-center mb-1">Loss vs Epochs (1–8)</div>
+                  <svg id="svg-loss-chart" viewBox="0 0 360 190" class="w-full h-auto"></svg>
+                </div>
+              </div>
+            </div>
+
+            <!-- Tab B: Interactive 10x10 Confusion Matrix -->
+            <div id="panel-cm" class="hidden space-y-3">
+              <div class="flex flex-wrap items-center justify-between gap-2">
+                <span class="text-xs text-slate-600">Hover any cell to see how many digits were classified correctly (diagonal) vs misclassified.</span>
+                <span id="cm-readout" class="text-xs font-mono font-bold bg-indigo-50 text-indigo-800 px-3 py-1 rounded-full border border-indigo-200">Hover a cell in the 10×10 matrix</span>
+              </div>
+              <div class="overflow-x-auto">
+                <div id="cm-grid" class="inline-grid grid-cols-11 gap-1 text-center text-[11px] font-mono min-w-[460px] mx-auto"></div>
+              </div>
+            </div>
+
+            <!-- Tab C: Sample Predictions Grid -->
+            <div id="panel-preds" class="hidden space-y-3">
+              <div class="text-xs text-slate-600">15 test samples — <span class="text-emerald-700 font-bold">Green = Correct</span>, <span class="text-rose-600 font-bold">Red = Misclassified</span> (just like Step 9c in your script).</div>
+              <div id="pred-grid" class="grid grid-cols-3 sm:grid-cols-5 gap-3"></div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Code Card -->
+        <div class="rounded-2xl overflow-hidden border border-slate-800 shadow-lg bg-slate-900">
+          <div class="bg-slate-800 px-4 py-2.5 flex items-center justify-between border-b border-slate-700">
+            <span class="text-xs font-mono text-emerald-300 font-semibold">step8_9_eval_plots_save.py</span>
+            <button onclick="copyCodeBlock('code-step89')" class="px-3 py-1 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold transition">📋 Copy Code</button>
+          </div>
+          <pre id="code-step89" class="p-5 text-xs sm:text-sm text-slate-100 overflow-x-auto leading-relaxed"><span class="tok-cm"># Step 8: Evaluate on the test set</span>
+test_loss, test_acc = model.<span class="tok-fn">evaluate</span>(test_ds, verbose=<span class="tok-num">0</span>)
+<span class="tok-fn">print</span>(<span class="tok-str">f"\nTest Loss     : {test_loss:.4f}"</span>)
+<span class="tok-fn">print</span>(<span class="tok-str">f"Test Accuracy : {test_acc * 100:.2f}%"</span>)
+
+y_pred_prob = model.<span class="tok-fn">predict</span>(test_ds, verbose=<span class="tok-num">0</span>)
+y_pred = np.<span class="tok-fn">argmax</span>(y_pred_prob, axis=<span class="tok-num">1</span>)
+
+<span class="tok-fn">print</span>(<span class="tok-str">"\nClassification Report:"</span>)
+<span class="tok-fn">print</span>(<span class="tok-fn">classification_report</span>(y_test, y_pred, digits=<span class="tok-num">4</span>))
+
+<span class="tok-cm"># Step 9a: Accuracy and loss curves (both phases combined)</span>
+acc = history1.history[<span class="tok-str">"accuracy"</span>] + history2.history[<span class="tok-str">"accuracy"</span>]
+val_acc = history1.history[<span class="tok-str">"val_accuracy"</span>] + history2.history[<span class="tok-str">"val_accuracy"</span>]
+loss = history1.history[<span class="tok-str">"loss"</span>] + history2.history[<span class="tok-str">"loss"</span>]
+val_loss = history1.history[<span class="tok-str">"val_loss"</span>] + history2.history[<span class="tok-str">"val_loss"</span>]
+epochs_range = <span class="tok-fn">range</span>(<span class="tok-num">1</span>, <span class="tok-fn">len</span>(acc) + <span class="tok-num">1</span>)
+
+plt.<span class="tok-fn">figure</span>(figsize=(<span class="tok-num">12</span>, <span class="tok-num">4</span>))
+plt.<span class="tok-fn">subplot</span>(<span class="tok-num">1</span>, <span class="tok-num">2</span>, <span class="tok-num">1</span>)
+plt.<span class="tok-fn">plot</span>(epochs_range, acc, <span class="tok-str">"o-"</span>, label=<span class="tok-str">"Train Accuracy"</span>)
+plt.<span class="tok-fn">plot</span>(epochs_range, val_acc, <span class="tok-str">"s-"</span>, label=<span class="tok-str">"Validation Accuracy"</span>)
+plt.<span class="tok-fn">axvline</span>(EPOCHS_FEATURE + <span class="tok-num">0.5</span>, color=<span class="tok-str">"gray"</span>, linestyle=<span class="tok-str">"--"</span>, label=<span class="tok-str">"Start Fine-Tuning"</span>)
+plt.<span class="tok-fn">xlabel</span>(<span class="tok-str">"Epoch"</span>); plt.<span class="tok-fn">ylabel</span>(<span class="tok-str">"Accuracy"</span>); plt.<span class="tok-fn">title</span>(<span class="tok-str">"Accuracy vs Epochs"</span>); plt.<span class="tok-fn">legend</span>()
+
+plt.<span class="tok-fn">subplot</span>(<span class="tok-num">1</span>, <span class="tok-num">2</span>, <span class="tok-num">2</span>)
+plt.<span class="tok-fn">plot</span>(epochs_range, loss, <span class="tok-str">"o-"</span>, label=<span class="tok-str">"Train Loss"</span>)
+plt.<span class="tok-fn">plot</span>(epochs_range, val_loss, <span class="tok-str">"s-"</span>, label=<span class="tok-str">"Validation Loss"</span>)
+plt.<span class="tok-fn">axvline</span>(EPOCHS_FEATURE + <span class="tok-num">0.5</span>, color=<span class="tok-str">"gray"</span>, linestyle=<span class="tok-str">"--"</span>, label=<span class="tok-str">"Start Fine-Tuning"</span>)
+plt.<span class="tok-fn">xlabel</span>(<span class="tok-str">"Epoch"</span>); plt.<span class="tok-fn">ylabel</span>(<span class="tok-str">"Loss"</span>); plt.<span class="tok-fn">title</span>(<span class="tok-str">"Loss vs Epochs"</span>); plt.<span class="tok-fn">legend</span>()
+plt.<span class="tok-fn">tight_layout</span>(); plt.<span class="tok-fn">show</span>()
+
+<span class="tok-cm"># Step 9b: Confusion matrix</span>
+cm = <span class="tok-fn">confusion_matrix</span>(y_test, y_pred)
+plt.<span class="tok-fn">figure</span>(figsize=(<span class="tok-num">8</span>, <span class="tok-num">6</span>))
+sns.<span class="tok-fn">heatmap</span>(cm, annot=<span class="tok-kw">True</span>, fmt=<span class="tok-str">"d"</span>, cmap=<span class="tok-str">"Blues"</span>, xticklabels=<span class="tok-fn">range</span>(<span class="tok-num">10</span>), yticklabels=<span class="tok-fn">range</span>(<span class="tok-num">10</span>))
+plt.<span class="tok-fn">xlabel</span>(<span class="tok-str">"Predicted Label"</span>); plt.<span class="tok-fn">ylabel</span>(<span class="tok-str">"True Label"</span>)
+plt.<span class="tok-fn">title</span>(<span class="tok-str">"Confusion Matrix - ResNet50 Transfer Learning on MNIST"</span>)
+plt.<span class="tok-fn">show</span>()
+
+<span class="tok-cm"># Step 9c: Sample predictions (green = correct, red = wrong)</span>
+plt.<span class="tok-fn">figure</span>(figsize=(<span class="tok-num">12</span>, <span class="tok-num">5</span>))
+<span class="tok-kw">for</span> i <span class="tok-kw">in</span> <span class="tok-fn">range</span>(<span class="tok-num">15</span>):
+    plt.<span class="tok-fn">subplot</span>(<span class="tok-num">3</span>, <span class="tok-num">5</span>, i + <span class="tok-num">1</span>)
+    plt.<span class="tok-fn">imshow</span>(x_test[i], cmap=<span class="tok-str">"gray"</span>)
+    color = <span class="tok-str">"green"</span> <span class="tok-kw">if</span> y_pred[i] == y_test[i] <span class="tok-kw">else</span> <span class="tok-str">"red"</span>
+    plt.<span class="tok-fn">title</span>(<span class="tok-str">f"True:{y_test[i]}  Pred:{y_pred[i]}"</span>, color=color, fontsize=<span class="tok-num">9</span>)
+    plt.<span class="tok-fn">axis</span>(<span class="tok-str">"off"</span>)
+plt.<span class="tok-fn">suptitle</span>(<span class="tok-str">"Sample Predictions on Test Images"</span>)
+plt.<span class="tok-fn">tight_layout</span>(); plt.<span class="tok-fn">show</span>()
+
+<span class="tok-cm"># Save the trained model</span>
+model.<span class="tok-fn">save</span>(<span class="tok-str">"resnet50_mnist_transfer.keras"</span>)
+<span class="tok-fn">print</span>(<span class="tok-str">"Model saved as resnet50_mnist_transfer.keras"</span>)</pre>
+        </div>
+
+        <div class="bg-emerald-50 border-l-4 border-emerald-500 rounded-r-2xl p-4 text-sm text-slate-700 space-y-1.5">
+          <div class="font-extrabold text-emerald-900">💡 Why We Typed This</div>
+          <p>• <strong><code>np.argmax(y_pred_prob, axis=1)</code>:</strong> Converts the 10 Softmax probabilities per image into the single winning digit class (0–9).</p>
+          <p>• <strong><code>axvline(EPOCHS_FEATURE + 0.5)</code>:</strong> Draws a vertical dashed line right between Epoch 5 and Epoch 6 so students can visually spot the accuracy jump when Fine-Tuning begins.</p>
+          <p>• <strong><code>model.save("resnet50_mnist_transfer.keras")</code>:</strong> Saves architecture, weights, and optimizer state so you can reload the trained model later without retraining.</p>
+        </div>
+      </section>
+
+      <!-- ========================================================= -->
+      <!-- SECTION 9: EXPECTED RESULT & VIVA FLASHCARDS              -->
+      <!-- ========================================================= -->
+      <section id="viva" class="scroll-mt-8 space-y-6">
+        <!-- Expected Lab Result Banner -->
+        <div class="rounded-2xl bg-gradient-to-r from-emerald-600 to-teal-600 p-6 text-white shadow-lg">
+          <div class="text-xs font-extrabold uppercase tracking-wider text-emerald-100 mb-1">✅ Expected Lab Result</div>
+          <p class="text-sm sm:text-base leading-relaxed">
+            A ResNet50 model pre-trained on ImageNet was successfully adapted to classify handwritten MNIST digits. Feature extraction achieved strong accuracy within 5 epochs, and fine-tuning the top 30 layers with $\text{LR}=10^{-5}$ boosted test accuracy to <strong>97–99%</strong>—proving that visual features learned on a massive dataset transfer effectively to new tasks with minimal training.
+          </p>
+        </div>
+
+        <!-- Viva Flashcards -->
+        <div class="space-y-4">
+          <div class="flex flex-wrap items-center justify-between gap-3">
+            <div>
+              <h2 class="text-2xl font-black text-slate-900">🎓 Interactive Viva Flashcards (7 Questions)</h2>
+              <p class="text-sm text-slate-500">Click any card to reveal the exam-ready answer.</p>
+            </div>
+            <button id="toggle-all-viva" onclick="toggleAllViva()" class="px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-extrabold shadow-sm transition">
+              👁️ Show All Answers
+            </button>
+          </div>
+
+          <div id="viva-container" class="grid md:grid-cols-2 gap-4"></div>
+        </div>
+      </section>
+
+      <!-- ========================================================= -->
+      <!-- FOOTER                                                    -->
+      <!-- ========================================================= -->
+      <footer class="pt-8 border-t border-slate-200 flex flex-col sm:flex-row items-center justify-between gap-4 text-xs text-slate-500">
+        <div>
+          <strong class="text-slate-700">B.Sc. Computer Science (Semester V)</strong> • Deep Learning Lab Notes • Math rendered with KaTeX
+        </div>
+        <div class="flex items-center gap-2">
+          <button onclick="copyFullScript()" class="px-3.5 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 text-white font-bold transition">📋 Copy Complete .py</button>
+          <button onclick="downloadFullScript()" class="px-3.5 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-bold transition">⬇ Download .py</button>
+        </div>
+      </footer>
+    </main>
+  </div>
+
+  <!-- ========================================================= -->
+  <!-- INTERACTIVE JAVASCRIPT                                    -->
+  <!-- ========================================================= -->
+  <script>
+    // ---------- Utility: Toast & Clipboard (no alert) ----------
+    let toastTimer;
+    function showToast(msg) {
+      const t = document.getElementById('toast');
+      document.getElementById('toast-msg').textContent = msg;
+      t.classList.remove('hidden');
+      t.classList.add('flex');
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => {
+        t.classList.add('hidden');
+        t.classList.remove('flex');
+      }, 2400);
+    }
+
+    function copyText(text, successMsg = 'Copied to clipboard!') {
+      const ta = document.createElement('textarea');
+      ta.value = text;
+      ta.style.position = 'fixed';
+      ta.style.opacity = '0';
+      document.body.appendChild(ta);
+      ta.select();
+      try {
+        document.execCommand('copy');
+        showToast(successMsg);
+      } catch (e) {
+        showToast('Copy failed — please select and copy manually.');
+      }
+      document.body.removeChild(ta);
+    }
+
+    function copyCodeBlock(id) {
+      const el = document.getElementById(id);
+      if (el) copyText(el.innerText, 'Code block copied!');
+    }
+
+    // ---------- Reading Progress & Scroll-Spy ----------
+    window.addEventListener('scroll', () => {
+      const docHeight = document.documentElement.scrollHeight - window.innerHeight;
+      const pct = docHeight > 0 ? (window.scrollY / docHeight) * 100 : 0;
+      document.getElementById('reading-progress').style.width = pct + '%';
+
+      const sections = document.querySelectorAll('main section[id]');
+      let current = sections[0]?.id || 'overview';
+      sections.forEach(sec => {
+        if (window.scrollY >= sec.offsetTop - 130) current = sec.id;
+      });
+      document.querySelectorAll('.toc-link').forEach(link => {
+        link.classList.toggle('active', link.getAttribute('href') === '#' + current);
+      });
+    });
+
+    // ---------- Mobile Drawer ----------
+    const mobileMenuBtn = document.getElementById('mobile-menu-btn');
+    const mobileCloseBtn = document.getElementById('mobile-close-btn');
+    const mobileDrawer = document.getElementById('mobile-drawer');
+    const desktopToc = document.getElementById('desktop-toc');
+    const mobileToc = document.getElementById('mobile-toc');
+    if (desktopToc && mobileToc) {
+      mobileToc.innerHTML = desktopToc.innerHTML;
+      mobileToc.querySelectorAll('a').forEach(a => {
+        a.addEventListener('click', () => mobileDrawer.classList.add('hidden'));
+      });
+    }
+    mobileMenuBtn?.addEventListener('click', () => mobileDrawer.classList.remove('hidden'));
+    mobileCloseBtn?.addEventListener('click', () => mobileDrawer.classList.add('hidden'));
+    mobileDrawer?.addEventListener('click', (e) => {
+      if (e.target === mobileDrawer) mobileDrawer.classList.add('hidden');
+    });
+
+    // ---------- Interactive Figure 1: Transfer Learning ----------
+    const tlData = {
+      early: {
+        title: 'Early Layers — Edges & Curves (Frozen)',
+        body: 'Even though ImageNet contains dogs, cars, and flowers, the earliest convolutional filters detect universal horizontal/vertical edges and curves—the exact building blocks of handwritten MNIST digits!'
+      },
+      mid: {
+        title: 'Middle Layers — Textures & Loops (Frozen)',
+        body: 'Middle layers combine edges into loops, corners, and stroke intersections (like the closed loop of an "8" or the curve of a "3"). Reusing these saves huge amounts of training data.'
+      },
+      deep: {
+        title: 'Top 30 Layers — High-Level Parts (Fine-Tuned in Phase 2)',
+        body: 'Deep ImageNet layers originally specialized in natural object parts (ears, wheels). In Phase 2, we unfreeze these top 30 layers with a tiny learning rate (1e-5) so they gently adapt to handwritten digits.'
+      },
+      head: {
+        title: 'New Custom Classifier Head (Always Trainable)',
+        body: 'We remove ImageNet’s 1,000-class top layer (include_top=False) and attach GAP → Dense(256, ReLU) → Dropout(0.5) → Dense(10, Softmax) specifically for digits 0–9.'
+      }
+    };
+    function selectTLNode(key) {
+      document.getElementById('tl-info-title').textContent = tlData[key].title;
+      document.getElementById('tl-info-body').textContent = tlData[key].body;
+    }
+
+    // ---------- Interactive Figure 2: Skip Connection Toggle ----------
+    function setSkipMode(mode) {
+      const btnRes = document.getElementById('btn-resnet');
+      const btnPlain = document.getElementById('btn-plain');
+      const arc = document.getElementById('skip-arc-group');
+      const plusC = document.getElementById('plus-circle');
+      const plusT = document.getElementById('plus-text');
+      const outLbl = document.getElementById('skip-output-label');
+      const gradBar = document.getElementById('grad-bar');
+      const gradLbl = document.getElementById('grad-label');
+      const exp = document.getElementById('skip-explain');
+
+      if (mode === 'resnet') {
+        btnRes.className = 'px-3 py-1.5 rounded-lg text-xs font-extrabold bg-orange-500 text-white transition';
+        btnPlain.className = 'px-3 py-1.5 rounded-lg text-xs font-extrabold text-slate-600 hover:bg-slate-100 transition';
+        arc.style.opacity = '1';
+        plusC.style.opacity = '1';
+        plusT.style.opacity = '1';
+        outLbl.textContent = 'y = F(x) + x';
+        gradBar.setAttribute('width', '415');
+        gradBar.setAttribute('fill', '#10b981');
+        gradLbl.textContent = 'Backward Gradient Strength: 96% (Healthy!)';
+        exp.className = 'mt-3 p-3.5 rounded-xl bg-emerald-50 border border-emerald-200 text-xs sm:text-sm text-emerald-950';
+        exp.innerHTML = '<strong>ResNet50 Advantage:</strong> The identity shortcut adds <strong>+1</strong> to the gradient during backpropagation, acting as a superhighway so early layers keep learning even in a 50-layer network!';
+      } else {
+        btnPlain.className = 'px-3 py-1.5 rounded-lg text-xs font-extrabold bg-rose-600 text-white transition';
+        btnRes.className = 'px-3 py-1.5 rounded-lg text-xs font-extrabold text-slate-600 hover:bg-slate-100 transition';
+        arc.style.opacity = '0.12';
+        plusC.style.opacity = '0.2';
+        plusT.style.opacity = '0.2';
+        outLbl.textContent = 'y = F(x)';
+        gradBar.setAttribute('width', '58');
+        gradBar.setAttribute('fill', '#e11d48');
+        gradLbl.textContent = 'Gradient Strength: 12% (Vanishing!)';
+        exp.className = 'mt-3 p-3.5 rounded-xl bg-rose-50 border border-rose-200 text-xs sm:text-sm text-rose-950';
+        exp.innerHTML = '<strong>Vanishing Gradient Problem:</strong> Without skip connections, multiplying many small derivatives across 50 layers causes the gradient to shrink toward 0—stalling learning in early layers.';
+      }
+    }
+
+    // ---------- Helper: Render Handwritten-Style Digit SVG ----------
+    function digitSVG(digit, size = 48, rgbMode = false) {
+      const paths = {
+        0: 'M24 10 C14 10 12 20 12 26 C12 36 16 40 24 40 C32 40 36 34 36 25 C36 15 32 10 24 10',
+        1: 'M20 14 L25 10 L25 40 M18 40 L32 40',
+        2: 'M14 16 C16 9 34 9 34 18 C34 25 18 32 14 39 L35 39',
+        3: 'M15 14 C20 9 34 10 33 18 C32 23 24 24 21 24 C29 24 35 28 33 35 C31 41 18 41 14 36',
+        4: 'M29 40 L29 11 L13 30 L36 30',
+        5: 'M33 11 L16 11 L15 23 C22 20 34 22 34 32 C34 39 22 41 14 36',
+        6: 'M31 11 C19 12 14 23 14 32 C14 39 20 41 26 40 C33 39 35 32 32 27 C29 23 19 23 15 28',
+        7: 'M13 12 L35 12 L21 40',
+        8: 'M24 24 C16 22 15 11 24 11 C33 11 32 22 24 24 C14 26 13 39 24 39 C35 39 34 26 24 24',
+        9: 'M33 21 C33 12 22 10 16 15 C12 20 15 27 23 26 C29 26 33 22 33 18 L28 40'
+      };
+      const stroke = rgbMode ? 'url(#rgbDigitGrad)' : '#f8fafc';
+      return `<svg viewBox="0 0 48 48" width="${size}" height="${size}" class="rounded-lg bg-slate-950 shadow-inner">
+        <defs>
+          <linearGradient id="rgbDigitGrad" x1="0" y1="0" x2="1" y2="1">
+            <stop offset="0%" stop-color="#f43f5e"/>
+            <stop offset="50%" stop-color="#22c55e"/>
+            <stop offset="100%" stop-color="#3b82f6"/>
+          </linearGradient>
+        </defs>
+        <path d="${paths[digit]}" fill="none" stroke="${stroke}" stroke-width="4.2" stroke-linecap="round" stroke-linejoin="round"/>
+      </svg>`;
+    }
+
+    // Populate Step 2 Sample MNIST Grid
+    const sampleGrid = document.getElementById('mnist-sample-grid');
+    if (sampleGrid) {
+      [5, 0, 4, 1, 9, 2, 1, 3, 1, 4].forEach(d => {
+        sampleGrid.innerHTML += `
+          <div class="flex flex-col items-center bg-slate-50 p-1.5 rounded-xl border border-slate-200">
+            ${digitSVG(d, 46, false)}
+            <span class="text-[11px] font-extrabold text-slate-700 mt-1">Label: ${d}</span>
+          </div>`;
+      });
+    }
+
+    // ---------- Interactive Figure 3b: Preprocessing Stepper ----------
+    let prepStep = 0;
+    const prepSteps = [
+      {
+        label: '1. Raw Grayscale',
+        shape: 'Shape: (28, 28) → (28, 28, 1)',
+        title: 'Step 1: Raw MNIST Digit + Channel Axis',
+        code: 'image = tf.expand_dims(image, -1)',
+        desc: 'MNIST images start as 2D arrays of size (28, 28) with pixel values 0–255. We add a trailing channel dimension (-1) so TensorFlow treats it as a 1-channel grayscale image.',
+        render: () => `<div class="flex flex-col items-center">${digitSVG(7, 88, false)}<span class="text-[11px] font-bold text-slate-500 mt-1">1 Channel (Gray)</span></div>`
+      },
+      {
+        label: '2. Gray → RGB',
+        shape: 'Shape: (28, 28, 3)',
+        title: 'Step 2: Duplicate into 3 RGB Channels',
+        code: 'image = tf.image.grayscale_to_rgb(image)',
+        desc: 'ResNet50’s first Conv2D layer expects 3 color channels (Red, Green, Blue). grayscale_to_rgb copies the single grayscale channel 3 times so R = G = B.',
+        render: () => `<div class="relative w-28 h-28 flex items-center justify-center">
+          <div class="absolute -translate-x-4 -translate-y-3 opacity-80 border-2 border-rose-500 rounded-lg">${digitSVG(7, 76, false)}</div>
+          <div class="absolute translate-x-0 translate-y-0 opacity-85 border-2 border-emerald-500 rounded-lg">${digitSVG(7, 76, false)}</div>
+          <div class="absolute translate-x-4 translate-y-3 border-2 border-blue-500 rounded-lg">${digitSVG(7, 76, true)}</div>
+        </div>`
+      },
+      {
+        label: '3. Resize 64×64',
+        shape: 'Shape: (64, 64, 3)',
+        title: 'Step 3: Upscale to 64×64 Pixels',
+        code: 'image = tf.image.resize(image, (IMG_SIZE, IMG_SIZE))',
+        desc: 'ResNet50 downsamples images 5 times (by 32×) and throws an error on 28×28 inputs. Resizing to 64×64 gives crisp feature maps while remaining fast on lab CPUs.',
+        render: () => `<div class="p-1.5 rounded-xl bg-gradient-to-br from-rose-400 via-emerald-400 to-blue-500 shadow-md">${digitSVG(7, 126, true)}</div>`
+      },
+      {
+        label: '4. ResNet + tf.data',
+        shape: 'Batch: (64, 64, 64, 3) float32',
+        title: 'Step 4: ImageNet Normalization & Prefetching',
+        code: 'preprocess_input(tf.cast(image, tf.float32)) + batch(64).prefetch(AUTOTUNE)',
+        desc: 'preprocess_input converts RGB to BGR and subtracts ImageNet channel means so pixel distributions match ResNet50’s training data. tf.data batches 64 images and prefetches on the fly.',
+        render: () => `<div class="flex items-center gap-3">
+          ${digitSVG(7, 86, true)}
+          <div class="space-y-1 text-[11px] font-mono font-bold">
+            <div class="px-2.5 py-1 rounded bg-indigo-100 text-indigo-800">shuffle(10000)</div>
+            <div class="px-2.5 py-1 rounded bg-teal-100 text-teal-800">map(AUTOTUNE)</div>
+            <div class="px-2.5 py-1 rounded bg-orange-100 text-orange-800">batch(64)</div>
+            <div class="px-2.5 py-1 rounded bg-pink-100 text-pink-800">prefetch(AUTOTUNE)</div>
+          </div>
+        </div>`
+      }
+    ];
+
+    function setPrepStep(idx) {
+      prepStep = idx;
+      const s = prepSteps[idx];
+      document.getElementById('prep-visual-box').innerHTML = s.render();
+      document.getElementById('prep-shape-badge').textContent = s.shape;
+      document.getElementById('prep-title').textContent = s.title;
+      document.getElementById('prep-code').textContent = s.code;
+      document.getElementById('prep-desc').textContent = s.desc;
+      prepSteps.forEach((st, i) => {
+        const b = document.getElementById('prep-btn-' + i);
+        b.textContent = st.label;
+        b.className = i === idx
+          ? 'prep-tab p-2.5 rounded-xl border-2 border-amber-500 bg-amber-100 text-amber-950 text-left text-xs font-extrabold transition shadow-sm'
+          : 'prep-tab p-2.5 rounded-xl border-2 border-slate-200 bg-white text-slate-600 hover:bg-slate-50 text-left text-xs font-bold transition';
+      });
+    }
+    function nextPrepStep() { setPrepStep((prepStep + 1) % prepSteps.length); }
+    function prevPrepStep() { setPrepStep((prepStep - 1 + prepSteps.length) % prepSteps.length); }
+    setPrepStep(0);
+
+    // ---------- Interactive Figure 4: Architecture Explorer & Dropout ----------
+    const archInfo = {
+      input: { title: 'Input Layer', shape: '(None, 64, 64, 3)', desc: 'Accepts batches of preprocessed 64×64 RGB digit tensors from our tf.data pipeline.' },
+      resnet: { title: '❄️ Frozen ResNet50 Base (include_top=False)', shape: '(None, 2, 2, 2048)', desc: 'Extracts 2,048 rich high-level feature maps per image using ImageNet weights. Passing training=False keeps BatchNormalization in inference mode.' },
+      gap: { title: 'GlobalAveragePooling2D', shape: '(None, 2048)', desc: 'Averages each 2×2 feature map into a single number. Reduces parameters by 4× compared to Flatten(), drastically cutting overfitting.' },
+      dense256: { title: 'Dense(256, activation="relu")', shape: '(None, 256)', desc: 'Learns non-linear combinations of ResNet50’s 2,048 features tailored specifically to recognizing handwritten strokes.' },
+      dropout: { title: 'Dropout(0.5)', shape: '(None, 256)', desc: 'Randomly turns off 50% of neurons during each training step so the network cannot memorize individual training digits.' },
+      softmax: { title: 'Dense(10, activation="softmax")', shape: '(None, 10)', desc: 'Outputs 10 probabilities (one for each digit 0–9) that sum to 1.0. The highest bar is the predicted digit!' }
+    };
+    function inspectArch(key) {
+      document.getElementById('arch-title').textContent = archInfo[key].title;
+      document.getElementById('arch-shape').textContent = 'Output: ' + archInfo[key].shape;
+      document.getElementById('arch-desc').textContent = archInfo[key].desc;
+    }
+    inspectArch('resnet');
+
+    function simulateDropout() {
+      const grid = document.getElementById('dropout-grid');
+      grid.innerHTML = '';
+      let active = 0;
+      for (let i = 0; i < 16; i++) {
+        const on = Math.random() >= 0.5;
+        if (on) active++;
+        grid.innerHTML += `<div class="h-6 rounded-md flex items-center justify-center text-[10px] font-bold transition ${on ? 'bg-amber-400 text-amber-950 shadow-sm' : 'bg-slate-200 text-slate-400 line-through'}">${on ? 'ON' : '0'}</div>`;
+      }
+      document.getElementById('dropout-count').textContent = `${active} / 16 active`;
+    }
+    simulateDropout();
+
+    // Softmax probability bars
+    const probs = [0.002, 0.004, 0.003, 0.002, 0.001, 0.001, 0.001, 0.984, 0.001, 0.001];
+    const smBars = document.getElementById('softmax-bars');
+    probs.forEach((p, d) => {
+      const h = Math.max(8, Math.round(p * 100));
+      smBars.innerHTML += `
+        <div class="flex-1 flex flex-col items-center gap-1">
+          <div class="w-full rounded-t ${d === 7 ? 'bg-emerald-500' : 'bg-indigo-300'}" style="height:${h * 0.45}px"></div>
+          <span class="text-[10px] font-mono font-bold ${d === 7 ? 'text-emerald-700' : 'text-slate-500'}">${d}</span>
+        </div>`;
+    });
+
+    // ---------- Interactive Figure 5: Two-Phase Training ----------
+    function setTrainingPhase(phase) {
+      const b1 = document.getElementById('btn-phase1');
+      const b2 = document.getElementById('btn-phase2');
+      const top30 = document.getElementById('phase-top30');
+      const tTitle = document.getElementById('phase-top30-title');
+      const tSub = document.getElementById('phase-top30-sub');
+      const tBadge = document.getElementById('phase-top30-badge');
+      const lrBadge = document.getElementById('lr-badge');
+      const s1 = document.getElementById('loss-steps-p1');
+      const s2 = document.getElementById('loss-steps-p2');
+      const lExp = document.getElementById('loss-explain');
+
+      if (phase === 1) {
+        b1.className = 'px-3 py-1.5 rounded-lg text-xs font-extrabold bg-indigo-600 text-white transition';
+        b2.className = 'px-3 py-1.5 rounded-lg text-xs font-extrabold text-slate-600 hover:bg-slate-100 transition';
+        top30.className = 'p-3.5 rounded-xl border-2 bg-sky-50 border-sky-300 text-sky-900 transition-all duration-300 flex items-center justify-between';
+        tTitle.textContent = '❄️ Top 30 ResNet50 Layers';
+        tSub.textContent = 'Locked during Phase 1 so random head gradients don’t ruin ImageNet weights';
+        tBadge.className = 'px-2.5 py-1 rounded-lg bg-sky-200 text-sky-900 text-xs font-extrabold';
+        tBadge.textContent = 'FROZEN';
+        lrBadge.className = 'px-2.5 py-0.5 rounded-full text-xs font-mono font-bold bg-indigo-100 text-indigo-800';
+        lrBadge.textContent = 'Epochs 1–5 | LR = 1e-3';
+        s1.classList.remove('hidden');
+        s2.classList.add('hidden');
+        lExp.textContent = 'Phase 1 uses a larger LR (1e-3) to take big, fast steps down the loss valley and quickly train the brand-new classifier head.';
+      } else {
+        b2.className = 'px-3 py-1.5 rounded-lg text-xs font-extrabold bg-pink-600 text-white transition';
+        b1.className = 'px-3 py-1.5 rounded-lg text-xs font-extrabold text-slate-600 hover:bg-slate-100 transition';
+        top30.className = 'p-3.5 rounded-xl border-2 bg-gradient-to-r from-pink-500 to-rose-500 border-pink-600 text-white transition-all duration-300 flex items-center justify-between shadow-md';
+        tTitle.textContent = '🔥 Top 30 ResNet50 Layers (Unfrozen!)';
+        tSub.textContent = 'Gently adapting high-level features to handwritten MNIST strokes';
+        tBadge.className = 'px-2.5 py-1 rounded-lg bg-white/25 text-white text-xs font-extrabold';
+        tBadge.textContent = 'FINE-TUNING';
+        lrBadge.className = 'px-2.5 py-0.5 rounded-full text-xs font-mono font-bold bg-pink-100 text-pink-800';
+        lrBadge.textContent = 'Epochs 6–8 | LR = 1e-5 (100× smaller)';
+        s2.classList.remove('hidden');
+        s1.classList.add('hidden');
+        lExp.textContent = 'Phase 2 drops the LR 100× to 1e-5, taking tiny polishing steps to reach 97–99% accuracy without erasing ImageNet knowledge.';
+      }
+    }
+    setTrainingPhase(1);
+
+    // ---------- Interactive Figure 6: Evaluation Dashboard ----------
+    function setEvalTab(tab) {
+      ['curves', 'cm', 'preds'].forEach(t => {
+        document.getElementById('panel-' + t).classList.toggle('hidden', t !== tab);
+        const btn = document.getElementById('tab-' + t);
+        btn.className = t === tab
+          ? 'eval-tab px-3 py-1.5 rounded-lg text-xs font-extrabold bg-emerald-600 text-white'
+          : 'eval-tab px-3 py-1.5 rounded-lg text-xs font-extrabold bg-white text-slate-700 border border-slate-200 hover:bg-slate-50';
+      });
+    }
+
+    // 6a. Accuracy & Loss SVG Charts
+    const epochs = [1, 2, 3, 4, 5, 6, 7, 8];
+    const trAcc = [86.2, 93.4, 95.1, 96.0, 96.6, 97.9, 98.6, 99.1];
+    const vaAcc = [91.5, 94.2, 95.4, 95.8, 96.2, 97.8, 98.3, 98.6];
+    const trLoss = [0.42, 0.21, 0.16, 0.13, 0.11, 0.07, 0.05, 0.03];
+    const vaLoss = [0.27, 0.18, 0.15, 0.14, 0.13, 0.08, 0.06, 0.05];
+
+    function buildCurveSVG(svgId, s1, s2, yMin, yMax, unit) {
+      const svg = document.getElementById(svgId);
+      const mapX = e => 40 + (e - 1) * 42;
+      const mapY = v => 155 - ((v - yMin) / (yMax - yMin)) * 130;
+      const path1 = epochs.map((e, i) => `${i === 0 ? 'M' : 'L'} ${mapX(e)} ${mapY(s1[i])}`).join(' ');
+      const path2 = epochs.map((e, i) => `${i === 0 ? 'M' : 'L'} ${mapX(e)} ${mapY(s2[i])}`).join(' ');
+      const ftX = mapX(5.5);
+
+      let html = `
+        <line x1="40" y1="20" x2="40" y2="155" stroke="#94a3b8" stroke-width="1.5"/>
+        <line x1="40" y1="155" x2="345" y2="155" stroke="#94a3b8" stroke-width="1.5"/>
+        <line x1="${ftX}" y1="20" x2="${ftX}" y2="155" stroke="#9333ea" stroke-width="2" stroke-dasharray="5 4"/>
+        <text x="${ftX + 4}" y="32" font-size="9" font-weight="800" fill="#7e22ce">Fine-Tuning →</text>
+        <path d="${path1}" fill="none" stroke="#f97316" stroke-width="2.5"/>
+        <path d="${path2}" fill="none" stroke="#2563eb" stroke-width="2.5"/>
+      `;
+      epochs.forEach((e, i) => {
+        const cx = mapX(e);
+        html += `<text x="${cx}" y="172" text-anchor="middle" font-size="10" fill="#64748b">${e}</text>`;
+        html += `<circle cx="${cx}" cy="${mapY(s1[i])}" r="4.5" fill="#f97316" class="cursor-pointer" onmouseenter="document.getElementById('curve-hover-readout').textContent='Epoch ${e}: Train ${s1[i]}${unit} | Val ${s2[i]}${unit}'"/>`;
+        html += `<circle cx="${cx}" cy="${mapY(s2[i])}" r="4.5" fill="#2563eb" class="cursor-pointer" onmouseenter="document.getElementById('curve-hover-readout').textContent='Epoch ${e}: Train ${s1[i]}${unit} | Val ${s2[i]}${unit}'"/>`;
+      });
+      html += `
+        <circle cx="55" cy="184" r="3.5" fill="#f97316"/><text x="63" y="187" font-size="9.5" font-weight="700" fill="#334155">Train</text>
+        <circle cx="115" cy="184" r="3.5" fill="#2563eb"/><text x="123" y="187" font-size="9.5" font-weight="700" fill="#334155">Validation</text>
+      `;
+      svg.innerHTML = html;
+    }
+    buildCurveSVG('svg-acc-chart', trAcc, vaAcc, 84, 100, '%');
+    buildCurveSVG('svg-loss-chart', trLoss, vaLoss, 0, 0.45, '');
+
+    // 6b. Interactive 10x10 Confusion Matrix
+    const cmData = [
+      [197,0,1,0,0,0,1,0,0,0],[0,213,1,0,0,0,0,1,0,0],[0,1,199,1,0,0,0,1,1,0],
+      [0,0,1,196,0,2,0,0,1,0],[0,0,0,0,193,0,1,0,0,3],[0,0,0,2,0,185,1,0,1,0],
+      [1,0,0,0,1,1,192,0,0,0],[0,1,1,0,0,0,0,201,0,2],[0,0,1,1,0,1,0,0,191,1],
+      [0,0,0,1,2,0,0,1,0,197]
+    ];
+    const cmGrid = document.getElementById('cm-grid');
+    cmGrid.innerHTML = `<div class="p-1 font-bold text-slate-400">T\\P</div>` + Array.from({length: 10}, (_, i) => `<div class="p-1 font-extrabold text-indigo-700">${i}</div>`).join('');
+    cmData.forEach((row, r) => {
+      cmGrid.innerHTML += `<div class="p-1 font-extrabold text-indigo-700 flex items-center justify-center">${r}</div>`;
+      row.forEach((val, c) => {
+        const isDiag = r === c;
+        const bg = isDiag ? 'bg-indigo-600 text-white font-extrabold' : (val > 0 ? 'bg-rose-100 text-rose-800 font-bold' : 'bg-slate-50 text-slate-400');
+        cmGrid.innerHTML += `<div class="p-1.5 rounded cursor-pointer hover:ring-2 hover:ring-amber-400 transition ${bg}" onmouseenter="document.getElementById('cm-readout').textContent='True: ${r} | Predicted: ${c} → ${val} samples (${isDiag ? 'Correct' : 'Misclassified'})'">${val}</div>`;
+      });
+    });
+
+    // 6c. Sample Predictions Grid (15 items, 1 wrong)
+    const samplePreds = [
+      [7,7],[2,2],[1,1],[0,0],[4,4],
+      [1,1],[4,4],[9,9],[5,3],[9,9],
+      [0,0],[6,6],[9,9],[0,0],[1,1]
+    ];
+    const predGrid = document.getElementById('pred-grid');
+    samplePreds.forEach(([t, p]) => {
+      const ok = t === p;
+      predGrid.innerHTML += `
+        <div class="p-2.5 rounded-xl border-2 flex flex-col items-center ${ok ? 'bg-emerald-50/60 border-emerald-300' : 'bg-rose-50 border-rose-400 shadow-sm'}">
+          ${digitSVG(t, 52, false)}
+          <div class="mt-1.5 text-[11px] font-extrabold ${ok ? 'text-emerald-800' : 'text-rose-700'}">True:${t} Pred:${p} ${ok ? '✓' : '✕'}</div>
+        </div>`;
+    });
+
+    // ---------- Viva Flashcards ----------
+    const vivaList = [
+      { q: '1. What is transfer learning and why is it useful?', a: 'Transfer learning reuses a model pre-trained on a large dataset (like ImageNet) for a new task. It saves training time, needs far less data, and achieves higher accuracy because early layers already detect universal edges and curves.' },
+      { q: '2. What is a residual (skip) connection in ResNet?', a: 'A shortcut that adds a layer’s input directly to its output: y = F(x) + x. It allows gradients to flow smoothly backward through very deep networks and prevents the vanishing-gradient problem.' },
+      { q: '3. Why do we convert MNIST images to 3 channels and resize them?', a: 'ResNet50 expects 3-channel (RGB) images of at least 32×32 pixels, whereas MNIST images are 1-channel grayscale of size 28×28. We convert to RGB and resize to 64×64.' },
+      { q: '4. What is the difference between feature extraction and fine-tuning?', a: 'Feature extraction freezes the entire pre-trained base and trains only the new classifier head. Fine-tuning unfreezes the top layers of the base model and retrains them gently.' },
+      { q: '5. Why is a very small learning rate used during fine-tuning?', a: 'Using a tiny learning rate (1e-5) makes small, careful weight updates so the top ResNet layers adapt to MNIST without destroying the valuable features already learned on ImageNet.' },
+      { q: '6. Why do we set include_top=False when loading ResNet50?', a: 'To remove ResNet50’s original 1,000-class ImageNet output layer so we can attach our own custom 10-class classifier head for digits 0–9.' },
+      { q: '7. What does GlobalAveragePooling2D do?', a: 'It computes the spatial average of each 2D feature map, converting 3D feature tensors into a compact 1D vector with far fewer parameters than Flatten(), which reduces overfitting.' }
+    ];
+    const vivaColors = ['border-indigo-200', 'border-teal-200', 'border-amber-200', 'border-purple-200', 'border-rose-200', 'border-emerald-200', 'border-sky-200'];
+    const vivaContainer = document.getElementById('viva-container');
+    vivaList.forEach((item, idx) => {
+      vivaContainer.innerHTML += `
+        <div onclick="toggleViva(${idx})" class="cursor-pointer bg-white rounded-2xl p-4 border-2 ${vivaColors[idx]} shadow-sm hover:shadow-md transition">
+          <div class="flex items-start justify-between gap-2">
+            <div class="font-extrabold text-slate-900 text-sm">${item.q}</div>
+            <span id="viva-icon-${idx}" class="text-xs font-bold text-indigo-600 shrink-0">Show ▼</span>
+          </div>
+          <div id="viva-ans-${idx}" class="hidden mt-3 pt-3 border-t border-slate-100 text-xs sm:text-sm text-slate-700 leading-relaxed">${item.a}</div>
+        </div>`;
+    });
+
+    function toggleViva(idx) {
+      const ans = document.getElementById('viva-ans-' + idx);
+      const icon = document.getElementById('viva-icon-' + idx);
+      const hidden = ans.classList.toggle('hidden');
+      icon.textContent = hidden ? 'Show ▼' : 'Hide ▲';
+    }
+    let allVivaShown = false;
+    function toggleAllViva() {
+      allVivaShown = !allVivaShown;
+      vivaList.forEach((_, idx) => {
+        document.getElementById('viva-ans-' + idx).classList.toggle('hidden', !allVivaShown);
+        document.getElementById('viva-icon-' + idx).textContent = allVivaShown ? 'Hide ▲' : 'Show ▼';
+      });
+      document.getElementById('toggle-all-viva').textContent = allVivaShown ? '🙈 Hide All Answers' : '👁️ Show All Answers';
+    }
+
+    // ---------- Full Python Script Copy / Download ----------
+    function getFullScript() {
+      return [
+        '# B.Sc. CS (Sem V) - Deep Learning Lab: Transfer Learning using ResNet50 on MNIST',
+        document.getElementById('code-step1').innerText,
+        document.getElementById('code-step2').innerText,
+        document.getElementById('code-step3').innerText,
+        document.getElementById('code-step45').innerText,
+        document.getElementById('code-step67').innerText,
+        document.getElementById('code-step89').innerText
+      ].join('\n\n');
+    }
+    function copyFullScript() {
+      copyText(getFullScript(), 'Complete transfer_learning_resnet_mnist.py copied!');
+    }
+    function downloadFullScript() {
+      const blob = new Blob([getFullScript()], { type: 'text/x-python' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = 'transfer_learning_resnet_mnist.py';
+      a.click();
+      URL.revokeObjectURL(url);
+      showToast('Downloading transfer_learning_resnet_mnist.py...');
+    }
+
+    // ---------- Render KaTeX Math ----------
+    document.addEventListener('DOMContentLoaded', () => {
+      if (window.renderMathInElement) {
+        renderMathInElement(document.body, {
+          delimiters: [
+            { left: '$$', right: '$$', display: true },
+            { left: '$', right: '$', display: false }
+          ]
+        });
+      }
+    });
+  </script>
+</body>
+</html>
