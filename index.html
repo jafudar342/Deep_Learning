@@ -1,441 +1,1161 @@
 <!DOCTYPE html>
-<html lang="en" class="scroll-smooth">
+<html lang="en">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Deep Learning Lab Notes — B.Sc. Computer Science (Sem V)</title>
-
-  <!-- Tailwind CSS -->
-  <script src="https://cdn.tailwindcss.com"></script>
-
-  <!-- Google Fonts: Inter & JetBrains Mono -->
-  <link rel="preconnect" href="https://fonts.googleapis.com" />
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet" />
-
+  <title>Deep Learning Lab Hub — B.Sc. Computer Science (Sem V)</title>
   <style>
+    /* =========================================================
+       DESIGN TOKENS & RESET (Zero External Dependencies)
+       ========================================================= */
+    :root {
+      --bg-page: #f4f7fb;
+      --bg-surface: #ffffff;
+      --bg-subtle: #f1f5f9;
+      --text-main: #0f172a;
+      --text-muted: #475569;
+      --text-light: #64748b;
+      --border-light: #e2e8f0;
+      --indigo: #4f46e5;
+      --indigo-dark: #3730a3;
+      --teal: #0d9488;
+      --coral: #f97316;
+      --rose: #e11d48;
+      --emerald: #10b981;
+      --amber: #f59e0b;
+      --radius-sm: 8px;
+      --radius-md: 14px;
+      --radius-lg: 20px;
+      --radius-pill: 999px;
+      --shadow-sm: 0 2px 8px rgba(15, 23, 42, 0.06);
+      --shadow-md: 0 8px 24px rgba(15, 23, 42, 0.08);
+      --shadow-lg: 0 14px 34px rgba(79, 70, 229, 0.16);
+      --font-sans: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+      --font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    }
+
+    *, *::before, *::after {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    html {
+      scroll-behavior: smooth;
+    }
+
     body {
-      font-family: 'Inter', system-ui, -apple-system, sans-serif;
-      background-color: #f8fafc;
-      color: #0f172a;
+      font-family: var(--font-sans);
+      background-color: var(--bg-page);
+      color: var(--text-main);
+      line-height: 1.6;
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      -webkit-font-smoothing: antialiased;
     }
-    code, pre {
-      font-family: 'JetBrains Mono', ui-monospace, SFMono-Regular, monospace;
+
+    /* =========================================================
+       1. TOP STICKY NAVIGATION BAR
+       ========================================================= */
+    .navbar {
+      position: sticky;
+      top: 0;
+      z-index: 100;
+      background: rgba(255, 255, 255, 0.92);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      border-bottom: 1px solid var(--border-light);
+      box-shadow: 0 2px 10px rgba(15, 23, 42, 0.04);
     }
-      <!-- Quick Links & Live Reading Timer -->
-      <nav class="flex items-center gap-1.5 sm:gap-3 text-xs sm:text-sm font-semibold">
-        <a href="#practicals" class="px-3 py-2 rounded-xl text-slate-600 hover:text-indigo-700 hover:bg-indigo-50 transition">
-          Practicals
-        </a>
-        <a href="#lab-setup" class="hidden sm:inline-block px-3 py-2 rounded-xl text-slate-600 hover:text-teal-700 hover:bg-teal-50 transition">
-          Lab Setup
-        </a>
 
-        <!-- Interactive Reading Timer Pill -->
-        <div class="inline-flex items-center rounded-xl bg-gradient-to-r from-indigo-50 via-teal-50 to-emerald-50 border border-teal-200/80 shadow-sm p-1 gap-1" aria-label="Study Reading Timer">
-          <button
-            id="timer-toggle-btn"
-            type="button"
-            title="Click to Pause / Resume timer"
-            class="inline-flex items-center gap-2 px-2.5 py-1 rounded-lg hover:bg-white/80 transition cursor-pointer"
-          >
-            <!-- Pulsing Live Indicator Dot -->
-            <span class="relative flex h-2.5 w-2.5 shrink-0">
-              <span id="timer-dot-ping" class="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75"></span>
-              <span id="timer-dot-core" class="relative inline-flex rounded-full h-2.5 w-2.5 bg-emerald-500"></span>
-            </span>
+    .nav-container {
+      max-width: 1140px;
+      margin: 0 auto;
+      padding: 0.75rem 1.25rem;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 1rem;
+      flex-wrap: wrap;
+    }
 
-            <!-- Clock Icon -->
-            <svg class="w-3.5 h-3.5 text-teal-700 shrink-0" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24" aria-hidden="true">
-              <path stroke-linecap="round" stroke-linejoin="round" d="M12 6v6l4 2m6-2a10 10 0 11-20 0 10 10 0 0120 0z" />
-            </svg>
+    /* Brand Left */
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 0.85rem;
+      text-decoration: none;
+      color: inherit;
+    }
 
-            <span id="timer-label" class="hidden md:inline text-[11px] font-bold uppercase tracking-wider text-teal-800">
-              Study Timer
-            </span>
-            <span id="timer-display" class="font-mono text-xs sm:text-sm font-extrabold text-slate-900 tabular-nums">
-              00:00
-            </span>
+    .brand-badge {
+      width: 44px;
+      height: 44px;
+      border-radius: 12px;
+      background: linear-gradient(135deg, #4f46e5 0%, #0d9488 55%, #f97316 100%);
+      color: #ffffff;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-weight: 900;
+      font-size: 1.1rem;
+      letter-spacing: -0.03em;
+      box-shadow: 0 4px 12px rgba(79, 70, 229, 0.3);
+      flex-shrink: 0;
+    }
+
+    .brand-text h1 {
+      font-size: 1.05rem;
+      font-weight: 800;
+      color: var(--text-main);
+      line-height: 1.2;
+      letter-spacing: -0.02em;
+    }
+
+    .brand-text p {
+      font-size: 0.78rem;
+      font-weight: 600;
+      color: var(--teal);
+      letter-spacing: 0.01em;
+    }
+
+    /* Live Study Timer Pill (Right) */
+    .timer-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.5rem;
+      padding: 0.35rem 0.45rem 0.35rem 0.8rem;
+      border-radius: var(--radius-pill);
+      background: linear-gradient(135deg, #eef2ff 0%, #f0fdfa 60%, #fff7ed 100%);
+      border: 1.5px solid #c7d2fe;
+      box-shadow: var(--shadow-sm);
+    }
+
+    .timer-status {
+      display: flex;
+      align-items: center;
+      gap: 0.45rem;
+    }
+
+    .live-dot-wrap {
+      position: relative;
+      width: 10px;
+      height: 10px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .live-dot-ping {
+      position: absolute;
+      width: 100%;
+      height: 100%;
+      border-radius: 50%;
+      background-color: var(--emerald);
+      opacity: 0.7;
+      animation: pulse-ring 1.5s cubic-bezier(0.215, 0.61, 0.355, 1) infinite;
+    }
+
+    .live-dot-core {
+      position: relative;
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background-color: var(--emerald);
+      transition: background-color 0.2s ease;
+    }
+
+    .timer-pill.is-paused .live-dot-ping {
+      display: none;
+    }
+
+    .timer-pill.is-paused .live-dot-core {
+      background-color: var(--amber);
+    }
+
+    @keyframes pulse-ring {
+      0% { transform: scale(0.8); opacity: 0.8; }
+      80%, 100% { transform: scale(2.1); opacity: 0; }
+    }
+
+    .timer-label {
+      font-size: 0.72rem;
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: var(--indigo-dark);
+    }
+
+    .timer-pill.is-paused .timer-label {
+      color: #b45309;
+    }
+
+    .timer-value {
+      font-family: var(--font-mono);
+      font-size: 0.92rem;
+      font-weight: 800;
+      color: var(--text-main);
+      font-variant-numeric: tabular-nums;
+      min-width: 50px;
+      text-align: center;
+    }
+
+    .timer-controls {
+      display: flex;
+      align-items: center;
+      gap: 0.25rem;
+      margin-left: 0.15rem;
+    }
+
+    .timer-btn {
+      border: 1px solid #cbd5e1;
+      background: #ffffff;
+      color: var(--text-main);
+      font-family: var(--font-sans);
+      font-size: 0.74rem;
+      font-weight: 700;
+      padding: 0.32rem 0.65rem;
+      border-radius: var(--radius-pill);
+      cursor: pointer;
+      transition: all 0.15s ease;
+      display: inline-flex;
+      align-items: center;
+      gap: 0.25rem;
+    }
+
+    .timer-btn:hover {
+      background: var(--indigo);
+      color: #ffffff;
+      border-color: var(--indigo);
+    }
+
+    .timer-btn.reset-btn:hover {
+      background: var(--coral);
+      color: #ffffff;
+      border-color: var(--coral);
+    }
+
+    /* =========================================================
+       MAIN CONTAINER
+       ========================================================= */
+    .main-content {
+      flex: 1;
+      width: 100%;
+      max-width: 1140px;
+      margin: 0 auto;
+      padding: 2rem 1.25rem 3.5rem;
+      display: flex;
+      flex-direction: column;
+      gap: 2.25rem;
+    }
+
+    /* =========================================================
+       2. BRIGHT, COLORFUL HERO SECTION
+       ========================================================= */
+    .hero {
+      position: relative;
+      overflow: hidden;
+      border-radius: var(--radius-lg);
+      padding: 2.5rem 2.25rem;
+      background: linear-gradient(125deg, #4338ca 0%, #0d9488 55%, #f97316 100%);
+      color: #ffffff;
+      box-shadow: var(--shadow-lg);
+    }
+
+    .hero::before,
+    .hero::after {
+      content: '';
+      position: absolute;
+      border-radius: 50%;
+      pointer-events: none;
+    }
+
+    .hero::before {
+      width: 320px;
+      height: 320px;
+      top: -110px;
+      right: -70px;
+      background: rgba(255, 255, 255, 0.14);
+    }
+
+    .hero::after {
+      width: 240px;
+      height: 240px;
+      bottom: -90px;
+      left: -60px;
+      background: rgba(15, 23, 42, 0.16);
+    }
+
+    .hero-inner {
+      position: relative;
+      z-index: 2;
+      max-width: 780px;
+      display: flex;
+      flex-direction: column;
+      gap: 1.15rem;
+    }
+
+    .hero-eyebrow {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.45rem;
+      align-self: flex-start;
+      padding: 0.35rem 0.9rem;
+      border-radius: var(--radius-pill);
+      background: rgba(255, 255, 255, 0.18);
+      border: 1px solid rgba(255, 255, 255, 0.3);
+      font-size: 0.8rem;
+      font-weight: 700;
+      letter-spacing: 0.02em;
+    }
+
+    .hero h2 {
+      font-size: clamp(1.75rem, 3.6vw, 2.75rem);
+      font-weight: 900;
+      line-height: 1.15;
+      letter-spacing: -0.025em;
+    }
+
+    .hero p {
+      font-size: 1.04rem;
+      color: rgba(255, 255, 255, 0.94);
+      max-width: 650px;
+    }
+
+    /* Search & Filter Toolbar inside Hero */
+    .search-filter-box {
+      margin-top: 0.5rem;
+      background: rgba(255, 255, 255, 0.96);
+      border-radius: var(--radius-md);
+      padding: 0.85rem;
+      display: flex;
+      flex-direction: column;
+      gap: 0.75rem;
+      box-shadow: 0 10px 25px rgba(15, 23, 42, 0.15);
+    }
+
+    .search-input-wrap {
+      position: relative;
+      display: flex;
+      align-items: center;
+    }
+
+    .search-icon {
+      position: absolute;
+      left: 0.95rem;
+      color: var(--text-light);
+      font-size: 1rem;
+      pointer-events: none;
+    }
+
+    .search-input {
+      width: 100%;
+      padding: 0.75rem 1rem 0.75rem 2.6rem;
+      border-radius: 10px;
+      border: 1.5px solid var(--border-light);
+      background: var(--bg-subtle);
+      color: var(--text-main);
+      font-family: var(--font-sans);
+      font-size: 0.95rem;
+      font-weight: 500;
+      outline: none;
+      transition: border-color 0.18s ease, background-color 0.18s ease, box-shadow 0.18s ease;
+    }
+
+    .search-input:focus {
+      background: #ffffff;
+      border-color: var(--indigo);
+      box-shadow: 0 0 0 3px rgba(79, 70, 229, 0.15);
+    }
+
+    .filter-chips {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.5rem;
+    }
+
+    .filter-chip {
+      border: 1.5px solid var(--border-light);
+      background: #ffffff;
+      color: var(--text-muted);
+      font-family: var(--font-sans);
+      font-size: 0.82rem;
+      font-weight: 700;
+      padding: 0.45rem 0.95rem;
+      border-radius: var(--radius-pill);
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+
+    .filter-chip:hover {
+      border-color: var(--indigo);
+      color: var(--indigo);
+      background: #eef2ff;
+    }
+
+    .filter-chip.active {
+      background: linear-gradient(135deg, #4f46e5, #0d9488);
+      color: #ffffff;
+      border-color: transparent;
+      box-shadow: 0 3px 10px rgba(79, 70, 229, 0.25);
+    }
+
+    /* =========================================================
+       3. LAB PRACTICALS GRID
+       ========================================================= */
+    .section-header {
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: 1rem;
+      flex-wrap: wrap;
+      margin-bottom: 1.1rem;
+    }
+
+    .section-title {
+      font-size: 1.35rem;
+      font-weight: 800;
+      color: var(--text-main);
+      letter-spacing: -0.02em;
+    }
+
+    .section-count {
+      font-size: 0.85rem;
+      font-weight: 700;
+      color: var(--text-light);
+    }
+
+    .labs-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(310px, 1fr));
+      gap: 1.4rem;
+    }
+
+    .lab-card {
+      background: var(--bg-surface);
+      border: 1.5px solid var(--border-light);
+      border-radius: var(--radius-md);
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+      box-shadow: var(--shadow-sm);
+      transition: transform 0.2s ease, box-shadow 0.2s ease, border-color 0.2s ease;
+    }
+
+    .lab-card:hover {
+      transform: translateY(-4px);
+      box-shadow: var(--shadow-md);
+      border-color: #cbd5e1;
+    }
+
+    .lab-card.featured {
+      border-color: #c7d2fe;
+    }
+
+    .lab-card.featured:hover {
+      border-color: var(--indigo);
+      box-shadow: 0 12px 28px rgba(79, 70, 229, 0.14);
+    }
+
+    .lab-card.hidden {
+      display: none;
+    }
+
+    .card-accent {
+      height: 7px;
+      width: 100%;
+    }
+
+    .accent-live {
+      background: linear-gradient(90deg, #4f46e5, #0d9488, #f97316);
+    }
+
+    .accent-soon-1 {
+      background: linear-gradient(90deg, #0ea5e9, #6366f1);
+    }
+
+    .accent-soon-2 {
+      background: linear-gradient(90deg, #ec4899, #f59e0b);
+    }
+
+    .card-body {
+      padding: 1.4rem;
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 1.1rem;
+    }
+
+    .badge-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.5rem;
+    }
+
+    .status-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.4rem;
+      padding: 0.28rem 0.72rem;
+      border-radius: var(--radius-pill);
+      font-size: 0.72rem;
+      font-weight: 800;
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+    }
+
+    .badge-live {
+      background: #ecfdf5;
+      color: #047857;
+      border: 1px solid #a7f3d0;
+    }
+
+    .badge-live-dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: #10b981;
+    }
+
+    .badge-soon {
+      background: #f1f5f9;
+      color: #475569;
+      border: 1px solid #cbd5e1;
+    }
+
+    .card-title {
+      font-size: 1.2rem;
+      font-weight: 800;
+      color: var(--text-main);
+      line-height: 1.3;
+      margin-top: 0.55rem;
+    }
+
+    .card-desc {
+      font-size: 0.91rem;
+      color: var(--text-muted);
+      margin-top: 0.5rem;
+    }
+
+    .tag-list {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.4rem;
+      margin-top: 0.85rem;
+    }
+
+    .tag {
+      font-size: 0.74rem;
+      font-weight: 700;
+      padding: 0.25rem 0.6rem;
+      border-radius: 7px;
+    }
+
+    .tag-indigo { background: #eef2ff; color: #3730a3; }
+    .tag-teal   { background: #f0fdfa; color: #0f766e; }
+    .tag-coral  { background: #fff7ed; color: #c2410c; }
+    .tag-purple { background: #faf5ff; color: #6b21a8; }
+    .tag-rose   { background: #fff1f2; color: #be123c; }
+    .tag-slate  { background: #f1f5f9; color: #334155; }
+
+    .card-footer {
+      padding-top: 0.9rem;
+      border-top: 1px solid var(--border-light);
+    }
+
+    .btn-primary {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 100%;
+      padding: 0.75rem 1.1rem;
+      border-radius: 10px;
+      background: linear-gradient(135deg, #4f46e5 0%, #0d9488 100%);
+      color: #ffffff;
+      font-size: 0.92rem;
+      font-weight: 800;
+      text-decoration: none;
+      box-shadow: 0 4px 12px rgba(79, 70, 229, 0.25);
+      transition: transform 0.15s ease, box-shadow 0.15s ease, filter 0.15s ease;
+    }
+
+    .btn-primary:hover {
+      filter: brightness(1.06);
+      transform: translateY(-1px);
+      box-shadow: 0 6px 16px rgba(79, 70, 229, 0.34);
+    }
+
+    .btn-disabled {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 100%;
+      padding: 0.72rem 1.1rem;
+      border-radius: 10px;
+      background: #f1f5f9;
+      color: #94a3b8;
+      border: 1.5px dashed #cbd5e1;
+      font-family: var(--font-sans);
+      font-size: 0.88rem;
+      font-weight: 700;
+      cursor: not-allowed;
+    }
+
+    /* Empty Search State */
+    .empty-state {
+      display: none;
+      background: var(--bg-surface);
+      border: 2px dashed #cbd5e1;
+      border-radius: var(--radius-md);
+      padding: 2.5rem 1.5rem;
+      text-align: center;
+      color: var(--text-muted);
+    }
+
+    .empty-state.visible {
+      display: block;
+    }
+
+    .empty-state h3 {
+      font-size: 1.1rem;
+      color: var(--text-main);
+      margin-bottom: 0.35rem;
+    }
+
+    /* =========================================================
+       4. QUICK LAB ENVIRONMENT SETUP CARD
+       ========================================================= */
+    .setup-card {
+      background: linear-gradient(135deg, #ffffff 0%, #f0fdfa 55%, #eef2ff 100%);
+      border: 1.5px solid #99f6e4;
+      border-radius: var(--radius-md);
+      padding: 1.6rem 1.75rem;
+      box-shadow: var(--shadow-sm);
+      display: flex;
+      flex-direction: column;
+      gap: 1rem;
+    }
+
+    .setup-top {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 1rem;
+      flex-wrap: wrap;
+    }
+
+    .setup-top h3 {
+      font-size: 1.15rem;
+      font-weight: 800;
+      color: var(--text-main);
+    }
+
+    .setup-top p {
+      font-size: 0.88rem;
+      color: var(--text-muted);
+      margin-top: 0.2rem;
+    }
+
+    .cmd-box {
+      background: #0f172a;
+      color: #e2e8f0;
+      border-radius: 12px;
+      padding: 0.9rem 1.1rem;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 1rem;
+      flex-wrap: wrap;
+    }
+
+    .cmd-code {
+      font-family: var(--font-mono);
+      font-size: 0.88rem;
+      color: #5eead4;
+      word-break: break-all;
+    }
+
+    .copy-btn {
+      border: none;
+      background: linear-gradient(135deg, #4f46e5, #0d9488);
+      color: #ffffff;
+      font-family: var(--font-sans);
+      font-size: 0.82rem;
+      font-weight: 700;
+      padding: 0.55rem 1rem;
+      border-radius: 8px;
+      cursor: pointer;
+      white-space: nowrap;
+      transition: transform 0.15s ease, filter 0.15s ease, background 0.2s ease;
+    }
+
+    .copy-btn:hover {
+      filter: brightness(1.08);
+      transform: translateY(-1px);
+    }
+
+    .copy-btn.copied {
+      background: #10b981;
+    }
+
+    /* =========================================================
+       5. CLEAN ACADEMIC FOOTER
+       ========================================================= */
+    .footer {
+      background: #ffffff;
+      border-top: 1px solid var(--border-light);
+      padding: 1.4rem 1.25rem;
+      text-align: center;
+      font-size: 0.85rem;
+      font-weight: 600;
+      color: var(--text-light);
+    }
+
+    /* =========================================================
+       RESPONSIVE ADJUSTMENTS
+       ========================================================= */
+    @media (max-width: 640px) {
+      .hero {
+        padding: 1.75rem 1.25rem;
+      }
+      .nav-container {
+        justify-content: center;
+      }
+      .timer-label {
+        display: none;
+      }
+      .setup-card {
+        padding: 1.25rem;
+      }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- ========================================================= -->
+  <!-- 1. TOP STICKY NAVIGATION BAR                              -->
+  <!-- ========================================================= -->
+  <header class="navbar">
+    <div class="nav-container">
+      <!-- Brand Badge & Title -->
+      <a href="#" class="brand">
+        <div class="brand-badge" aria-hidden="true">DL</div>
+        <div class="brand-text">
+          <h1>Deep Learning Lab Hub</h1>
+          <p>B.Sc. Computer Science • Sem V</p>
+        </div>
+      </a>
+
+      <!-- Live Study Timer Pill -->
+      <div id="study-timer-pill" class="timer-pill" aria-label="Live Study Timer">
+        <div class="timer-status">
+          <span class="live-dot-wrap" aria-hidden="true">
+            <span class="live-dot-ping"></span>
+            <span class="live-dot-core"></span>
+          </span>
+          <span id="timer-status-label" class="timer-label">Study Timer</span>
+          <span id="timer-display" class="timer-value">00:00</span>
+        </div>
+        <div class="timer-controls">
+          <button id="timer-toggle-btn" type="button" class="timer-btn" title="Pause or Resume study timer">
+            Pause
           </button>
-
-          <!-- Reset Timer Button -->
-          <button
-            id="timer-reset-btn"
-            type="button"
-            title="Reset timer to 00:00"
-            aria-label="Reset timer"
-            class="p-1.5 rounded-lg text-slate-500 hover:text-indigo-700 hover:bg-white/90 transition cursor-pointer"
-          >
-            <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24" aria-hidden="true">
-              <path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
-            </svg>
+          <button id="timer-reset-btn" type="button" class="timer-btn reset-btn" title="Reset timer to 00:00">
+            Reset
           </button>
         </div>
-      </nav>
+      </div>
     </div>
   </header>
 
-  <!-- Main Content -->
-  <main class="flex-1 max-w-6xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-8 sm:py-10 space-y-10">
+  <!-- ========================================================= -->
+  <!-- MAIN CONTENT                                              -->
+  <!-- ========================================================= -->
+  <main class="main-content">
 
-    <!-- ========================================================= -->
-    <!-- 2. VIBRANT HERO SECTION                                   -->
-    <!-- ========================================================= -->
-    <section class="relative overflow-hidden rounded-3xl bg-gradient-to-br from-indigo-700 via-blue-600 to-teal-500 p-7 sm:p-11 text-white shadow-xl">
-      <!-- Subtle geometric glow accents -->
-      <div class="absolute inset-0 hero-dots pointer-events-none"></div>
-      <div class="absolute -top-24 -right-20 w-80 h-80 rounded-full bg-cyan-300/25 blur-3xl pointer-events-none"></div>
-      <div class="absolute -bottom-24 -left-16 w-72 h-72 rounded-full bg-indigo-900/35 blur-3xl pointer-events-none"></div>
-
-      <div class="relative z-10 max-w-3xl space-y-5">
-        <!-- Pill Badge -->
-        <div class="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-white/15 backdrop-blur-md border border-white/25 text-xs sm:text-sm font-bold tracking-wide text-cyan-50">
-          <span>🎓</span>
-          <span>B.Sc. Computer Science • Semester V • Interactive Lab Manual</span>
-        </div>
-
-        <!-- Main Title -->
-        <h1 class="text-3xl sm:text-5xl font-black tracking-tight leading-tight">
-          Deep Learning <span class="text-amber-300">Lab Notes</span>
-        </h1>
-
-        <!-- Subtitle -->
-        <p class="text-blue-50 text-base sm:text-lg leading-relaxed max-w-2xl">
-          Interactive, visual, code-first practical guides built to help you understand every line of code, architecture, and viva concept.
+    <!-- ======================================================= -->
+    <!-- 2. BRIGHT, COLORFUL HERO SECTION                        -->
+    <!-- ======================================================= -->
+    <section class="hero">
+      <div class="hero-inner">
+        <span class="hero-eyebrow">🎓 Semester V • Interactive Practical Portal</span>
+        <h2>Deep Learning Practical Notes &amp; Interactive Labs</h2>
+        <p>
+          Explore colorful, code-first lab guides designed for B.Sc. Computer Science students. Each practical features interactive architecture diagrams, line-by-line code explanations, and viva flashcards.
         </p>
 
-        <!-- 3 Bright Stat Pills -->
-        <div class="flex flex-wrap gap-3 pt-1">
-          <div class="inline-flex items-center gap-2 px-4 py-2 rounded-2xl bg-white/20 backdrop-blur-md border border-white/25 text-xs sm:text-sm font-extrabold shadow-sm">
-            <span class="w-2.5 h-2.5 rounded-full bg-amber-300"></span>
-            Interactive Figures
+        <!-- Real-Time Search & Filter Chips -->
+        <div class="search-filter-box">
+          <div class="search-input-wrap">
+            <span class="search-icon" aria-hidden="true">🔍</span>
+            <input
+              id="lab-search-input"
+              type="text"
+              class="search-input"
+              placeholder="Search labs by topic, model, or dataset..."
+              autocomplete="off"
+            />
           </div>
-          <div class="inline-flex items-center gap-2 px-4 py-2 rounded-2xl bg-white/20 backdrop-blur-md border border-white/25 text-xs sm:text-sm font-extrabold shadow-sm">
-            <span class="w-2.5 h-2.5 rounded-full bg-emerald-300"></span>
-            Line-by-Line Code
-          </div>
-          <div class="inline-flex items-center gap-2 px-4 py-2 rounded-2xl bg-white/20 backdrop-blur-md border border-white/25 text-xs sm:text-sm font-extrabold shadow-sm">
-            <span class="w-2.5 h-2.5 rounded-full bg-pink-300"></span>
-            Viva Flashcards
+
+          <div class="filter-chips" role="group" aria-label="Filter labs by category">
+            <button type="button" class="filter-chip active" data-filter="all">All Labs</button>
+            <button type="button" class="filter-chip" data-filter="computer-vision">Computer Vision</button>
+            <button type="button" class="filter-chip" data-filter="transfer-learning">Transfer Learning</button>
+            <button type="button" class="filter-chip" data-filter="coming-soon">Coming Soon</button>
           </div>
         </div>
       </div>
     </section>
 
-    <!-- ========================================================= -->
-    <!-- 3. SEARCH & FILTER BAR                                    -->
-    <!-- ========================================================= -->
-    <section id="practicals" class="scroll-mt-24 space-y-6">
-      <div class="bg-white rounded-2xl p-4 sm:p-5 border border-slate-200 shadow-sm flex flex-col md:flex-row items-stretch md:items-center justify-between gap-4">
-        <!-- Search Input -->
-        <div class="relative flex-1">
-          <svg class="w-5 h-5 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-            <path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-4.35-4.35m1.85-5.15a7 7 0 11-14 0 7 7 0 0114 0z" />
-          </svg>
-          <input
-            id="lab-search"
-            type="text"
-            placeholder="Search practicals by topic, model, or dataset..."
-            class="w-full pl-11 pr-4 py-2.5 rounded-xl bg-slate-50 border border-slate-200 text-sm text-slate-800 placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:bg-white transition"
-          />
-        </div>
-
-        <!-- Quick Filter Chips -->
-        <div class="flex flex-wrap items-center gap-2">
-          <button type="button" data-filter="all" class="filter-chip active px-3.5 py-2 rounded-xl border border-slate-200 text-xs sm:text-sm font-bold text-slate-700 hover:bg-slate-50 transition">
-            All
-          </button>
-          <button type="button" data-filter="computer-vision" class="filter-chip px-3.5 py-2 rounded-xl border border-slate-200 text-xs sm:text-sm font-bold text-slate-700 hover:bg-slate-50 transition">
-            Computer Vision
-          </button>
-          <button type="button" data-filter="transfer-learning" class="filter-chip px-3.5 py-2 rounded-xl border border-slate-200 text-xs sm:text-sm font-bold text-slate-700 hover:bg-slate-50 transition">
-            Transfer Learning
-          </button>
-          <button type="button" data-filter="coming-soon" class="filter-chip px-3.5 py-2 rounded-xl border border-slate-200 text-xs sm:text-sm font-bold text-slate-700 hover:bg-slate-50 transition">
-            Coming Soon
-          </button>
-        </div>
+    <!-- ======================================================= -->
+    <!-- 3. LAB PRACTICALS GRID                                  -->
+    <!-- ======================================================= -->
+    <section aria-labelledby="practicals-heading">
+      <div class="section-header">
+        <h2 id="practicals-heading" class="section-title">Lab Practicals</h2>
+        <span id="visible-count" class="section-count">Showing 3 labs</span>
       </div>
 
-      <!-- ========================================================= -->
-      <!-- 4. PRACTICALS GRID                                        -->
-      <!-- ========================================================= -->
-      <!--
-        ====================================================================
-        HOW TO ADD A NEW LAB (Practical 02, Practical 03, etc.):
-        1. Upload your new HTML file to this repo (e.g., lab2-cnn-cifar10.html).
-        2. Copy the commented-out <article> template below Practical 01.
-        3. Paste it right above the "More Practicals Coming Soon" card.
-        4. Update href, title, description, data-tags, and data-search.
-        5. Commit changes — GitHub Pages updates automatically in ~1 minute!
-        ====================================================================
-      -->
-      <div id="practicals-grid" class="grid md:grid-cols-2 gap-6">
+      <div id="labs-grid" class="labs-grid">
 
         <!-- PRACTICAL 01 (LIVE & FEATURED) -->
         <article
-          class="lab-card group bg-white rounded-2xl border border-slate-200 shadow-sm hover:shadow-xl hover:-translate-y-1 transition-all duration-200 overflow-hidden flex flex-col"
-          data-tags="computer-vision transfer-learning"
-          data-search="practical 01 transfer learning resnet50 mnist handwritten digits keras tensorflow imagenet fine-tuning feature extraction"
+          class="lab-card featured"
+          data-categories="computer-vision transfer-learning"
+          data-search="practical 01 transfer learning resnet50 mnist handwritten digits tensorflow keras fine-tuning feature extraction 7 viva cards"
         >
-          <!-- Colorful Top Accent Bar -->
-          <div class="h-2 w-full bg-gradient-to-r from-teal-400 via-cyan-500 to-indigo-600"></div>
-
-          <div class="p-6 flex-1 flex flex-col justify-between space-y-5">
-            <div class="space-y-4">
-              <!-- Status Badge Row -->
-              <div class="flex items-center justify-between gap-2">
-                <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-extrabold bg-emerald-50 text-emerald-700 border border-emerald-200">
-                  <span class="w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></span>
-                  Practical 01 • Live
+          <div class="card-accent accent-live"></div>
+          <div class="card-body">
+            <div>
+              <div class="badge-row">
+                <span class="status-badge badge-live">
+                  <span class="badge-live-dot"></span>
+                  PRACTICAL 01 • LIVE
                 </span>
-                <span class="text-xs font-bold text-slate-400">Computer Vision</span>
               </div>
-
-              <!-- Title -->
-              <h2 class="text-xl sm:text-2xl font-black text-slate-900 group-hover:text-indigo-700 transition leading-snug">
-                <a href="Transfer_Learning_Using_ResNet.html" class="focus:outline-none">
-                  Transfer Learning using ResNet50 on MNIST
-                </a>
-              </h2>
-
-              <!-- Short Description -->
-              <p class="text-sm text-slate-600 leading-relaxed">
-                Classify handwritten digits (0–9) using a pre-trained ImageNet ResNet50 backbone. Covers 28×28→64×64×3 preprocessing, two-phase training (Feature Extraction &amp; Fine-Tuning), interactive diagrams, and 7 viva flashcards.
+              <h3 class="card-title">Transfer Learning using ResNet50 on MNIST</h3>
+              <p class="card-desc">
+                Adapt a pre-trained ImageNet ResNet50 model to classify handwritten digits (0–9) using two-phase training: Feature Extraction &amp; Fine-Tuning.
               </p>
-
-              <!-- Colorful Topic Pills -->
-              <div class="flex flex-wrap gap-2 pt-1">
-                <span class="px-2.5 py-1 rounded-lg bg-indigo-50 text-indigo-700 border border-indigo-200/70 text-xs font-bold">ResNet50</span>
-                <span class="px-2.5 py-1 rounded-lg bg-teal-50 text-teal-700 border border-teal-200/70 text-xs font-bold">MNIST</span>
-                <span class="px-2.5 py-1 rounded-lg bg-purple-50 text-purple-700 border border-purple-200/70 text-xs font-bold">Transfer Learning</span>
-                <span class="px-2.5 py-1 rounded-lg bg-amber-50 text-amber-800 border border-amber-200/70 text-xs font-bold">TensorFlow/Keras</span>
+              <div class="tag-list">
+                <span class="tag tag-indigo">ResNet50</span>
+                <span class="tag tag-teal">MNIST</span>
+                <span class="tag tag-coral">TensorFlow / Keras</span>
+                <span class="tag tag-purple">Fine-Tuning</span>
+                <span class="tag tag-rose">7 Viva Cards</span>
               </div>
             </div>
-
-            <!-- Metadata & CTA -->
-            <div class="pt-4 border-t border-slate-100 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-              <div class="text-xs font-semibold text-slate-500">
-                6 Interactive Figures • 9 Code Steps • 7 Viva Cards
-              </div>
-              <a href="Transfer_Learning_Using_ResNet.html"
-                 class="inline-flex items-center justify-center gap-1.5 px-4 py-2.5 rounded-xl bg-gradient-to-r from-indigo-600 to-teal-600 hover:from-indigo-700 hover:to-teal-700 text-white text-xs sm:text-sm font-extrabold shadow-sm transition shrink-0">
+            <div class="card-footer">
+              <a href="Transfer_Learning_Using_ResNet.html" class="btn-primary">
                 Open Lab Notes →
               </a>
             </div>
           </div>
         </article>
 
-        <!--
-        ====================================================================
-        TEMPLATE FOR PRACTICAL 02 (Uncomment and edit when ready!)
-        ====================================================================
+        <!-- PRACTICAL 02 (COMING SOON) -->
         <article
-          class="lab-card group bg-white rounded-2xl border border-slate-200 shadow-sm hover:shadow-xl hover:-translate-y-1 transition-all duration-200 overflow-hidden flex flex-col"
-          data-tags="computer-vision"
-          data-search="practical 02 cnn cifar10 image classification keras"
+          class="lab-card"
+          data-categories="computer-vision coming-soon"
+          data-search="practical 02 convolutional neural networks cnn cifar-10 batchnorm data augmentation dropout"
         >
-          <div class="h-2 w-full bg-gradient-to-r from-pink-500 via-purple-500 to-indigo-600"></div>
-          <div class="p-6 flex-1 flex flex-col justify-between space-y-5">
-            <div class="space-y-4">
-              <div class="flex items-center justify-between gap-2">
-                <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-extrabold bg-emerald-50 text-emerald-700 border border-emerald-200">
-                  <span class="w-2 h-2 rounded-full bg-emerald-500"></span>
-                  Practical 02 • Live
-                </span>
-                <span class="text-xs font-bold text-slate-400">Computer Vision</span>
+          <div class="card-accent accent-soon-1"></div>
+          <div class="card-body">
+            <div>
+              <div class="badge-row">
+                <span class="status-badge badge-soon">PRACTICAL 02 • COMING SOON</span>
               </div>
-        <!-- COMING SOON PLACEHOLDER CARD 02 -->
-        <article
-          class="lab-card rounded-2xl border-2 border-dashed border-slate-300 bg-slate-50/80 p-7 flex flex-col items-center justify-center text-center space-y-3 min-h-[260px]"
-          data-tags="coming-soon computer-vision"
-          data-search="practical 02 coming soon cnn cifar10 convolutional neural network"
-        >
-          <div class="w-12 h-12 rounded-2xl bg-indigo-100 text-indigo-600 flex items-center justify-center text-2xl shadow-sm">
-            🚀
+              <h3 class="card-title">Convolutional Neural Networks on CIFAR-10</h3>
+              <p class="card-desc">
+                Build a custom CNN from scratch with BatchNorm, Data Augmentation, and Dropout to classify 10 color object categories.
+              </p>
+              <div class="tag-list">
+                <span class="tag tag-indigo">CNN</span>
+                <span class="tag tag-teal">CIFAR-10</span>
+                <span class="tag tag-slate">Data Augmentation</span>
+              </div>
+            </div>
+            <div class="card-footer">
+              <button type="button" class="btn-disabled" disabled>Coming Soon</button>
+            </div>
           </div>
-          <span class="px-2.5 py-0.5 rounded-full bg-indigo-50 text-indigo-700 border border-indigo-200 text-[11px] font-extrabold uppercase tracking-wider">
-            Practical 02 • Coming Soon
-          </span>
-          <h3 class="text-lg font-extrabold text-slate-800">Custom CNN on CIFAR-10</h3>
-          <p class="text-sm text-slate-500 max-w-xs leading-relaxed">
-            Build a Convolutional Neural Network from scratch with data augmentation and BatchNormalization.
-          </p>
         </article>
 
-        <!-- COMING SOON PLACEHOLDER CARD 03 -->
+        <!-- PRACTICAL 03 (COMING SOON) -->
         <article
-          class="lab-card rounded-2xl border-2 border-dashed border-slate-300 bg-slate-50/80 p-7 flex flex-col items-center justify-center text-center space-y-3 min-h-[260px]"
-          data-tags="coming-soon"
-          data-search="practical 03 coming soon rnn lstm sequence modeling sentiment analysis"
+          class="lab-card"
+          data-categories="coming-soon"
+          data-search="practical 03 sequence modeling sentiment analysis lstm rnn nlp embeddings vanishing gradients"
         >
-          <div class="w-12 h-12 rounded-2xl bg-teal-100 text-teal-600 flex items-center justify-center text-2xl shadow-sm">
-            🧠
+          <div class="card-accent accent-soon-2"></div>
+          <div class="card-body">
+            <div>
+              <div class="badge-row">
+                <span class="status-badge badge-soon">PRACTICAL 03 • COMING SOON</span>
+              </div>
+              <h3 class="card-title">Sequence Modeling &amp; Sentiment Analysis with LSTMs</h3>
+              <p class="card-desc">
+                Train recurrent neural networks and word embeddings on movie reviews to understand vanishing gradients and gating.
+              </p>
+              <div class="tag-list">
+                <span class="tag tag-purple">LSTM</span>
+                <span class="tag tag-rose">NLP</span>
+                <span class="tag tag-coral">Embeddings</span>
+              </div>
+            </div>
+            <div class="card-footer">
+              <button type="button" class="btn-disabled" disabled>Coming Soon</button>
+            </div>
           </div>
-          <span class="px-2.5 py-0.5 rounded-full bg-teal-50 text-teal-700 border border-teal-200 text-[11px] font-extrabold uppercase tracking-wider">
-            Practical 03 • Coming Soon
-          </span>
-          <h3 class="text-lg font-extrabold text-slate-800">Sequence Modeling with LSTMs</h3>
-          <p class="text-sm text-slate-500 max-w-xs leading-relaxed">
-            Explore recurrent architectures, vanishing gradients, and text classification step by step.
-          </p>
         </article>
+
+        <!--
+        ====================================================================
+        COPY-PASTE TEMPLATE FOR ADDING PRACTICAL 04, 05, ETC.
+        1. Upload your new lab HTML file (e.g., Practical_04_Autoencoders.html)
+           into the same folder as this index.html file.
+        2. Copy the <article> block below, paste it right above this comment,
+           and update the title, description, tags, data-categories, and href.
+        ====================================================================
+        <article
+          class="lab-card featured"
+          data-categories="computer-vision"
+          data-search="practical 04 autoencoders image denoising keras"
+        >
+          <div class="card-accent accent-live"></div>
+          <div class="card-body">
+            <div>
+              <div class="badge-row">
+                <span class="status-badge badge-live">
+                  <span class="badge-live-dot"></span>
+                  PRACTICAL 04 • LIVE
+                </span>
+              </div>
+              <h3 class="card-title">Denoising Autoencoders on Fashion-MNIST</h3>
+              <p class="card-desc">
+                Learn unsupervised representation learning by training an encoder-decoder network to remove noise from images.
+              </p>
+              <div class="tag-list">
+                <span class="tag tag-indigo">Autoencoder</span>
+                <span class="tag tag-teal">Fashion-MNIST</span>
+                <span class="tag tag-coral">TensorFlow / Keras</span>
+              </div>
+            </div>
+            <div class="card-footer">
+              <a href="Practical_04_Autoencoders.html" class="btn-primary">
+                Open Lab Notes →
+              </a>
+            </div>
+          </div>
+        </article>
+        ====================================================================
+        -->
 
       </div>
 
-      <!-- Empty Search State -->
-      <div id="no-results" class="hidden rounded-2xl bg-white border border-slate-200 p-8 text-center space-y-2">
-        <div class="text-2xl">🔍</div>
-        <div class="font-extrabold text-slate-800">No matching practicals found</div>
-        <p class="text-sm text-slate-500">Try searching for <code>ResNet50</code>, <code>MNIST</code>, or click <strong>All</strong> above.</p>
+      <!-- Friendly Empty Search State -->
+      <div id="empty-state" class="empty-state">
+        <h3>No matching labs found</h3>
+        <p>Try searching for <strong>ResNet50</strong>, <strong>MNIST</strong>, <strong>CNN</strong>, or select <strong>All Labs</strong>.</p>
       </div>
     </section>
 
-    <!-- ========================================================= -->
-  <!-- CLIENT-SIDE SEARCH, FILTER, TIMER & COPY SCRIPT           -->
+    <!-- ======================================================= -->
+    <!-- 4. QUICK LAB ENVIRONMENT SETUP CARD                     -->
+    <!-- ======================================================= -->
+    <section class="setup-card" aria-labelledby="setup-heading">
+      <div class="setup-top">
+        <div>
+          <h3 id="setup-heading">⚡ Quick Lab Environment Setup</h3>
+          <p>Run this command once on your lab PC or laptop to install all Python packages required for the semester.</p>
+        </div>
+      </div>
+
+      <div class="cmd-box">
+        <code id="pip-command" class="cmd-code">pip install tensorflow numpy matplotlib scikit-learn seaborn</code>
+        <button id="copy-cmd-btn" type="button" class="copy-btn">Copy Command</button>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- ========================================================= -->
+  <!-- 5. CLEAN ACADEMIC FOOTER                                  -->
+  <!-- ========================================================= -->
+  <footer class="footer">
+    B.Sc. Computer Science — Semester V • Deep Learning Lab
+  </footer>
+
+  <!-- ========================================================= -->
+  <!-- PURE VANILLA JAVASCRIPT (Zero External Dependencies)      -->
   <!-- ========================================================= -->
   <script>
-    // ---------- Interactive Study / Reading Timer ----------
-    const timerDisplay = document.getElementById('timer-display');
-    const timerLabel = document.getElementById('timer-label');
-    const timerToggleBtn = document.getElementById('timer-toggle-btn');
-    const timerResetBtn = document.getElementById('timer-reset-btn');
-    const timerDotPing = document.getElementById('timer-dot-ping');
-    const timerDotCore = document.getElementById('timer-dot-core');
+    document.addEventListener('DOMContentLoaded', function () {
+      /* -------------------------------------------------------
+         1. LIVE STUDY TIMER (Auto-start + Visibility Pause)
+         ------------------------------------------------------- */
+      var timerPill = document.getElementById('study-timer-pill');
+      var timerStatusLabel = document.getElementById('timer-status-label');
+      var timerDisplay = document.getElementById('timer-display');
+      var timerToggleBtn = document.getElementById('timer-toggle-btn');
+      var timerResetBtn = document.getElementById('timer-reset-btn');
 
-    let elapsedSeconds = 0;
-    let isManuallyPaused = false;
-    let isTabHidden = document.visibilityState === 'hidden';
+      var elapsedSeconds = 0;
+      var manuallyPaused = false;
+      var tabHidden = document.visibilityState === 'hidden';
 
-    function formatTime(totalSeconds) {
-      const hrs = Math.floor(totalSeconds / 3600);
-      const mins = Math.floor((totalSeconds % 3600) / 60);
-      const secs = totalSeconds % 60;
-      const pad = n => String(n).padStart(2, '0');
-      return hrs > 0 ? `${pad(hrs)}:${pad(mins)}:${pad(secs)}` : `${pad(mins)}:${pad(secs)}`;
-    }
+      function formatDuration(totalSeconds) {
+        var hours = Math.floor(totalSeconds / 3600);
+        var minutes = Math.floor((totalSeconds % 3600) / 60);
+        var seconds = totalSeconds % 60;
 
-    function updateTimerUI() {
-      timerDisplay.textContent = formatTime(elapsedSeconds);
-      const paused = isManuallyPaused || isTabHidden;
+        var mm = String(minutes).padStart(2, '0');
+        var ss = String(seconds).padStart(2, '0');
 
-      if (paused) {
-        timerDotPing.classList.add('hidden');
-        timerDotCore.classList.remove('bg-emerald-500');
-        timerDotCore.classList.add('bg-amber-500');
-        timerLabel.textContent = 'Paused';
-        timerLabel.classList.remove('text-teal-800');
-        timerLabel.classList.add('text-amber-700');
-      } else {
-        timerDotPing.classList.remove('hidden');
-        timerDotCore.classList.remove('bg-amber-500');
-        timerDotCore.classList.add('bg-emerald-500');
-        timerLabel.textContent = 'Study Timer';
-        timerLabel.classList.remove('text-amber-700');
-        timerLabel.classList.add('text-teal-800');
-      }
-    }
-
-    // Tick every second when active and tab is visible
-    setInterval(() => {
-      if (!isManuallyPaused && !isTabHidden) {
-        elapsedSeconds++;
-        timerDisplay.textContent = formatTime(elapsedSeconds);
-      }
-    }, 1000);
-
-    // Click timer pill to toggle Pause / Resume
-    timerToggleBtn.addEventListener('click', () => {
-      isManuallyPaused = !isManuallyPaused;
-      updateTimerUI();
-    });
-
-    // Click reset icon to reset back to 00:00
-    timerResetBtn.addEventListener('click', () => {
-      elapsedSeconds = 0;
-      updateTimerUI();
-    });
-
-    // Auto-pause when student switches tabs, auto-resume on return
-    document.addEventListener('visibilitychange', () => {
-      isTabHidden = document.visibilityState === 'hidden';
-      updateTimerUI();
-    });
-
-    updateTimerUI();
-
-    // ---------- Real-Time Search & Category Filter ----------
-    const searchInput = document.getElementById('lab-search');
-    const filterChips = document.querySelectorAll('.filter-chip');
-    const labCards = document.querySelectorAll('.lab-card');
-    const noResults = document.getElementById('no-results');
-
-    let activeFilter = 'all';
-
-    function updateCards() {
-      const query = searchInput.value.trim().toLowerCase();
-      let visibleCount = 0;
-
-      labCards.forEach(card => {
-        const tags = (card.dataset.tags || '').toLowerCase();
-        const searchText = (card.dataset.search || '').toLowerCase();
-        const matchesFilter = activeFilter === 'all' || tags.includes(activeFilter);
-        const matchesQuery = query === '' || searchText.includes(query);
-
-        if (matchesFilter && matchesQuery) {
-          card.classList.remove('hidden');
-          visibleCount++;
-        } else {
-          card.classList.add('hidden');
+        if (hours > 0) {
+          var hh = String(hours).padStart(2, '0');
+          return hh + ':' + mm + ':' + ss;
         }
-      });
-
-      // Show empty state if no cards match
-      noResults.classList.toggle('hidden', visibleCount > 0);
-    }
-
-    searchInput.addEventListener('input', updateCards);
-
-    filterChips.forEach(chip => {
-      chip.addEventListener('click', () => {
-        activeFilter = chip.dataset.filter;
-        filterChips.forEach(c => c.classList.remove('active'));
-        chip.classList.add('active');
-        updateCards();
-      });
-    });
-
-    // ---------- One-Click Copy Command (iframe-safe) ----------
-    let copyTimer;
-    function copyPipCommand() {
-      const cmdText = document.getElementById('pip-command').textContent.trim();
-      const btn = document.getElementById('copy-cmd-btn');
-
-      const ta = document.createElement('textarea');
-      ta.value = cmdText;
-      ta.style.position = 'fixed';
-      ta.style.opacity = '0';
-      document.body.appendChild(ta);
-      ta.select();
-
-      try {
-        document.execCommand('copy');
-        btn.textContent = '✅ Copied!';
-        btn.classList.remove('bg-indigo-600', 'hover:bg-indigo-500');
-        btn.classList.add('bg-emerald-600', 'hover:bg-emerald-500');
-      } catch (e) {
-        btn.textContent = 'Select & Copy';
+        return mm + ':' + ss;
       }
 
-      document.body.removeChild(ta);
+      function renderTimerState() {
+        var paused = manuallyPaused || tabHidden;
+        timerDisplay.textContent = formatDuration(elapsedSeconds);
 
-      clearTimeout(copyTimer);
-      copyTimer = setTimeout(() => {
-        btn.textContent = '📋 Copy Command';
-        btn.classList.remove('bg-emerald-600', 'hover:bg-emerald-500');
-        btn.classList.add('bg-indigo-600', 'hover:bg-indigo-500');
-      }, 2000);
-    }
+        if (paused) {
+          timerPill.classList.add('is-paused');
+          timerStatusLabel.textContent = 'Paused';
+        } else {
+          timerPill.classList.remove('is-paused');
+          timerStatusLabel.textContent = 'Study Timer';
+        }
+
+        timerToggleBtn.textContent = manuallyPaused ? 'Resume' : 'Pause';
+      }
+
+      // Tick every second when active and tab is visible
+      setInterval(function () {
+        if (!manuallyPaused && !tabHidden) {
+          elapsedSeconds += 1;
+          timerDisplay.textContent = formatDuration(elapsedSeconds);
+        }
+      }, 1000);
+
+      // Pause / Resume toggle
+      timerToggleBtn.addEventListener('click', function () {
+        manuallyPaused = !manuallyPaused;
+        renderTimerState();
+      });
+
+      // Reset timer back to 00:00
+      timerResetBtn.addEventListener('click', function () {
+        elapsedSeconds = 0;
+        renderTimerState();
+      });
+
+      // Auto-pause when switching tabs, auto-resume when returning
+      document.addEventListener('visibilitychange', function () {
+        tabHidden = document.visibilityState === 'hidden';
+        renderTimerState();
+      });
+
+      renderTimerState();
+
+      /* -------------------------------------------------------
+         2. REAL-TIME SEARCH & FILTER CHIPS
+         ------------------------------------------------------- */
+      var searchInput = document.getElementById('lab-search-input');
+      var filterChips = Array.prototype.slice.call(document.querySelectorAll('.filter-chip'));
+      var labCards = Array.prototype.slice.call(document.querySelectorAll('.lab-card'));
+      var emptyState = document.getElementById('empty-state');
+      var visibleCountLabel = document.getElementById('visible-count');
+
+      var activeCategory = 'all';
+
+      function filterLabs() {
+        var query = searchInput.value.trim().toLowerCase();
+        var visibleCount = 0;
+
+        labCards.forEach(function (card) {
+          var categories = (card.getAttribute('data-categories') || '').toLowerCase();
+          var searchText = (card.getAttribute('data-search') || '').toLowerCase();
+
+          var matchesCategory = activeCategory === 'all' || categories.indexOf(activeCategory) !== -1;
+          var matchesQuery = query === '' || searchText.indexOf(query) !== -1;
+
+          if (matchesCategory && matchesQuery) {
+            card.classList.remove('hidden');
+            visibleCount += 1;
+          } else {
+            card.classList.add('hidden');
+          }
+        });
+
+        visibleCountLabel.textContent = 'Showing ' + visibleCount + (visibleCount === 1 ? ' lab' : ' labs');
+
+        if (visibleCount === 0) {
+          emptyState.classList.add('visible');
+        } else {
+          emptyState.classList.remove('visible');
+        }
+      }
+
+      searchInput.addEventListener('input', filterLabs);
+
+      filterChips.forEach(function (chip) {
+        chip.addEventListener('click', function () {
+          activeCategory = chip.getAttribute('data-filter');
+          filterChips.forEach(function (btn) {
+            btn.classList.remove('active');
+          });
+          chip.classList.add('active');
+          filterLabs();
+        });
+      });
+
+      /* -------------------------------------------------------
+         3. ONE-CLICK COPY COMMAND (With Sandbox Fallback)
+         ------------------------------------------------------- */
+      var copyBtn = document.getElementById('copy-cmd-btn');
+      var pipCommandEl = document.getElementById('pip-command');
+      var copyFeedbackTimer = null;
+
+      function showCopiedFeedback() {
+        copyBtn.textContent = 'Copied!';
+        copyBtn.classList.add('copied');
+        clearTimeout(copyFeedbackTimer);
+        copyFeedbackTimer = setTimeout(function () {
+          copyBtn.textContent = 'Copy Command';
+          copyBtn.classList.remove('copied');
+        }, 2000);
+      }
+
+      function fallbackCopy(text) {
+        var textarea = document.createElement('textarea');
+        textarea.value = text;
+        textarea.setAttribute('readonly', '');
+        textarea.style.position = 'fixed';
+        textarea.style.opacity = '0';
+        document.body.appendChild(textarea);
+        textarea.select();
+        try {
+          document.execCommand('copy');
+          showCopiedFeedback();
+        } catch (err) {
+          copyBtn.textContent = 'Select & Copy';
+        }
+        document.body.removeChild(textarea);
+      }
+
+      copyBtn.addEventListener('click', function () {
+        var textToCopy = pipCommandEl.textContent.trim();
+        fallbackCopy(textToCopy);
+      });
+    });
   </script>
 </body>
 </html>
