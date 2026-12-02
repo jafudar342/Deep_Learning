@@ -22,55 +22,55 @@
     code, pre {
       font-family: 'JetBrains Mono', ui-monospace, SFMono-Regular, monospace;
     }
-    /* Subtle dot grid texture for hero */
-    .hero-dots {
-      background-image: radial-gradient(rgba(255, 255, 255, 0.16) 1.25px, transparent 1.25px);
-      background-size: 22px 22px;
-    }
-    /* Active filter chip */
-    .filter-chip.active {
-      background-color: #4f46e5;
-      color: #ffffff;
-      border-color: #4f46e5;
-      box-shadow: 0 4px 12px rgba(79, 70, 229, 0.25);
-    }
-  </style>
-</head>
-<body class="antialiased selection:bg-indigo-200 selection:text-indigo-900 min-h-screen flex flex-col">
-
-  <!-- ========================================================= -->
-  <!-- 1. TOP NAVIGATION BAR                                     -->
-  <!-- ========================================================= -->
-  <header class="sticky top-0 z-40 bg-white/90 backdrop-blur-md border-b border-slate-200/80 shadow-sm">
-    <div class="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-4">
-      <!-- Brand / Title -->
-      <a href="#" class="flex items-center gap-2.5 group">
-        <div class="w-9 h-9 rounded-xl bg-gradient-to-br from-indigo-600 via-blue-600 to-teal-500 text-white font-black text-sm flex items-center justify-center shadow-md group-hover:scale-105 transition">
-          DL
-        </div>
-        <div class="flex items-center gap-2">
-          <span class="font-extrabold text-slate-900 text-base sm:text-lg tracking-tight">Deep Learning Lab</span>
-          <span class="hidden sm:inline-flex items-center px-2.5 py-0.5 rounded-full text-[11px] font-extrabold bg-gradient-to-r from-indigo-100 to-teal-100 text-indigo-800 border border-indigo-200/80">
-            B.Sc. Sem V
-          </span>
-        </div>
-      </a>
-
-      <!-- Quick Links -->
+      <!-- Quick Links & Live Reading Timer -->
       <nav class="flex items-center gap-1.5 sm:gap-3 text-xs sm:text-sm font-semibold">
         <a href="#practicals" class="px-3 py-2 rounded-xl text-slate-600 hover:text-indigo-700 hover:bg-indigo-50 transition">
           Practicals
         </a>
-        <a href="#lab-setup" class="px-3 py-2 rounded-xl text-slate-600 hover:text-teal-700 hover:bg-teal-50 transition">
+        <a href="#lab-setup" class="hidden sm:inline-block px-3 py-2 rounded-xl text-slate-600 hover:text-teal-700 hover:bg-teal-50 transition">
           Lab Setup
         </a>
-        <a href="https://github.com/jafudar342/Deep_Learning" target="_blank" rel="noopener noreferrer"
-           class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 text-white transition shadow-sm">
-          <svg class="w-4 h-4 fill-current" viewBox="0 0 24 24" aria-hidden="true">
-            <path fill-rule="evenodd" clip-rule="evenodd" d="M12 2C6.477 2 2 6.484 2 12.017c0 4.425 2.865 8.18 6.839 9.504.5.092.682-.217.682-.483 0-.237-.008-.868-.013-1.703-2.782.605-3.369-1.343-3.369-1.343-.454-1.158-1.11-1.466-1.11-1.466-.908-.62.069-.608.069-.608 1.003.07 1.53 1.032 1.53 1.032.892 1.53 2.341 1.088 2.91.832.092-.647.35-1.088.636-1.338-2.22-.253-4.555-1.113-4.555-4.951 0-1.093.39-1.988 1.029-2.688-.103-.253-.446-1.272.098-2.65 0 0 .84-.27 2.75 1.026A9.564 9.564 0 0112 6.844c.85.004 1.705.115 2.504.337 1.909-1.296 2.747-1.027 2.747-1.027.546 1.379.202 2.398.1 2.651.64.7 1.028 1.595 1.028 2.688 0 3.848-2.339 4.695-4.566 4.943.359.309.678.92.678 1.855 0 1.338-.012 2.419-.012 2.747 0 .268.18.58.688.482A10.019 10.019 0 0022 12.017C22 6.484 17.522 2 12 2z" />
-          </svg>
-          <span class="hidden sm:inline">GitHub Repo</span>
-        </a>
+
+        <!-- Interactive Reading Timer Pill -->
+        <div class="inline-flex items-center rounded-xl bg-gradient-to-r from-indigo-50 via-teal-50 to-emerald-50 border border-teal-200/80 shadow-sm p-1 gap-1" aria-label="Study Reading Timer">
+          <button
+            id="timer-toggle-btn"
+            type="button"
+            title="Click to Pause / Resume timer"
+            class="inline-flex items-center gap-2 px-2.5 py-1 rounded-lg hover:bg-white/80 transition cursor-pointer"
+          >
+            <!-- Pulsing Live Indicator Dot -->
+            <span class="relative flex h-2.5 w-2.5 shrink-0">
+              <span id="timer-dot-ping" class="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75"></span>
+              <span id="timer-dot-core" class="relative inline-flex rounded-full h-2.5 w-2.5 bg-emerald-500"></span>
+            </span>
+
+            <!-- Clock Icon -->
+            <svg class="w-3.5 h-3.5 text-teal-700 shrink-0" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24" aria-hidden="true">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M12 6v6l4 2m6-2a10 10 0 11-20 0 10 10 0 0120 0z" />
+            </svg>
+
+            <span id="timer-label" class="hidden md:inline text-[11px] font-bold uppercase tracking-wider text-teal-800">
+              Study Timer
+            </span>
+            <span id="timer-display" class="font-mono text-xs sm:text-sm font-extrabold text-slate-900 tabular-nums">
+              00:00
+            </span>
+          </button>
+
+          <!-- Reset Timer Button -->
+          <button
+            id="timer-reset-btn"
+            type="button"
+            title="Reset timer to 00:00"
+            aria-label="Reset timer"
+            class="p-1.5 rounded-lg text-slate-500 hover:text-indigo-700 hover:bg-white/90 transition cursor-pointer"
+          >
+            <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24" aria-hidden="true">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
+            </svg>
+          </button>
+        </div>
       </nav>
     </div>
   </header>
@@ -151,6 +151,9 @@
           <button type="button" data-filter="transfer-learning" class="filter-chip px-3.5 py-2 rounded-xl border border-slate-200 text-xs sm:text-sm font-bold text-slate-700 hover:bg-slate-50 transition">
             Transfer Learning
           </button>
+          <button type="button" data-filter="coming-soon" class="filter-chip px-3.5 py-2 rounded-xl border border-slate-200 text-xs sm:text-sm font-bold text-slate-700 hover:bg-slate-50 transition">
+            Coming Soon
+          </button>
         </div>
       </div>
 
@@ -191,7 +194,7 @@
 
               <!-- Title -->
               <h2 class="text-xl sm:text-2xl font-black text-slate-900 group-hover:text-indigo-700 transition leading-snug">
-                <a href="lab1-resnet-mnist.html" class="focus:outline-none">
+                <a href="Transfer_Learning_Using_ResNet.html" class="focus:outline-none">
                   Transfer Learning using ResNet50 on MNIST
                 </a>
               </h2>
@@ -215,7 +218,7 @@
               <div class="text-xs font-semibold text-slate-500">
                 6 Interactive Figures • 9 Code Steps • 7 Viva Cards
               </div>
-              <a href="lab1-resnet-mnist.html"
+              <a href="Transfer_Learning_Using_ResNet.html"
                  class="inline-flex items-center justify-center gap-1.5 px-4 py-2.5 rounded-xl bg-gradient-to-r from-indigo-600 to-teal-600 hover:from-indigo-700 hover:to-teal-700 text-white text-xs sm:text-sm font-extrabold shadow-sm transition shrink-0">
                 Open Lab Notes →
               </a>
@@ -242,41 +245,41 @@
                 </span>
                 <span class="text-xs font-bold text-slate-400">Computer Vision</span>
               </div>
-              <h2 class="text-xl sm:text-2xl font-black text-slate-900 group-hover:text-indigo-700 transition leading-snug">
-                <a href="lab2-cnn-cifar10.html">Building a Custom CNN on CIFAR-10</a>
-              </h2>
-              <p class="text-sm text-slate-600 leading-relaxed">
-                Design and train a Convolutional Neural Network from scratch to classify 10 color object categories with data augmentation and BatchNormalization.
-              </p>
-              <div class="flex flex-wrap gap-2 pt-1">
-                <span class="px-2.5 py-1 rounded-lg bg-pink-50 text-pink-700 border border-pink-200/70 text-xs font-bold">CNN</span>
-                <span class="px-2.5 py-1 rounded-lg bg-sky-50 text-sky-700 border border-sky-200/70 text-xs font-bold">CIFAR-10</span>
-                <span class="px-2.5 py-1 rounded-lg bg-amber-50 text-amber-800 border border-amber-200/70 text-xs font-bold">TensorFlow/Keras</span>
-              </div>
-            </div>
-            <div class="pt-4 border-t border-slate-100 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-              <div class="text-xs font-semibold text-slate-500">Interactive Figures • Code Steps • Viva Cards</div>
-              <a href="lab2-cnn-cifar10.html" class="inline-flex items-center justify-center gap-1.5 px-4 py-2.5 rounded-xl bg-gradient-to-r from-indigo-600 to-teal-600 hover:from-indigo-700 hover:to-teal-700 text-white text-xs sm:text-sm font-extrabold shadow-sm transition shrink-0">
-                Open Lab Notes →
-              </a>
-            </div>
-          </div>
-        </article>
-        -->
-
-        <!-- COMING SOON PLACEHOLDER CARD -->
-        <div id="coming-soon-card" class="rounded-2xl border-2 border-dashed border-slate-300 bg-slate-50/80 p-8 flex flex-col items-center justify-center text-center space-y-3 min-h-[280px]">
+        <!-- COMING SOON PLACEHOLDER CARD 02 -->
+        <article
+          class="lab-card rounded-2xl border-2 border-dashed border-slate-300 bg-slate-50/80 p-7 flex flex-col items-center justify-center text-center space-y-3 min-h-[260px]"
+          data-tags="coming-soon computer-vision"
+          data-search="practical 02 coming soon cnn cifar10 convolutional neural network"
+        >
           <div class="w-12 h-12 rounded-2xl bg-indigo-100 text-indigo-600 flex items-center justify-center text-2xl shadow-sm">
             🚀
           </div>
-          <h3 class="text-lg font-extrabold text-slate-800">More Practicals Coming Soon</h3>
-          <p class="text-sm text-slate-500 max-w-xs leading-relaxed">
-            New interactive lab guides will appear right here each week throughout Semester V. Bookmark this page for quick access!
-          </p>
-          <span class="px-3 py-1 rounded-full bg-white border border-slate-200 text-xs font-bold text-slate-500">
-            Upcoming: CNNs • RNNs • Autoencoders
+          <span class="px-2.5 py-0.5 rounded-full bg-indigo-50 text-indigo-700 border border-indigo-200 text-[11px] font-extrabold uppercase tracking-wider">
+            Practical 02 • Coming Soon
           </span>
-        </div>
+          <h3 class="text-lg font-extrabold text-slate-800">Custom CNN on CIFAR-10</h3>
+          <p class="text-sm text-slate-500 max-w-xs leading-relaxed">
+            Build a Convolutional Neural Network from scratch with data augmentation and BatchNormalization.
+          </p>
+        </article>
+
+        <!-- COMING SOON PLACEHOLDER CARD 03 -->
+        <article
+          class="lab-card rounded-2xl border-2 border-dashed border-slate-300 bg-slate-50/80 p-7 flex flex-col items-center justify-center text-center space-y-3 min-h-[260px]"
+          data-tags="coming-soon"
+          data-search="practical 03 coming soon rnn lstm sequence modeling sentiment analysis"
+        >
+          <div class="w-12 h-12 rounded-2xl bg-teal-100 text-teal-600 flex items-center justify-center text-2xl shadow-sm">
+            🧠
+          </div>
+          <span class="px-2.5 py-0.5 rounded-full bg-teal-50 text-teal-700 border border-teal-200 text-[11px] font-extrabold uppercase tracking-wider">
+            Practical 03 • Coming Soon
+          </span>
+          <h3 class="text-lg font-extrabold text-slate-800">Sequence Modeling with LSTMs</h3>
+          <p class="text-sm text-slate-500 max-w-xs leading-relaxed">
+            Explore recurrent architectures, vanishing gradients, and text classification step by step.
+          </p>
+        </article>
 
       </div>
 
@@ -289,71 +292,82 @@
     </section>
 
     <!-- ========================================================= -->
-    <!-- 5. LAB ENVIRONMENT QUICK-SETUP SECTION                    -->
-    <!-- ========================================================= -->
-    <section id="lab-setup" class="scroll-mt-24">
-      <div class="bg-white rounded-3xl border-2 border-teal-200/80 shadow-sm overflow-hidden">
-        <div class="bg-gradient-to-r from-teal-50 via-cyan-50 to-indigo-50 px-6 py-4 border-b border-teal-100 flex flex-wrap items-center justify-between gap-2">
-          <div class="flex items-center gap-2.5">
-            <span class="w-8 h-8 rounded-xl bg-teal-600 text-white flex items-center justify-center text-sm font-bold shadow-sm">⚙️</span>
-            <div>
-              <h2 class="text-base sm:text-lg font-extrabold text-slate-900">Lab Environment Quick-Setup</h2>
-              <p class="text-xs text-slate-600">Run this command once in your lab terminal or Anaconda Prompt</p>
-            </div>
-          </div>
-          <span class="px-3 py-1 rounded-full bg-white border border-teal-200 text-xs font-bold text-teal-800">Python 3.9+</span>
-        </div>
-
-        <div class="p-6 space-y-4">
-          <!-- Command Box -->
-          <div class="bg-slate-900 rounded-2xl p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3 border border-slate-800 shadow-inner">
-            <code id="pip-command" class="text-emerald-300 text-xs sm:text-sm overflow-x-auto whitespace-nowrap">pip install tensorflow numpy matplotlib scikit-learn seaborn</code>
-            <button
-              id="copy-cmd-btn"
-              type="button"
-              onclick="copyPipCommand()"
-              class="shrink-0 inline-flex items-center justify-center gap-1.5 px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-extrabold transition shadow-sm"
-            >
-              📋 Copy Command
-            </button>
-          </div>
-
-          <!-- Helpful Note -->
-          <div class="flex items-start gap-2.5 text-xs sm:text-sm text-slate-600 bg-amber-50/80 border border-amber-200 rounded-xl p-3.5">
-            <span class="text-base leading-none">💡</span>
-            <p>
-              <strong class="text-amber-900">First-Run Note:</strong> An active internet connection is required the first time you run a lab script so Keras can download the datasets (e.g., MNIST) and pre-trained ImageNet weights.
-            </p>
-          </div>
-        </div>
-      </div>
-    </section>
-
-  </main>
-
-  <!-- ========================================================= -->
-  <!-- 6. CLEAN FOOTER                                           -->
-  <!-- ========================================================= -->
-  <footer class="mt-12 border-t border-slate-200 bg-white">
-    <div class="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-7 flex flex-col sm:flex-row items-center justify-between gap-3 text-center sm:text-left">
-      <div class="text-xs sm:text-sm font-bold text-slate-700">
-        B.Sc. Semester V — Deep Learning Lab • Hosted on GitHub Pages
-      </div>
-      <div class="text-xs text-slate-500">
-        Built for interactive learning. Bookmark this page for all upcoming practicals.
-      </div>
-    </div>
-  </footer>
-
-  <!-- ========================================================= -->
-  <!-- CLIENT-SIDE SEARCH, FILTER & COPY SCRIPT                  -->
+  <!-- CLIENT-SIDE SEARCH, FILTER, TIMER & COPY SCRIPT           -->
   <!-- ========================================================= -->
   <script>
+    // ---------- Interactive Study / Reading Timer ----------
+    const timerDisplay = document.getElementById('timer-display');
+    const timerLabel = document.getElementById('timer-label');
+    const timerToggleBtn = document.getElementById('timer-toggle-btn');
+    const timerResetBtn = document.getElementById('timer-reset-btn');
+    const timerDotPing = document.getElementById('timer-dot-ping');
+    const timerDotCore = document.getElementById('timer-dot-core');
+
+    let elapsedSeconds = 0;
+    let isManuallyPaused = false;
+    let isTabHidden = document.visibilityState === 'hidden';
+
+    function formatTime(totalSeconds) {
+      const hrs = Math.floor(totalSeconds / 3600);
+      const mins = Math.floor((totalSeconds % 3600) / 60);
+      const secs = totalSeconds % 60;
+      const pad = n => String(n).padStart(2, '0');
+      return hrs > 0 ? `${pad(hrs)}:${pad(mins)}:${pad(secs)}` : `${pad(mins)}:${pad(secs)}`;
+    }
+
+    function updateTimerUI() {
+      timerDisplay.textContent = formatTime(elapsedSeconds);
+      const paused = isManuallyPaused || isTabHidden;
+
+      if (paused) {
+        timerDotPing.classList.add('hidden');
+        timerDotCore.classList.remove('bg-emerald-500');
+        timerDotCore.classList.add('bg-amber-500');
+        timerLabel.textContent = 'Paused';
+        timerLabel.classList.remove('text-teal-800');
+        timerLabel.classList.add('text-amber-700');
+      } else {
+        timerDotPing.classList.remove('hidden');
+        timerDotCore.classList.remove('bg-amber-500');
+        timerDotCore.classList.add('bg-emerald-500');
+        timerLabel.textContent = 'Study Timer';
+        timerLabel.classList.remove('text-amber-700');
+        timerLabel.classList.add('text-teal-800');
+      }
+    }
+
+    // Tick every second when active and tab is visible
+    setInterval(() => {
+      if (!isManuallyPaused && !isTabHidden) {
+        elapsedSeconds++;
+        timerDisplay.textContent = formatTime(elapsedSeconds);
+      }
+    }, 1000);
+
+    // Click timer pill to toggle Pause / Resume
+    timerToggleBtn.addEventListener('click', () => {
+      isManuallyPaused = !isManuallyPaused;
+      updateTimerUI();
+    });
+
+    // Click reset icon to reset back to 00:00
+    timerResetBtn.addEventListener('click', () => {
+      elapsedSeconds = 0;
+      updateTimerUI();
+    });
+
+    // Auto-pause when student switches tabs, auto-resume on return
+    document.addEventListener('visibilitychange', () => {
+      isTabHidden = document.visibilityState === 'hidden';
+      updateTimerUI();
+    });
+
+    updateTimerUI();
+
     // ---------- Real-Time Search & Category Filter ----------
     const searchInput = document.getElementById('lab-search');
     const filterChips = document.querySelectorAll('.filter-chip');
     const labCards = document.querySelectorAll('.lab-card');
-    const comingSoonCard = document.getElementById('coming-soon-card');
     const noResults = document.getElementById('no-results');
 
     let activeFilter = 'all';
@@ -375,11 +389,6 @@
           card.classList.add('hidden');
         }
       });
-
-      // Hide "Coming Soon" card while actively searching so results stay focused
-      if (comingSoonCard) {
-        comingSoonCard.classList.toggle('hidden', query !== '' && visibleCount === 0);
-      }
 
       // Show empty state if no cards match
       noResults.classList.toggle('hidden', visibleCount > 0);
