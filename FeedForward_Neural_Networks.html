@@ -1,0 +1,2415 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>FeedForward Neural Networks — B.Sc. Computer Science (Sem V)</title>
+  <style>
+    /* =====================================================================
+       DESIGN TOKENS & RESET (Zero External Dependencies)
+       ===================================================================== */
+    :root {
+      --bg-page: #f4f7fb;
+      --bg-card: #ffffff;
+      --bg-subtle: #f1f5f9;
+      --text-main: #0f172a;
+      --text-muted: #475569;
+      --text-light: #64748b;
+      --border: #e2e8f0;
+      --indigo: #4f46e5;
+      --indigo-dark: #3730a3;
+      --indigo-soft: #eef2ff;
+      --teal: #0d9488;
+      --teal-soft: #f0fdfa;
+      --coral: #f97316;
+      --coral-soft: #fff7ed;
+      --emerald: #10b981;
+      --emerald-soft: #ecfdf5;
+      --rose: #e11d48;
+      --rose-soft: #fff1f2;
+      --amber: #f59e0b;
+      --amber-soft: #fffbeb;
+      --purple: #7c3aed;
+      --purple-soft: #f5f3ff;
+      --radius-sm: 8px;
+      --radius-md: 14px;
+      --radius-lg: 20px;
+      --radius-pill: 999px;
+      --shadow-sm: 0 2px 8px rgba(15, 23, 42, 0.05);
+      --shadow-md: 0 8px 24px rgba(15, 23, 42, 0.08);
+      --shadow-lg: 0 14px 36px rgba(79, 70, 229, 0.18);
+      --font-sans: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+      --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      --font-math: 'Cambria Math', 'STIX Two Math', Georgia, 'Times New Roman', serif;
+    }
+
+    *, *::before, *::after {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    html {
+      scroll-behavior: smooth;
+      scroll-padding-top: 86px;
+    }
+
+    body {
+      font-family: var(--font-sans);
+      background-color: var(--bg-page);
+      color: var(--text-main);
+      line-height: 1.65;
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    /* =====================================================================
+       1. STICKY TOP NAVIGATION BAR
+       ===================================================================== */
+    .navbar {
+      position: sticky;
+      top: 0;
+      z-index: 200;
+      background: rgba(255, 255, 255, 0.94);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      border-bottom: 1px solid var(--border);
+      box-shadow: 0 2px 12px rgba(15, 23, 42, 0.05);
+    }
+
+    .nav-inner {
+      max-width: 1220px;
+      margin: 0 auto;
+      padding: 0.65rem 1.25rem;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.75rem;
+      flex-wrap: wrap;
+    }
+
+    .nav-left {
+      display: flex;
+      align-items: center;
+      gap: 0.65rem;
+      flex-wrap: wrap;
+    }
+
+    .back-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.35rem;
+      padding: 0.42rem 0.85rem;
+      border-radius: var(--radius-pill);
+      background: var(--indigo-soft);
+      color: var(--indigo);
+      font-size: 0.8rem;
+      font-weight: 700;
+      text-decoration: none;
+      border: 1px solid #c7d2fe;
+      transition: all 0.15s ease;
+    }
+
+    .back-btn:hover {
+      background: var(--indigo);
+      color: #ffffff;
+      border-color: var(--indigo);
+    }
+
+    .brand-group {
+      display: flex;
+      align-items: center;
+      gap: 0.6rem;
+    }
+
+    .dl-badge {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 36px;
+      height: 36px;
+      border-radius: 10px;
+      background: linear-gradient(135deg, #4f46e5, #0d9488, #f97316);
+      color: #ffffff;
+      font-weight: 900;
+      font-size: 0.9rem;
+      letter-spacing: -0.02em;
+      box-shadow: 0 3px 10px rgba(79, 70, 229, 0.25);
+      flex-shrink: 0;
+    }
+
+    .brand-title {
+      font-size: 0.96rem;
+      font-weight: 800;
+      color: var(--text-main);
+      line-height: 1.15;
+    }
+
+    .brand-sub {
+      font-size: 0.72rem;
+      font-weight: 700;
+      color: var(--teal);
+    }
+
+    .nav-links {
+      display: flex;
+      align-items: center;
+      gap: 0.18rem;
+      flex-wrap: wrap;
+    }
+
+    .nav-links a {
+      text-decoration: none;
+      color: var(--text-muted);
+      font-size: 0.76rem;
+      font-weight: 700;
+      padding: 0.34rem 0.56rem;
+      border-radius: 8px;
+      transition: background 0.15s ease, color 0.15s ease;
+    }
+
+    .nav-links a:hover {
+      background: var(--bg-subtle);
+      color: var(--indigo);
+    }
+
+    /* Live Study Timer Pill */
+    .timer-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.45rem;
+      padding: 0.32rem 0.42rem 0.32rem 0.75rem;
+      border-radius: var(--radius-pill);
+      background: linear-gradient(135deg, #eef2ff 0%, #f0fdfa 60%, #fff7ed 100%);
+      border: 1.5px solid #c7d2fe;
+      box-shadow: var(--shadow-sm);
+    }
+
+    .timer-status {
+      display: flex;
+      align-items: center;
+      gap: 0.4rem;
+    }
+
+    .live-dot-wrap {
+      position: relative;
+      width: 10px;
+      height: 10px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .live-dot-ping {
+      position: absolute;
+      width: 100%;
+      height: 100%;
+      border-radius: 50%;
+      background-color: var(--emerald);
+      opacity: 0.7;
+      animation: pulse-ring 1.5s cubic-bezier(0.215, 0.61, 0.355, 1) infinite;
+    }
+
+    .live-dot-core {
+      position: relative;
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background-color: var(--emerald);
+    }
+
+    .timer-pill.is-paused .live-dot-ping { display: none; }
+    .timer-pill.is-paused .live-dot-core { background-color: var(--amber); }
+
+    @keyframes pulse-ring {
+      0% { transform: scale(0.8); opacity: 0.8; }
+      80%, 100% { transform: scale(2.1); opacity: 0; }
+    }
+
+    .timer-label {
+      font-size: 0.7rem;
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      color: var(--indigo-dark);
+    }
+
+    .timer-pill.is-paused .timer-label {
+      color: #b45309;
+    }
+
+    .timer-value {
+      font-family: var(--font-mono);
+      font-size: 0.88rem;
+      font-weight: 800;
+      color: var(--text-main);
+      font-variant-numeric: tabular-nums;
+      min-width: 48px;
+      text-align: center;
+    }
+
+    .timer-btn {
+      border: 1px solid #cbd5e1;
+      background: #ffffff;
+      color: var(--text-main);
+      font-family: var(--font-sans);
+      font-size: 0.72rem;
+      font-weight: 700;
+      padding: 0.28rem 0.6rem;
+      border-radius: var(--radius-pill);
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+
+    .timer-btn:hover {
+      background: var(--indigo);
+      color: #ffffff;
+      border-color: var(--indigo);
+    }
+
+    .timer-btn.reset-btn:hover {
+      background: var(--coral);
+      color: #ffffff;
+      border-color: var(--coral);
+    }
+
+    /* =====================================================================
+       MAIN CONTAINER & HERO BANNER
+       ===================================================================== */
+    .container {
+      width: 100%;
+      max-width: 1140px;
+      margin: 0 auto;
+      padding: 1.75rem 1.25rem 4rem;
+      display: flex;
+      flex-direction: column;
+      gap: 2rem;
+    }
+
+    .hero {
+      position: relative;
+      overflow: hidden;
+      border-radius: var(--radius-lg);
+      padding: 2.5rem 2.25rem;
+      background: linear-gradient(125deg, #4338ca 0%, #0d9488 55%, #f97316 100%);
+      color: #ffffff;
+      box-shadow: var(--shadow-lg);
+    }
+
+    .hero::before, .hero::after {
+      content: '';
+      position: absolute;
+      border-radius: 50%;
+      pointer-events: none;
+    }
+
+    .hero::before {
+      width: 320px;
+      height: 320px;
+      top: -110px;
+      right: -70px;
+      background: rgba(255, 255, 255, 0.14);
+    }
+
+    .hero::after {
+      width: 240px;
+      height: 240px;
+      bottom: -90px;
+      left: -60px;
+      background: rgba(15, 23, 42, 0.16);
+    }
+
+    .hero-inner {
+      position: relative;
+      z-index: 2;
+      max-width: 860px;
+      display: flex;
+      flex-direction: column;
+      gap: 1rem;
+    }
+
+    .hero-eyebrow {
+      display: inline-flex;
+      align-items: center;
+      align-self: flex-start;
+      padding: 0.34rem 0.9rem;
+      border-radius: var(--radius-pill);
+      background: rgba(255, 255, 255, 0.18);
+      border: 1px solid rgba(255, 255, 255, 0.32);
+      font-size: 0.8rem;
+      font-weight: 700;
+      letter-spacing: 0.02em;
+    }
+
+    .hero h1 {
+      font-size: clamp(1.85rem, 3.8vw, 2.85rem);
+      font-weight: 900;
+      line-height: 1.15;
+      letter-spacing: -0.025em;
+    }
+
+    .hero p {
+      font-size: 1.02rem;
+      color: rgba(255, 255, 255, 0.95);
+      max-width: 780px;
+    }
+
+    .hero-pills {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.6rem;
+      margin-top: 0.25rem;
+    }
+
+    .stat-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.4rem;
+      padding: 0.38rem 0.9rem;
+      border-radius: var(--radius-pill);
+      background: rgba(255, 255, 255, 0.2);
+      border: 1px solid rgba(255, 255, 255, 0.35);
+      font-size: 0.82rem;
+      font-weight: 800;
+      backdrop-filter: blur(4px);
+    }
+
+    /* =====================================================================
+       SECTION CARDS & TYPOGRAPHY
+       ===================================================================== */
+    .sec-card {
+      background: var(--bg-card);
+      border: 1.5px solid var(--border);
+      border-radius: var(--radius-lg);
+      padding: 1.9rem 2rem;
+      box-shadow: var(--shadow-sm);
+      display: flex;
+      flex-direction: column;
+      gap: 1.25rem;
+      border-top: 5px solid var(--indigo);
+    }
+
+    .sec-card.accent-indigo  { border-top-color: var(--indigo); }
+    .sec-card.accent-teal    { border-top-color: var(--teal); }
+    .sec-card.accent-coral   { border-top-color: var(--coral); }
+    .sec-card.accent-emerald { border-top-color: var(--emerald); }
+    .sec-card.accent-rose    { border-top-color: var(--rose); }
+    .sec-card.accent-purple  { border-top-color: var(--purple); }
+    .sec-card.accent-amber   { border-top-color: var(--amber); }
+
+    .sec-head {
+      display: flex;
+      align-items: center;
+      gap: 0.75rem;
+      flex-wrap: wrap;
+    }
+
+    .sec-num {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      padding: 0.28rem 0.75rem;
+      border-radius: var(--radius-pill);
+      font-size: 0.74rem;
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: #ffffff;
+      background: var(--indigo);
+    }
+
+    .accent-teal .sec-num    { background: var(--teal); }
+    .accent-coral .sec-num   { background: var(--coral); }
+    .accent-emerald .sec-num { background: var(--emerald); }
+    .accent-rose .sec-num    { background: var(--rose); }
+    .accent-purple .sec-num  { background: var(--purple); }
+    .accent-amber .sec-num   { background: var(--amber); }
+
+    .sec-title {
+      font-size: 1.42rem;
+      font-weight: 800;
+      color: var(--text-main);
+      letter-spacing: -0.02em;
+    }
+
+    p {
+      color: var(--text-muted);
+      font-size: 0.96rem;
+    }
+
+    strong {
+      color: var(--text-main);
+    }
+
+    /* Custom HTML/CSS Math Formatting */
+    .math-inline {
+      font-family: var(--font-math);
+      font-size: 1.06em;
+      color: #1e293b;
+      background: #f8fafc;
+      padding: 0.06rem 0.38rem;
+      border-radius: 5px;
+      border: 1px solid #e2e8f0;
+      white-space: nowrap;
+    }
+
+    .math-block {
+      font-family: var(--font-math);
+      font-size: 1.18rem;
+      color: var(--text-main);
+      background: linear-gradient(135deg, #f8fafc 0%, #eef2ff 100%);
+      border: 1.5px solid #c7d2fe;
+      border-radius: var(--radius-md);
+      padding: 0.95rem 1.2rem;
+      text-align: center;
+      overflow-x: auto;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-wrap: wrap;
+      gap: 0.45rem;
+    }
+
+    .math-block.teal-math {
+      background: linear-gradient(135deg, #f8fafc 0%, #f0fdfa 100%);
+      border-color: #99f6e4;
+    }
+
+    .math-block.coral-math {
+      background: linear-gradient(135deg, #f8fafc 0%, #fff7ed 100%);
+      border-color: #fed7aa;
+    }
+
+    .frac {
+      display: inline-flex;
+      flex-direction: column;
+      align-items: center;
+      vertical-align: middle;
+      margin: 0 0.2rem;
+      line-height: 1.15;
+    }
+
+    .frac .num {
+      border-bottom: 1.5px solid currentColor;
+      padding: 0 0.25rem 0.1rem;
+    }
+
+    .frac .den {
+      padding: 0.1rem 0.25rem 0;
+    }
+
+    .matrix-wrap {
+      display: inline-flex;
+      align-items: center;
+      vertical-align: middle;
+      margin: 0 0.2rem;
+    }
+
+    .matrix-bracket {
+      font-size: 2.25rem;
+      font-weight: 300;
+      line-height: 1;
+      color: var(--indigo);
+    }
+
+    .matrix-grid {
+      display: inline-grid;
+      grid-template-columns: repeat(2, auto);
+      gap: 0.2rem 0.85rem;
+      padding: 0.12rem 0.4rem;
+      text-align: center;
+      font-size: 1.02rem;
+    }
+
+    .matrix-grid.col1 {
+      grid-template-columns: auto;
+    }
+
+    .callout {
+      padding: 1.1rem 1.3rem;
+      border-radius: var(--radius-md);
+      border-left: 5px solid var(--indigo);
+      background: var(--indigo-soft);
+      color: var(--text-main);
+      font-size: 0.95rem;
+    }
+
+    .callout.teal    { border-left-color: var(--teal); background: var(--teal-soft); }
+    .callout.coral   { border-left-color: var(--coral); background: var(--coral-soft); }
+    .callout.emerald { border-left-color: var(--emerald); background: var(--emerald-soft); }
+    .callout.amber   { border-left-color: var(--amber); background: var(--amber-soft); }
+
+    .callout-title {
+      font-weight: 800;
+      margin-bottom: 0.35rem;
+      font-size: 1rem;
+    }
+
+    .grid-2 {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(290px, 1fr));
+      gap: 1.25rem;
+    }
+
+    .grid-3 {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(245px, 1fr));
+      gap: 1.15rem;
+    }
+
+    .grid-4 {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(205px, 1fr));
+      gap: 1rem;
+    }
+
+    .mini-card {
+      background: #f8fafc;
+      border: 1.5px solid var(--border);
+      border-radius: var(--radius-md);
+      padding: 1.15rem 1.25rem;
+      display: flex;
+      flex-direction: column;
+      gap: 0.45rem;
+    }
+
+    .svg-box {
+      background: #f8fafc;
+      border: 1.5px solid var(--border);
+      border-radius: var(--radius-md);
+      padding: 1.1rem;
+      text-align: center;
+      overflow-x: auto;
+    }
+
+    .svg-box svg {
+      max-width: 100%;
+      height: auto;
+      display: block;
+      margin: 0 auto;
+    }
+
+    /* =====================================================================
+       TABLES
+       ===================================================================== */
+    .table-wrap {
+      width: 100%;
+      overflow-x: auto;
+      border-radius: var(--radius-md);
+      border: 1.5px solid var(--border);
+    }
+
+    table.styled-tbl {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.9rem;
+      min-width: 520px;
+    }
+
+    table.styled-tbl thead th {
+      background: var(--indigo);
+      color: #ffffff;
+      text-align: left;
+      padding: 0.78rem 1rem;
+      font-weight: 700;
+      font-size: 0.85rem;
+    }
+
+    table.styled-tbl.teal-tbl thead th { background: var(--teal); }
+    table.styled-tbl.coral-tbl thead th { background: var(--coral); }
+
+    table.styled-tbl tbody td {
+      padding: 0.72rem 1rem;
+      border-top: 1px solid var(--border);
+      color: var(--text-muted);
+    }
+
+    table.styled-tbl tbody tr:nth-child(even) {
+      background: #f8fafc;
+    }
+
+    table.styled-tbl tbody tr.total-row {
+      background: var(--indigo-soft);
+      font-weight: 800;
+      color: var(--indigo-dark);
+    }
+
+    /* =====================================================================
+       SIMULATOR CONTAINERS, PILLS, SLIDERS & CANVASES
+       ===================================================================== */
+    .sim-box {
+      background: linear-gradient(145deg, #f8fafc 0%, #eef2ff 100%);
+      border: 1.5px solid #c7d2fe;
+      border-radius: var(--radius-lg);
+      padding: 1.4rem;
+      display: flex;
+      flex-direction: column;
+      gap: 1.05rem;
+    }
+
+    .sim-box.teal-box {
+      background: linear-gradient(145deg, #f0fdfa 0%, #eef2ff 100%);
+      border-color: #99f6e4;
+    }
+
+    .sim-box.coral-box {
+      background: linear-gradient(145deg, #fff7ed 0%, #eef2ff 100%);
+      border-color: #fed7aa;
+    }
+
+    .pill-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.5rem;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .pill-group {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.45rem;
+    }
+
+    .pill-btn {
+      padding: 0.48rem 0.92rem;
+      border-radius: var(--radius-pill);
+      border: 1.5px solid #cbd5e1;
+      background: #ffffff;
+      color: var(--text-muted);
+      font-family: var(--font-sans);
+      font-size: 0.82rem;
+      font-weight: 700;
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+
+    .pill-btn:hover {
+      border-color: var(--indigo);
+      color: var(--indigo);
+    }
+
+    .pill-btn.active {
+      background: linear-gradient(135deg, #4f46e5, #0d9488);
+      color: #ffffff;
+      border-color: transparent;
+      box-shadow: 0 4px 12px rgba(79, 70, 229, 0.24);
+    }
+
+    .controls-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(230px, 1fr));
+      gap: 0.8rem;
+    }
+
+    .slider-panel {
+      background: #ffffff;
+      border: 1.5px solid #cbd5e1;
+      border-radius: var(--radius-md);
+      padding: 0.78rem 1rem;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.7rem;
+      flex-wrap: wrap;
+    }
+
+    .slider-panel label {
+      font-weight: 800;
+      font-size: 0.84rem;
+      color: var(--text-main);
+    }
+
+    .slider-panel input[type="range"] {
+      flex: 1;
+      min-width: 110px;
+      accent-color: var(--indigo);
+      cursor: pointer;
+    }
+
+    .val-readout {
+      font-family: var(--font-mono);
+      font-weight: 900;
+      font-size: 0.95rem;
+      color: var(--indigo);
+      min-width: 48px;
+      text-align: right;
+    }
+
+    .canvas-card {
+      background: #ffffff;
+      border: 1.5px solid #cbd5e1;
+      border-radius: var(--radius-md);
+      padding: 0.85rem;
+      display: flex;
+      flex-direction: column;
+      gap: 0.5rem;
+    }
+
+    canvas {
+      width: 100%;
+      height: auto;
+      display: block;
+      border-radius: 8px;
+    }
+
+    .boundary-stage {
+      display: grid;
+      grid-template-columns: minmax(270px, 360px) 1fr;
+      gap: 1.25rem;
+      align-items: center;
+    }
+
+    .status-badge {
+      align-self: flex-start;
+      padding: 0.35rem 0.9rem;
+      border-radius: var(--radius-pill);
+      font-size: 0.82rem;
+      font-weight: 800;
+    }
+
+    .status-badge.good {
+      background: var(--emerald-soft);
+      color: #065f46;
+      border: 1px solid #6ee7b7;
+    }
+
+    .status-badge.bad {
+      background: var(--rose-soft);
+      color: #9f1239;
+      border: 1px solid #fda4af;
+    }
+
+    /* =====================================================================
+       SECTION 6: WORKED BOARD EXAMPLE
+       ===================================================================== */
+    .board-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(290px, 1fr));
+      gap: 1rem;
+    }
+
+    .board-step {
+      background: #f8fafc;
+      border: 1.5px solid var(--border);
+      border-radius: var(--radius-md);
+      padding: 1.1rem 1.2rem;
+      display: flex;
+      flex-direction: column;
+      gap: 0.5rem;
+    }
+
+    .board-step-tag {
+      font-size: 0.74rem;
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      color: var(--teal);
+    }
+
+    /* =====================================================================
+       SECTION 7: PYTHON / KERAS CODE SHELL
+       ===================================================================== */
+    .code-shell {
+      background: #0f172a;
+      border-radius: var(--radius-md);
+      overflow: hidden;
+      border: 1.5px solid #1e293b;
+      box-shadow: var(--shadow-md);
+    }
+
+    .code-topbar {
+      background: #1e293b;
+      padding: 0.65rem 1rem;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.75rem;
+    }
+
+    .code-dots {
+      display: flex;
+      align-items: center;
+      gap: 0.4rem;
+    }
+
+    .code-dots span {
+      width: 11px;
+      height: 11px;
+      border-radius: 50%;
+      display: inline-block;
+    }
+
+    .code-filename {
+      font-family: var(--font-mono);
+      font-size: 0.8rem;
+      color: #cbd5e1;
+      font-weight: 700;
+      margin-left: 0.5rem;
+    }
+
+    .copy-code-btn {
+      border: none;
+      background: linear-gradient(135deg, #4f46e5, #0d9488);
+      color: #ffffff;
+      font-family: var(--font-sans);
+      font-size: 0.78rem;
+      font-weight: 700;
+      padding: 0.42rem 0.9rem;
+      border-radius: 8px;
+      cursor: pointer;
+      transition: filter 0.15s ease, background 0.2s ease;
+    }
+
+    .copy-code-btn:hover { filter: brightness(1.1); }
+    .copy-code-btn.copied { background: #10b981; }
+
+    pre.code-body {
+      padding: 1.15rem 1.25rem;
+      font-family: var(--font-mono);
+      font-size: 0.85rem;
+      line-height: 1.6;
+      color: #e2e8f0;
+      overflow-x: auto;
+      white-space: pre;
+    }
+
+    .tok-kw  { color: #c084fc; font-weight: 700; }
+    .tok-fn  { color: #38bdf8; }
+    .tok-str { color: #34d399; }
+    .tok-num { color: #fb923c; }
+    .tok-cmt { color: #64748b; font-style: italic; }
+
+    /* =====================================================================
+       SECTION 8: GOLDEN EQUATIONS BANNER & INTERACTIVE QUIZ
+       ===================================================================== */
+    .final-banner {
+      border-radius: var(--radius-lg);
+      padding: 2rem;
+      background: linear-gradient(135deg, #312e81 0%, #0f766e 55%, #c2410c 100%);
+      color: #ffffff;
+      box-shadow: 0 14px 32px rgba(49, 46, 129, 0.22);
+      display: flex;
+      flex-direction: column;
+      gap: 1.2rem;
+    }
+
+    .final-banner h3 {
+      font-size: 1.4rem;
+      font-weight: 900;
+      text-align: center;
+    }
+
+    .eq-trio {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+      gap: 1rem;
+    }
+
+    .eq-card {
+      background: rgba(255, 255, 255, 0.14);
+      border: 1.5px solid rgba(255, 255, 255, 0.28);
+      border-radius: var(--radius-md);
+      padding: 1.15rem;
+      text-align: center;
+      backdrop-filter: blur(6px);
+    }
+
+    .eq-formula {
+      font-family: var(--font-math);
+      font-size: 1.25rem;
+      font-weight: 700;
+      color: #ffffff;
+      margin-bottom: 0.4rem;
+    }
+
+    .eq-desc {
+      font-size: 0.85rem;
+      color: rgba(255, 255, 255, 0.92);
+      font-weight: 600;
+    }
+
+    .quiz-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 0.75rem;
+      background: var(--purple-soft);
+      border: 1.5px solid #ddd6fe;
+      padding: 0.85rem 1.15rem;
+      border-radius: var(--radius-md);
+    }
+
+    .quiz-score {
+      font-weight: 800;
+      color: var(--purple);
+      font-size: 0.95rem;
+    }
+
+    .quiz-list {
+      display: flex;
+      flex-direction: column;
+      gap: 1.1rem;
+    }
+
+    .quiz-item {
+      background: #f8fafc;
+      border: 1.5px solid var(--border);
+      border-radius: var(--radius-md);
+      padding: 1.15rem 1.25rem;
+      display: flex;
+      flex-direction: column;
+      gap: 0.7rem;
+    }
+
+    .quiz-q {
+      font-weight: 800;
+      font-size: 0.98rem;
+      color: var(--text-main);
+    }
+
+    .quiz-opts {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+      gap: 0.55rem;
+    }
+
+    .quiz-opt {
+      padding: 0.65rem 0.9rem;
+      border-radius: 10px;
+      border: 1.5px solid #cbd5e1;
+      background: #ffffff;
+      color: var(--text-main);
+      font-family: var(--font-sans);
+      font-size: 0.88rem;
+      font-weight: 600;
+      text-align: left;
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+
+    .quiz-opt:hover:not(:disabled) {
+      border-color: var(--purple);
+      background: var(--purple-soft);
+    }
+
+    .quiz-opt.correct {
+      background: var(--emerald-soft);
+      border-color: var(--emerald);
+      color: #065f46;
+      font-weight: 800;
+    }
+
+    .quiz-opt.wrong {
+      background: var(--rose-soft);
+      border-color: var(--rose);
+      color: #9f1239;
+    }
+
+    .quiz-feedback {
+      font-size: 0.86rem;
+      font-weight: 700;
+      display: none;
+      padding: 0.55rem 0.8rem;
+      border-radius: 8px;
+    }
+
+    .quiz-feedback.show { display: block; }
+    .quiz-feedback.ok   { background: var(--emerald-soft); color: #065f46; }
+    .quiz-feedback.err  { background: var(--rose-soft); color: #9f1239; }
+
+    /* Footer */
+    .footer {
+      background: #ffffff;
+      border-top: 1px solid var(--border);
+      padding: 1.35rem 1.25rem;
+      text-align: center;
+      font-size: 0.85rem;
+      font-weight: 600;
+      color: var(--text-light);
+    }
+
+    /* =====================================================================
+       RESPONSIVE BREAKPOINTS
+       ===================================================================== */
+    @media (max-width: 860px) {
+      .boundary-stage {
+        grid-template-columns: 1fr;
+      }
+      .nav-links {
+        display: none;
+      }
+    }
+
+    @media (max-width: 600px) {
+      .sec-card {
+        padding: 1.35rem 1.15rem;
+      }
+      .hero {
+        padding: 1.75rem 1.25rem;
+      }
+      .timer-label {
+        display: none;
+      }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- =================================================================== -->
+  <!-- 1. STICKY TOP NAVIGATION BAR                                        -->
+  <!-- =================================================================== -->
+  <header class="navbar">
+    <div class="nav-inner">
+      <div class="nav-left">
+        <a href="index.html" class="back-btn">← Back to Course Hub</a>
+        <div class="brand-group">
+          <div class="dl-badge" aria-hidden="true">DL</div>
+          <div>
+            <div class="brand-title">FeedForward Neural Networks</div>
+            <div class="brand-sub">B.Sc. Computer Science • Sem V</div>
+          </div>
+        </div>
+      </div>
+
+      <nav class="nav-links" aria-label="Lecture sections">
+        <a href="#intuition">Intuition</a>
+        <a href="#architecture">Architecture</a>
+        <a href="#simulators">Simulators</a>
+        <a href="#board-example">Board Example</a>
+        <a href="#keras-code">Keras Code</a>
+        <a href="#quiz">Quiz</a>
+      </nav>
+
+      <!-- Live Auto-Starting Study Timer Pill -->
+      <div id="study-timer-pill" class="timer-pill" aria-label="Live Study Timer">
+        <div class="timer-status">
+          <span class="live-dot-wrap" aria-hidden="true">
+            <span class="live-dot-ping"></span>
+            <span class="live-dot-core"></span>
+          </span>
+          <span id="timer-status-label" class="timer-label">Study Timer</span>
+          <span id="timer-display" class="timer-value">00:00</span>
+        </div>
+        <button id="timer-toggle-btn" type="button" class="timer-btn">Pause</button>
+        <button id="timer-reset-btn" type="button" class="timer-btn reset-btn">Reset</button>
+      </div>
+    </div>
+  </header>
+
+  <main class="container">
+
+    <!-- ================================================================= -->
+    <!-- 2. VIBRANT GRADIENT HERO BANNER                                   -->
+    <!-- ================================================================= -->
+    <section class="hero">
+      <div class="hero-inner">
+        <span class="hero-eyebrow">🎓 Semester V • Deep Learning Foundations — Lecture 04</span>
+        <h1>FeedForward Neural Networks (Multi-Layer Perceptrons)</h1>
+        <p>
+          Explore how information flows strictly forward from input features through hidden representation layers to output predictions without feedback loops—turning simple linear units into universal function approximators.
+        </p>
+        <div class="hero-pills">
+          <span class="stat-pill">⏱ 75 Mins Lecture</span>
+          <span class="stat-pill">🧪 3 Interactive Labs</span>
+          <span class="stat-pill">📐 Matrix Forward Pass</span>
+          <span class="stat-pill">✅ 6 Quiz Questions</span>
+        </div>
+      </div>
+    </section>
+
+    <!-- ================================================================= -->
+    <!-- 3. SECTION 1 — BIOLOGICAL NEURON VS. ARTIFICIAL PERCEPTRON        -->
+    <!-- ================================================================= -->
+    <section id="intuition" class="sec-card accent-indigo">
+      <div class="sec-head">
+        <span class="sec-num">Section 1</span>
+        <h2 class="sec-title">Biological Neuron vs. Artificial Perceptron</h2>
+      </div>
+
+      <p>
+        A <strong>FeedForward Neural Network (FNN)</strong>—also known as a <strong>Multi-Layer Perceptron (MLP)</strong>—is inspired by how biological neurons receive, integrate, and transmit electrochemical signals. In an artificial perceptron, input signals <span class="math-inline">x<sub>i</sub></span> are scaled by synaptic weights <span class="math-inline">w<sub>i</sub></span>, summed with a bias <span class="math-inline">b</span> to form <span class="math-inline">z = ∑(w<sub>i</sub> · x<sub>i</sub>) + b</span>, and passed through a non-linear activation gate <span class="math-inline">a = φ(z)</span>.
+      </p>
+
+      <!-- Side-by-Side Biological Neuron vs Artificial Perceptron SVG -->
+      <div class="svg-box">
+        <svg viewBox="0 0 840 250" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Biological Neuron vs Artificial Perceptron Comparison">
+          <!-- Left Card: Biological Neuron -->
+          <rect x="10" y="10" width="395" height="230" rx="16" fill="#ffffff" stroke="#c7d2fe" stroke-width="2"/>
+          <text x="207" y="34" text-anchor="middle" font-size="14" font-weight="800" fill="#3730a3">1. Biological Neuron (Human Brain)</text>
+
+          <!-- Dendrites -->
+          <path d="M 40 75 Q 75 95 112 115 M 35 125 L 108 125 M 40 175 Q 75 155 112 135 M 58 62 L 82 94 M 58 188 L 82 156" fill="none" stroke="#4f46e5" stroke-width="3" stroke-linecap="round"/>
+          <text x="64" y="208" text-anchor="middle" font-size="11.5" font-weight="800" fill="#4f46e5">Dendrites</text>
+          <text x="64" y="223" text-anchor="middle" font-size="10" fill="#64748b">(Receive Inputs)</text>
+
+          <!-- Soma (Cell Body) -->
+          <circle cx="145" cy="125" r="36" fill="#eef2ff" stroke="#4f46e5" stroke-width="3"/>
+          <circle cx="145" cy="125" r="12" fill="#4f46e5"/>
+          <text x="145" y="182" text-anchor="middle" font-size="11.5" font-weight="800" fill="#3730a3">Soma</text>
+          <text x="145" y="196" text-anchor="middle" font-size="10" fill="#64748b">(Integrates Charge)</text>
+
+          <!-- Axon -->
+          <line x1="181" y1="125" x2="295" y2="125" stroke="#0d9488" stroke-width="6" stroke-linecap="round"/>
+          <rect x="200" y="116" width="24" height="18" rx="6" fill="#99f6e4" stroke="#0d9488" stroke-width="1.5"/>
+          <rect x="232" y="116" width="24" height="18" rx="6" fill="#99f6e4" stroke="#0d9488" stroke-width="1.5"/>
+          <rect x="264" y="116" width="24" height="18" rx="6" fill="#99f6e4" stroke="#0d9488" stroke-width="1.5"/>
+          <text x="242" y="156" text-anchor="middle" font-size="11.5" font-weight="800" fill="#0f766e">Axon</text>
+          <text x="242" y="170" text-anchor="middle" font-size="10" fill="#64748b">(Fires Impulse)</text>
+
+          <!-- Synaptic Terminals -->
+          <path d="M 295 125 L 348 85 M 295 125 L 356 125 M 295 125 L 348 165" fill="none" stroke="#f97316" stroke-width="3" stroke-linecap="round"/>
+          <circle cx="352" cy="83" r="6" fill="#f97316"/>
+          <circle cx="360" cy="125" r="6" fill="#f97316"/>
+          <circle cx="352" cy="167" r="6" fill="#f97316"/>
+          <text x="346" y="208" text-anchor="middle" font-size="11.5" font-weight="800" fill="#c2410c">Synapses</text>
+          <text x="346" y="223" text-anchor="middle" font-size="10" fill="#64748b">(Transmit Out)</text>
+
+          <!-- Right Card: Artificial Perceptron -->
+          <rect x="425" y="10" width="405" height="230" rx="16" fill="#ffffff" stroke="#99f6e4" stroke-width="2"/>
+          <text x="627" y="34" text-anchor="middle" font-size="14" font-weight="800" fill="#0f766e">2. Artificial Perceptron (Mathematical Model)</text>
+
+          <!-- Inputs x1..xn -->
+          <circle cx="468" cy="74" r="17" fill="#eef2ff" stroke="#4f46e5" stroke-width="2"/>
+          <text x="468" y="79" text-anchor="middle" font-size="12" font-weight="800" fill="#3730a3">x₁</text>
+          <circle cx="468" cy="125" r="17" fill="#eef2ff" stroke="#4f46e5" stroke-width="2"/>
+          <text x="468" y="130" text-anchor="middle" font-size="12" font-weight="800" fill="#3730a3">x₂</text>
+          <circle cx="468" cy="176" r="17" fill="#eef2ff" stroke="#4f46e5" stroke-width="2"/>
+          <text x="468" y="181" text-anchor="middle" font-size="12" font-weight="800" fill="#3730a3">xₙ</text>
+
+          <!-- Weighted Arrows -->
+          <line x1="485" y1="76" x2="572" y2="116" stroke="#4f46e5" stroke-width="2.2"/>
+          <text x="526" y="86" text-anchor="middle" font-size="11" font-weight="800" fill="#4f46e5">w₁</text>
+          <line x1="485" y1="125" x2="568" y2="125" stroke="#4f46e5" stroke-width="2.2"/>
+          <text x="526" y="118" text-anchor="middle" font-size="11" font-weight="800" fill="#4f46e5">w₂</text>
+          <line x1="485" y1="174" x2="572" y2="134" stroke="#4f46e5" stroke-width="2.2"/>
+          <text x="526" y="168" text-anchor="middle" font-size="11" font-weight="800" fill="#4f46e5">wₙ</text>
+
+          <!-- Bias pill -->
+          <rect x="577" y="48" width="54" height="22" rx="11" fill="#fff7ed" stroke="#f97316" stroke-width="1.5"/>
+          <text x="604" y="63" text-anchor="middle" font-size="10.5" font-weight="800" fill="#c2410c">+ Bias b</text>
+          <line x1="604" y1="70" x2="604" y2="87" stroke="#f97316" stroke-width="2"/>
+
+          <!-- Sum Node -->
+          <circle cx="604" cy="125" r="34" fill="#f0fdfa" stroke="#0d9488" stroke-width="2.5"/>
+          <text x="604" y="121" text-anchor="middle" font-size="13" font-weight="900" fill="#0f766e">Σ + b</text>
+          <text x="604" y="137" text-anchor="middle" font-size="10.5" font-weight="700" fill="#115e59">z = Σwᵢxᵢ+b</text>
+
+          <!-- Activation Gate -->
+          <line x1="638" y1="125" x2="668" y2="125" stroke="#0d9488" stroke-width="2.5"/>
+          <rect x="668" y="98" width="64" height="54" rx="12" fill="#ffedd5" stroke="#f97316" stroke-width="2.5"/>
+          <text x="700" y="121" text-anchor="middle" font-size="12" font-weight="900" fill="#c2410c">φ(z)</text>
+          <text x="700" y="138" text-anchor="middle" font-size="9.5" font-weight="700" fill="#9a3412">Activation</text>
+
+          <!-- Output a -->
+          <line x1="732" y1="125" x2="762" y2="125" stroke="#10b981" stroke-width="2.5"/>
+          <circle cx="788" cy="125" r="24" fill="#ecfdf5" stroke="#10b981" stroke-width="2.5"/>
+          <text x="788" y="130" text-anchor="middle" font-size="14" font-weight="900" fill="#065f46">a</text>
+
+          <text x="627" y="218" text-anchor="middle" font-size="11" font-weight="700" fill="#475569">Dendrites → Inputs (xᵢ)  |  Synaptic Strength → Weights (wᵢ)  |  Firing → a = φ(z)</text>
+        </svg>
+      </div>
+    </section>
+
+    <!-- ================================================================= -->
+    <!-- 4. SECTION 2 — ANATOMY OF A FEEDFORWARD NETWORK & MATRIX PASS     -->
+    <!-- ================================================================= -->
+    <section id="architecture" class="sec-card accent-teal">
+      <div class="sec-head">
+        <span class="sec-num">Section 2</span>
+        <h2 class="sec-title">Anatomy of a FeedForward Network &amp; Matrix Forward Pass</h2>
+      </div>
+
+      <div class="grid-3">
+        <div class="mini-card" style="border-top:4px solid var(--indigo);">
+          <strong style="color:var(--indigo);">1. Input Layer (A<sup>(0)</sup> = x)</strong>
+          <p style="font-size:0.87rem;">Passive entry nodes representing raw input features (e.g., 4 measurements in Iris or 784 flattened pixels in MNIST). Contains <strong>0 trainable parameters</strong>.</p>
+        </div>
+
+        <div class="mini-card" style="border-top:4px solid var(--teal);">
+          <strong style="color:var(--teal);">2. Hidden Layers (Dense &amp; Acyclic)</strong>
+          <p style="font-size:0.87rem;">Every neuron connects to every neuron in the previous layer (<strong>Dense / Fully Connected</strong>). Signals travel strictly forward (a <strong>Directed Acyclic Graph</strong>) to learn hierarchical representations.</p>
+        </div>
+
+        <div class="mini-card" style="border-top:4px solid var(--coral);">
+          <strong style="color:var(--coral);">3. Output Layer (A<sup>(L)</sup> = ŷ)</strong>
+          <p style="font-size:0.87rem;">Transforms the final hidden representation into task-specific predictions using an output activation matched to the loss function.</p>
+        </div>
+      </div>
+
+      <!-- Matrix Equations with Tensor Shape Annotations -->
+      <div class="grid-2">
+        <div class="mini-card">
+          <strong style="color:var(--indigo);">Layer-Wise Linear Transformation</strong>
+          <div class="math-block" style="font-size:1.12rem;">
+            Z<sup>(l)</sup> = W<sup>(l)</sup> A<sup>(l−1)</sup> + b<sup>(l)</sup>
+          </div>
+          <p style="font-size:0.84rem; text-align:center;">
+            Tensor Shapes: <code>[n<sub>l</sub> × 1] = [n<sub>l</sub> × n<sub>l−1</sub>] · [n<sub>l−1</sub> × 1] + [n<sub>l</sub> × 1]</code>
+          </p>
+        </div>
+
+        <div class="mini-card">
+          <strong style="color:var(--teal);">Element-Wise Non-Linear Activation</strong>
+          <div class="math-block teal-math" style="font-size:1.12rem;">
+            A<sup>(l)</sup> = φ<sub>l</sub>( Z<sup>(l)</sup> )
+          </div>
+          <p style="font-size:0.84rem; text-align:center;">
+            Tensor Shape: <code>[n<sub>l</sub> × 1] = φ<sub>l</sub>([n<sub>l</sub> × 1])</code> (preserves dimensions)
+          </p>
+        </div>
+      </div>
+
+      <!-- Output Layer Configuration Table -->
+      <div class="table-wrap">
+        <table class="styled-tbl teal-tbl">
+          <thead>
+            <tr>
+              <th>Problem Type</th>
+              <th>Output Layer Units</th>
+              <th>Output Activation</th>
+              <th>Paired Loss Function</th>
+              <th>Example Task</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><strong>Binary Classification</strong></td>
+              <td><code>1 unit</code></td>
+              <td><code>Sigmoid</code> (0 to 1)</td>
+              <td><code>Binary Cross-Entropy (BCE)</code></td>
+              <td>Spam vs. Not Spam</td>
+            </tr>
+            <tr>
+              <td><strong>Multi-Class Classification</strong></td>
+              <td><code>K units</code> (1 per class)</td>
+              <td><code>Softmax</code> (sums to 1)</td>
+              <td><code>Categorical Cross-Entropy</code></td>
+              <td>MNIST Handwritten Digits (0–9)</td>
+            </tr>
+            <tr>
+              <td><strong>Regression</strong></td>
+              <td><code>1 unit</code> (or D outputs)</td>
+              <td><code>Linear</code> (no activation)</td>
+              <td><code>Mean Squared Error (MSE)</code></td>
+              <td>House Price / Temperature Prediction</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- ================================================================= -->
+    <!-- 5. SECTION 3 — SIMULATOR 1: MLP ARCHITECTURE & PARAMETER COUNTER  -->
+    <!-- ================================================================= -->
+    <section id="simulators" class="sec-card accent-teal">
+      <div class="sec-head">
+        <span class="sec-num">Section 3</span>
+        <h2 class="sec-title">Interactive Simulator 1: MLP Architecture &amp; Parameter Counter</h2>
+      </div>
+
+      <p>
+        Select a preset network or adjust the layer sliders below to inspect the live network topology and compute exact trainable parameters using <span class="math-inline">P = n<sub>in</sub> · n<sub>out</sub> + n<sub>out</sub></span>:
+      </p>
+
+      <div class="sim-box teal-box">
+        <div class="pill-row">
+          <strong style="color:var(--teal); font-size:0.98rem;">Architecture Presets:</strong>
+          <div id="arch-presets" class="pill-group" role="group" aria-label="Architecture presets">
+            <button type="button" class="pill-btn" data-in="2" data-h1="4" data-h2="0" data-out="1">XOR Network (2 → 4 → 1)</button>
+            <button type="button" class="pill-btn active" data-in="4" data-h1="8" data-h2="6" data-out="3">Iris Classifier (4 → 8 → 6 → 3)</button>
+            <button type="button" class="pill-btn" data-in="784" data-h1="64" data-h2="32" data-out="10">MNIST Digit MLP (784 → 64 → 32 → 10)</button>
+          </div>
+        </div>
+
+        <div class="controls-grid">
+          <div class="slider-panel">
+            <label for="arch-in">Input Features:</label>
+            <input id="arch-in" type="range" min="2" max="784" step="1" value="4" />
+            <span id="arch-in-val" class="val-readout">4</span>
+          </div>
+          <div class="slider-panel">
+            <label for="arch-h1">Hidden Layer 1:</label>
+            <input id="arch-h1" type="range" min="1" max="64" step="1" value="8" />
+            <span id="arch-h1-val" class="val-readout" style="color:var(--teal);">8</span>
+          </div>
+          <div class="slider-panel">
+            <label for="arch-h2">Hidden Layer 2 (0 = Off):</label>
+            <input id="arch-h2" type="range" min="0" max="32" step="1" value="6" />
+            <span id="arch-h2-val" class="val-readout" style="color:var(--purple);">6</span>
+          </div>
+          <div class="slider-panel">
+            <label for="arch-out">Output Classes:</label>
+            <input id="arch-out" type="range" min="1" max="10" step="1" value="3" />
+            <span id="arch-out-val" class="val-readout" style="color:var(--coral);">3</span>
+          </div>
+        </div>
+
+        <!-- Dynamic SVG Network Diagram -->
+        <div class="svg-box" style="background:#ffffff;">
+          <svg id="arch-svg" viewBox="0 0 820 280" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Dynamic MLP Network Diagram"></svg>
+        </div>
+
+        <!-- Live Parameter Breakdown Table -->
+        <div class="table-wrap" style="background:#ffffff;">
+          <table class="styled-tbl teal-tbl">
+            <thead>
+              <tr>
+                <th>Layer</th>
+                <th>Shape (n_in → n_out)</th>
+                <th>Weights (n_in × n_out)</th>
+                <th>Biases (n_out)</th>
+                <th>Total Parameters (P)</th>
+              </tr>
+            </thead>
+            <tbody id="param-table-body"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- ================================================================= -->
+    <!-- 6. SECTION 4 — SIMULATOR 2: SINGLE-NEURON FORWARD PASS CALCULATOR -->
+    <!-- ================================================================= -->
+    <section class="sec-card accent-indigo">
+      <div class="sec-head">
+        <span class="sec-num">Section 4</span>
+        <h2 class="sec-title">Interactive Simulator 2: Single-Neuron Forward Pass Calculator</h2>
+      </div>
+
+      <p>
+        Adjust the inputs (<span class="math-inline">x<sub>1</sub>, x<sub>2</sub></span>), synaptic weights (<span class="math-inline">w<sub>1</sub>, w<sub>2</sub></span>), and bias (<span class="math-inline">b</span>) to watch edge thickness and color respond to weight magnitude/sign while computing <span class="math-inline">z</span> and <span class="math-inline">a = φ(z)</span> live:
+      </p>
+
+      <div class="sim-box">
+        <div class="pill-row">
+          <strong style="color:var(--indigo); font-size:0.98rem;">Activation Gate φ(z):</strong>
+          <div id="neuron-act-pills" class="pill-group" role="group" aria-label="Select neuron activation">
+            <button type="button" class="pill-btn active" data-act="relu">ReLU</button>
+            <button type="button" class="pill-btn" data-act="sigmoid">Sigmoid</button>
+            <button type="button" class="pill-btn" data-act="tanh">Tanh</button>
+          </div>
+        </div>
+
+        <div class="controls-grid">
+          <div class="slider-panel">
+            <label for="n-x1">Input x₁:</label>
+            <input id="n-x1" type="range" min="-3" max="3" step="0.1" value="1.5" />
+            <span id="n-x1-val" class="val-readout">+1.5</span>
+          </div>
+          <div class="slider-panel">
+            <label for="n-x2">Input x₂:</label>
+            <input id="n-x2" type="range" min="-3" max="3" step="0.1" value="-1.0" />
+            <span id="n-x2-val" class="val-readout">-1.0</span>
+          </div>
+          <div class="slider-panel">
+            <label for="n-w1">Weight w₁:</label>
+            <input id="n-w1" type="range" min="-2" max="2" step="0.1" value="0.8" />
+            <span id="n-w1-val" class="val-readout" style="color:var(--emerald);">+0.8</span>
+          </div>
+          <div class="slider-panel">
+            <label for="n-w2">Weight w₂:</label>
+            <input id="n-w2" type="range" min="-2" max="2" step="0.1" value="-0.6" />
+            <span id="n-w2-val" class="val-readout" style="color:var(--coral);">-0.6</span>
+          </div>
+          <div class="slider-panel">
+            <label for="n-b">Bias b:</label>
+            <input id="n-b" type="range" min="-2" max="2" step="0.1" value="0.2" />
+            <span id="n-b-val" class="val-readout" style="color:var(--purple);">+0.2</span>
+          </div>
+        </div>
+
+        <!-- Live Animated SVG Neuron Diagram -->
+        <div class="svg-box" style="background:#ffffff;">
+          <svg id="neuron-svg" viewBox="0 0 760 205" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Interactive Single Neuron SVG"></svg>
+        </div>
+
+        <!-- Step-by-Step Arithmetic Readout -->
+        <div id="neuron-math-out" class="math-block" style="background:#ffffff; font-size:1.05rem;"></div>
+      </div>
+    </section>
+
+    <!-- ================================================================= -->
+    <!-- 7. SECTION 5 — SIMULATOR 3: 2D DECISION BOUNDARY PLAYGROUND       -->
+    <!-- ================================================================= -->
+    <section class="sec-card accent-coral">
+      <div class="sec-head">
+        <span class="sec-num">Section 5</span>
+        <h2 class="sec-title">Interactive Simulator 3: 2D Decision Boundary &amp; Universal Approximation Playground</h2>
+      </div>
+
+      <p>
+        The <strong>Universal Approximation Theorem</strong> guarantees that a FeedForward network with hidden layers and non-linear activations can approximate any continuous decision boundary. Compare a <strong>0-hidden-layer linear perceptron</strong> against <strong>1- and 2-hidden-layer ReLU MLPs</strong> across three classic non-linear datasets:
+      </p>
+
+      <div class="sim-box coral-box">
+        <div class="pill-row">
+          <div id="ds-pills" class="pill-group" role="group" aria-label="Select 2D dataset">
+            <button type="button" class="pill-btn active" data-ds="xor">XOR Pattern</button>
+            <button type="button" class="pill-btn" data-ds="circle">Concentric Circle</button>
+            <button type="button" class="pill-btn" data-ds="moons">Two Moons</button>
+          </div>
+
+          <div id="net-depth-pills" class="pill-group" role="group" aria-label="Select network depth">
+            <button type="button" class="pill-btn" data-depth="0">0 Hidden Layers (Single Linear Perceptron)</button>
+            <button type="button" class="pill-btn active" data-depth="1">1 Hidden Layer (4 ReLU Neurons)</button>
+            <button type="button" class="pill-btn" data-depth="2">2 Hidden Layers (8 + 6 ReLU Neurons)</button>
+          </div>
+        </div>
+
+        <div class="boundary-stage">
+          <div class="canvas-card">
+            <canvas id="boundary-canvas" width="340" height="340" aria-label="2D Decision Boundary Heatmap"></canvas>
+          </div>
+
+          <div class="mini-card" style="background:#ffffff; gap:0.75rem;">
+            <span id="bound-acc-badge" class="status-badge good">Classification Accuracy: 100.0%</span>
+            <h3 id="bound-title" style="font-size:1.12rem; font-weight:800; color:var(--text-main);">
+              XOR Pattern • 1 Hidden Layer (4 ReLU Neurons)
+            </h3>
+            <p id="bound-desc" style="font-size:0.9rem; color:var(--text-muted);">
+              Each ReLU neuron creates a half-plane fold in 2D space. Combining 4 ReLU folds lets the output layer carve out a crisp diagonal band that separates all four XOR clusters cleanly!
+            </p>
+            <div class="callout coral" style="padding:0.75rem 1rem; font-size:0.86rem;">
+              <strong>Key Insight:</strong> A single linear perceptron (0 hidden layers) can only draw a straight line—failing on XOR, Circles, and Moons—while ReLU hidden layers fold space to wrap around complex clusters.
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ================================================================= -->
+    <!-- 8. SECTION 6 — COMPLETE CLASSROOM BOARD NUMERICAL                 -->
+    <!-- ================================================================= -->
+    <section id="board-example" class="sec-card accent-emerald">
+      <div class="sec-head">
+        <span class="sec-num">Section 6</span>
+        <h2 class="sec-title">Complete Classroom Board Numerical (2 → 2 ReLU → 1 Sigmoid)</h2>
+      </div>
+
+      <p>
+        Let us solve a complete forward pass and Binary Cross-Entropy loss calculation by hand on the board for a 2-layer FeedForward network with true label <span class="math-inline">y = 1</span>:
+      </p>
+
+      <div class="callout emerald">
+        <div class="callout-title">📋 Given Input Vector, Weights, Biases &amp; Target Label</div>
+        <div style="display:flex; flex-wrap:wrap; gap:1.1rem; align-items:center; margin-top:0.4rem;">
+          <span>Input: <span class="math-inline">x = [1.0, 2.0]<sup>T</sup></span></span>
+          <span>Hidden Weights: <span class="math-inline">W<sup>(1)</sup> = [[0.5, −0.4], [0.2, 0.6]]</span></span>
+          <span>Hidden Bias: <span class="math-inline">b<sup>(1)</sup> = [0.1, −0.3]<sup>T</sup></span></span>
+          <span>Output Weights: <span class="math-inline">W<sup>(2)</sup> = [0.8, −0.5]</span></span>
+          <span>Output Bias: <span class="math-inline">b<sup>(2)</sup> = 0.2</span></span>
+          <span>True Target: <span class="math-inline">y = 1</span></span>
+        </div>
+      </div>
+
+      <div class="board-grid">
+        <div class="board-step">
+          <span class="board-step-tag">Step 1 · Hidden Pre-Activations z<sup>(1)</sup></span>
+          <div class="math-block" style="font-size:1.02rem;">
+            z<sup>(1)</sup> = W<sup>(1)</sup>x + b<sup>(1)</sup> =
+            <span class="matrix-wrap">
+              <span class="matrix-bracket">[</span>
+              <span class="matrix-grid"><span>0.5</span><span>−0.4</span><span>0.2</span><span>0.6</span></span>
+              <span class="matrix-bracket">]</span>
+            </span>
+            <span class="matrix-wrap">
+              <span class="matrix-bracket">[</span>
+              <span class="matrix-grid col1"><span>1.0</span><span>2.0</span></span>
+              <span class="matrix-bracket">]</span>
+            </span> +
+            <span class="matrix-wrap">
+              <span class="matrix-bracket">[</span>
+              <span class="matrix-grid col1"><span>0.1</span><span>−0.3</span></span>
+              <span class="matrix-bracket">]</span>
+            </span> =
+            <span class="matrix-wrap">
+              <span class="matrix-bracket">[</span>
+              <span class="matrix-grid col1"><span><strong>−0.2</strong></span><span><strong>1.1</strong></span></span>
+              <span class="matrix-bracket">]</span>
+            </span>
+          </div>
+          <p style="font-size:0.84rem;">Neuron 1: <code>0.5(1.0) + (−0.4)(2.0) + 0.1 = −0.2</code><br />Neuron 2: <code>0.2(1.0) + 0.6(2.0) − 0.3 = 1.1</code></p>
+        </div>
+
+        <div class="board-step">
+          <span class="board-step-tag">Step 2 · Hidden ReLU Outputs h<sup>(1)</sup></span>
+          <div class="math-block teal-math" style="font-size:1.05rem;">
+            h<sup>(1)</sup> = ReLU(z<sup>(1)</sup>) =
+            <span class="matrix-wrap">
+              <span class="matrix-bracket">[</span>
+              <span class="matrix-grid col1"><span>max(0, −0.2)</span><span>max(0, 1.1)</span></span>
+              <span class="matrix-bracket">]</span>
+            </span> =
+            <span class="matrix-wrap">
+              <span class="matrix-bracket">[</span>
+              <span class="matrix-grid col1"><span><strong>0.0</strong></span><span><strong>1.1</strong></span></span>
+              <span class="matrix-bracket">]</span>
+            </span>
+          </div>
+          <p style="font-size:0.84rem;">ReLU clips the negative pre-activation (−0.2) to <strong>0.0</strong> and passes <strong>1.1</strong> forward.</p>
+        </div>
+
+        <div class="board-step">
+          <span class="board-step-tag">Step 3 · Output Logit z<sup>(2)</sup> &amp; Sigmoid Probability ŷ</span>
+          <div class="math-block coral-math" style="font-size:1.02rem;">
+            z<sup>(2)</sup> = W<sup>(2)</sup>h<sup>(1)</sup> + b<sup>(2)</sup> = (0.8)(0.0) + (−0.5)(1.1) + 0.2 = <strong>−0.35</strong><br />
+            ŷ = σ(−0.35) = <span class="frac"><span class="num">1</span><span class="den">1 + e<sup>0.35</sup></span></span> = <span class="frac"><span class="num">1</span><span class="den">1 + 1.4191</span></span> ≈ <strong>0.4134 (41.34%)</strong>
+          </div>
+        </div>
+
+        <div class="board-step" style="background:var(--emerald-soft); border-color:#6ee7b7;">
+          <span class="board-step-tag" style="color:#047857;">Step 4 · Binary Cross-Entropy Loss ℒ (for True Label y = 1)</span>
+          <div class="math-block teal-math" style="font-size:1.02rem;">
+            ℒ = −[ y · ln(ŷ) + (1 − y) · ln(1 − ŷ) ] = −ln(0.4134) ≈ <strong>0.8833</strong>
+          </div>
+          <p style="font-size:0.84rem; color:#065f46;">Because <span class="math-inline">ŷ = 0.4134 &lt; 0.50</span> while true <span class="math-inline">y = 1</span>, the loss of <strong>0.8833</strong> signals backpropagation to increase <span class="math-inline">b<sup>(2)</sup></span> and adjust hidden weights!</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- ================================================================= -->
+    <!-- 9. SECTION 7 — KERAS IMPLEMENTATION & LINE-BY-LINE WALKTHROUGH    -->
+    <!-- ================================================================= -->
+    <section id="keras-code" class="sec-card accent-indigo">
+      <div class="sec-head">
+        <span class="sec-num">Section 7</span>
+        <h2 class="sec-title">Keras Implementation &amp; Line-by-Line Code Walkthrough</h2>
+      </div>
+
+      <div class="code-shell">
+        <div class="code-topbar">
+          <div class="code-dots">
+            <span style="background:#ef4444;"></span>
+            <span style="background:#f59e0b;"></span>
+            <span style="background:#10b981;"></span>
+            <span class="code-filename">mnist_feedforward_mlp.py</span>
+          </div>
+          <button id="copy-code-btn" type="button" class="copy-code-btn">Copy Code</button>
+        </div>
+        <pre id="keras-code-block" class="code-body"><span class="tok-kw">import</span> tensorflow <span class="tok-kw">as</span> tf
+<span class="tok-kw">from</span> tensorflow.keras <span class="tok-kw">import</span> layers, models
+
+<span class="tok-cmt"># Build a FeedForward Multi-Layer Perceptron (MLP) for MNIST Digit Classification</span>
+model = models.<span class="tok-fn">Sequential</span>([
+    layers.<span class="tok-fn">Flatten</span>(input_shape=(<span class="tok-num">28</span>, <span class="tok-num">28</span>)),      <span class="tok-cmt"># Reshape 28x28 image into 784-element 1D vector</span>
+    layers.<span class="tok-fn">Dense</span>(<span class="tok-num">128</span>, activation=<span class="tok-str">"relu"</span>),      <span class="tok-cmt"># Hidden Layer 1: 784*128 + 128 = 100,480 params</span>
+    layers.<span class="tok-fn">Dropout</span>(<span class="tok-num">0.2</span>),                       <span class="tok-cmt"># Regularization: drop 20% units during training</span>
+    layers.<span class="tok-fn">Dense</span>(<span class="tok-num">64</span>, activation=<span class="tok-str">"relu"</span>),       <span class="tok-cmt"># Hidden Layer 2: 128*64 + 64 = 8,256 params</span>
+    layers.<span class="tok-fn">Dense</span>(<span class="tok-num">10</span>, activation=<span class="tok-str">"softmax"</span>)     <span class="tok-cmt"># Output Layer: 64*10 + 10 = 650 params (Total: 109,386)</span>
+], name=<span class="tok-str">"MNIST_FeedForward_MLP"</span>)
+
+model.<span class="tok-fn">compile</span>(
+    optimizer=<span class="tok-str">"adam"</span>,
+    loss=<span class="tok-str">"sparse_categorical_crossentropy"</span>,
+    metrics=[<span class="tok-str">"accuracy"</span>]
+)
+
+history = model.<span class="tok-fn">fit</span>(x_train, y_train, validation_split=<span class="tok-num">0.1</span>, epochs=<span class="tok-num">10</span>, batch_size=<span class="tok-num">64</span>)</pre>
+      </div>
+
+      <div class="grid-2">
+        <div class="mini-card" style="border-left:4px solid var(--indigo);">
+          <strong style="color:var(--indigo);">Why We Typed <code>layers.Flatten(input_shape=(28, 28))</code></strong>
+          <p style="font-size:0.86rem;">Dense layers operate on 1D feature vectors rather than 2D pixel grids. <code>Flatten()</code> unrolls each <code>28×28</code> grayscale digit into a <code>784</code>-dimensional vector with <strong>0 trainable parameters</strong>.</p>
+        </div>
+
+        <div class="mini-card" style="border-left:4px solid var(--teal);">
+          <strong style="color:var(--teal);">Why We Typed <code>Dense(128, "relu")</code> &amp; <code>Dropout(0.2)</code></strong>
+          <p style="font-size:0.86rem;"><code>Dense(128)</code> creates <code>784 × 128 + 128 = 100,480</code> learnable weights and biases with fast ReLU non-linearity, while <code>Dropout(0.2)</code> prevents neurons from memorizing pixel noise.</p>
+        </div>
+
+        <div class="mini-card" style="border-left:4px solid var(--coral);">
+          <strong style="color:var(--coral);">Why We Typed <code>Dense(10, activation="softmax")</code></strong>
+          <p style="font-size:0.86rem;">Produces 10 mutually exclusive class probabilities (digits <code>0–9</code>) summing to <code>1.0</code>, adding <code>64 × 10 + 10 = 650</code> parameters (bringing the full network to <strong>109,386 parameters</strong>).</p>
+        </div>
+
+        <div class="mini-card" style="border-left:4px solid var(--purple);">
+          <strong style="color:var(--purple);">Why We Typed <code>sparse_categorical_crossentropy</code></strong>
+          <p style="font-size:0.86rem;">Computes multi-class cross-entropy loss directly from integer labels (<code>0, 1, ..., 9</code>) without needing manual one-hot encoding.</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- ================================================================= -->
+    <!-- 10. SECTION 8 — 3 GOLDEN EQUATIONS & 6-QUESTION CLASSROOM QUIZ    -->
+    <!-- ================================================================= -->
+    <section id="quiz" class="sec-card accent-purple">
+      <div class="sec-head">
+        <span class="sec-num">Section 8</span>
+        <h2 class="sec-title">Summary &amp; Interactive 6-Question Classroom Quiz</h2>
+      </div>
+
+      <div class="final-banner">
+        <h3>✨ The 3 Golden Equations Every Student Must Remember</h3>
+        <div class="eq-trio">
+          <div class="eq-card">
+            <div class="eq-formula">Z<sup>(l)</sup> = W<sup>(l)</sup> A<sup>(l−1)</sup> + b<sup>(l)</sup></div>
+            <div class="eq-desc">Layer-Wise Matrix Linear Transformation</div>
+          </div>
+          <div class="eq-card">
+            <div class="eq-formula">A<sup>(l)</sup> = φ<sub>l</sub>( Z<sup>(l)</sup> )</div>
+            <div class="eq-desc">Non-Linear Activation Gate</div>
+          </div>
+          <div class="eq-card">
+            <div class="eq-formula">P = n<sub>in</sub> · n<sub>out</sub> + n<sub>out</sub></div>
+            <div class="eq-desc">Dense Layer Trainable Parameter Formula</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="quiz-header">
+        <span id="quiz-progress" class="quiz-score">0 / 6 Answered • Score: 0 / 6</span>
+        <button id="quiz-reset-btn" type="button" class="timer-btn">Reset Quiz</button>
+      </div>
+
+      <div id="quiz-container" class="quiz-list"></div>
+    </section>
+
+  </main>
+
+  <footer class="footer">
+    B.Sc. Computer Science — Semester V • Deep Learning • FeedForward Neural Networks (Multi-Layer Perceptrons)
+  </footer>
+
+  <!-- =================================================================== -->
+  <!-- PURE VANILLA JAVASCRIPT (Zero External Dependencies)                -->
+  <!-- =================================================================== -->
+  <script>
+    document.addEventListener('DOMContentLoaded', function () {
+      /* -----------------------------------------------------------------
+         1. LIVE AUTO-STARTING STUDY TIMER (Visibility Auto-Pause)
+         ----------------------------------------------------------------- */
+      var timerPill = document.getElementById('study-timer-pill');
+      var timerStatusLabel = document.getElementById('timer-status-label');
+      var timerDisplay = document.getElementById('timer-display');
+      var timerToggleBtn = document.getElementById('timer-toggle-btn');
+      var timerResetBtn = document.getElementById('timer-reset-btn');
+
+      var elapsedSec = 0;
+      var manualPause = false;
+      var tabHidden = document.visibilityState === 'hidden';
+
+      function formatTime(sec) {
+        var h = Math.floor(sec / 3600);
+        var m = Math.floor((sec % 3600) / 60);
+        var s = sec % 60;
+        var mm = String(m).padStart(2, '0');
+        var ss = String(s).padStart(2, '0');
+        return h > 0 ? String(h).padStart(2, '0') + ':' + mm + ':' + ss : mm + ':' + ss;
+      }
+
+      function updateTimerUI() {
+        var paused = manualPause || tabHidden;
+        timerDisplay.textContent = formatTime(elapsedSec);
+        timerPill.classList.toggle('is-paused', paused);
+        timerStatusLabel.textContent = paused ? 'Paused' : 'Study Timer';
+        timerToggleBtn.textContent = manualPause ? 'Resume' : 'Pause';
+      }
+
+      setInterval(function () {
+        if (!manualPause && !tabHidden) {
+          elapsedSec += 1;
+          timerDisplay.textContent = formatTime(elapsedSec);
+        }
+      }, 1000);
+
+      timerToggleBtn.addEventListener('click', function () {
+        manualPause = !manualPause;
+        updateTimerUI();
+      });
+
+      timerResetBtn.addEventListener('click', function () {
+        elapsedSec = 0;
+        updateTimerUI();
+      });
+
+      document.addEventListener('visibilitychange', function () {
+        tabHidden = document.visibilityState === 'hidden';
+        updateTimerUI();
+      });
+
+      /* -----------------------------------------------------------------
+         2. SIMULATOR 1: INTERACTIVE MLP ARCHITECTURE & PARAMETER COUNTER
+         ----------------------------------------------------------------- */
+      var archIn = document.getElementById('arch-in');
+      var archH1 = document.getElementById('arch-h1');
+      var archH2 = document.getElementById('arch-h2');
+      var archOut = document.getElementById('arch-out');
+
+      var archInVal = document.getElementById('arch-in-val');
+      var archH1Val = document.getElementById('arch-h1-val');
+      var archH2Val = document.getElementById('arch-h2-val');
+      var archOutVal = document.getElementById('arch-out-val');
+
+      var archPresets = document.querySelectorAll('#arch-presets .pill-btn');
+      var archSvg = document.getElementById('arch-svg');
+      var paramTableBody = document.getElementById('param-table-body');
+
+      function renderMlpArchitecture() {
+        var nIn = parseInt(archIn.value, 10);
+        var nH1 = parseInt(archH1.value, 10);
+        var nH2 = parseInt(archH2.value, 10);
+        var nOut = parseInt(archOut.value, 10);
+
+        archInVal.textContent = String(nIn);
+        archH1Val.textContent = String(nH1);
+        archH2Val.textContent = nH2 === 0 ? 'Off (0)' : String(nH2);
+        archOutVal.textContent = String(nOut);
+
+        var layersList = [
+          { name: 'Input Layer', count: nIn, color: '#4f46e5', fill: '#eef2ff' },
+          { name: 'Hidden Layer 1', count: nH1, color: '#0d9488', fill: '#f0fdfa' }
+        ];
+        if (nH2 > 0) {
+          layersList.push({ name: 'Hidden Layer 2', count: nH2, color: '#7c3aed', fill: '#f5f3ff' });
+        }
+        layersList.push({ name: 'Output Layer', count: nOut, color: '#f97316', fill: '#fff7ed' });
+
+        // Cap displayed nodes cleanly at 10 (with '⋮' ellipsis at midpoint) so nodes never overlap
+        var svgW = 820;
+        var colCount = layersList.length;
+        var colX = layersList.map(function (_, idx) {
+          return 120 + (idx / (colCount - 1)) * (svgW - 240);
+        });
+
+        var nodeCoords = layersList.map(function (layer, lIdx) {
+          var maxDraw = 10;
+          var capped = layer.count > maxDraw;
+          var drawCount = capped ? maxDraw : layer.count;
+          var items = [];
+          var topY = 58;
+          var botY = 240;
+          var stepY = drawCount > 1 ? (botY - topY) / (drawCount - 1) : 0;
+
+          for (var i = 0; i < drawCount; i++) {
+            var y = drawCount === 1 ? (topY + botY) / 2 : topY + i * stepY;
+            var isEllipsis = capped && i === Math.floor(drawCount / 2);
+            items.push({ x: colX[lIdx], y: y, ellipsis: isEllipsis });
+          }
+          return items;
+        });
+
+        var svgHtml = '';
+
+        // Draw edges between adjacent layers
+        for (var l = 0; l < nodeCoords.length - 1; l++) {
+          var srcNodes = nodeCoords[l];
+          var dstNodes = nodeCoords[l + 1];
+          srcNodes.forEach(function (s) {
+            if (s.ellipsis) return;
+            dstNodes.forEach(function (d) {
+              if (d.ellipsis) return;
+              svgHtml += '<line x1="' + s.x + '" y1="' + s.y + '" x2="' + d.x + '" y2="' + d.y +
+                '" stroke="#cbd5e1" stroke-width="1.2" opacity="0.7" />';
+            });
+          });
+        }
+
+        // Draw column headers & nodes
+        layersList.forEach(function (layer, lIdx) {
+          var cx = colX[lIdx];
+          svgHtml += '<text x="' + cx + '" y="22" text-anchor="middle" font-size="12.5" font-weight="800" fill="' +
+            layer.color + '">' + layer.name + '</text>';
+          svgHtml += '<text x="' + cx + '" y="38" text-anchor="middle" font-size="11" font-weight="700" fill="#64748b">(' +
+            layer.count + (layer.count === 1 ? ' unit)' : ' units)') + '</text>';
+
+          nodeCoords[lIdx].forEach(function (pt) {
+            if (pt.ellipsis) {
+              svgHtml += '<text x="' + pt.x + '" y="' + (pt.y + 4) +
+                '" text-anchor="middle" font-size="16" font-weight="900" fill="' + layer.color + '">⋮</text>';
+            } else {
+              svgHtml += '<circle cx="' + pt.x + '" cy="' + pt.y +
+                '" r="9.5" fill="' + layer.fill + '" stroke="' + layer.color + '" stroke-width="2.3" />';
+            }
+          });
+        });
+
+        archSvg.innerHTML = svgHtml;
+
+        // Build Parameter Breakdown Table
+        var rowsHtml = '';
+        var grandWeights = 0;
+        var grandBiases = 0;
+
+        for (var k = 1; k < layersList.length; k++) {
+          var prev = layersList[k - 1];
+          var curr = layersList[k];
+          var wCount = prev.count * curr.count;
+          var bCount = curr.count;
+          var total = wCount + bCount;
+          grandWeights += wCount;
+          grandBiases += bCount;
+
+          rowsHtml += '<tr>' +
+            '<td><strong>' + curr.name + '</strong></td>' +
+            '<td><code>' + prev.count + ' → ' + curr.count + '</code></td>' +
+            '<td><code>' + wCount.toLocaleString() + '</code></td>' +
+            '<td><code>' + bCount.toLocaleString() + '</code></td>' +
+            '<td><strong><code>' + total.toLocaleString() + '</code></strong></td>' +
+            '</tr>';
+        }
+
+        var grandTotal = grandWeights + grandBiases;
+        rowsHtml += '<tr class="total-row">' +
+          '<td colspan="2">Full Model Trainable Parameters</td>' +
+          '<td><code>' + grandWeights.toLocaleString() + '</code></td>' +
+          '<td><code>' + grandBiases.toLocaleString() + '</code></td>' +
+          '<td><code>' + grandTotal.toLocaleString() + '</code></td>' +
+          '</tr>';
+
+        paramTableBody.innerHTML = rowsHtml;
+      }
+
+      [archIn, archH1, archH2, archOut].forEach(function (el) {
+        el.addEventListener('input', function () {
+          archPresets.forEach(function (b) { b.classList.remove('active'); });
+          renderMlpArchitecture();
+        });
+      });
+
+      archPresets.forEach(function (btn) {
+        btn.addEventListener('click', function () {
+          archPresets.forEach(function (b) { b.classList.remove('active'); });
+          btn.classList.add('active');
+          archIn.value = btn.getAttribute('data-in');
+          archH1.value = btn.getAttribute('data-h1');
+          archH2.value = btn.getAttribute('data-h2');
+          archOut.value = btn.getAttribute('data-out');
+          renderMlpArchitecture();
+        });
+      });
+
+      renderMlpArchitecture();
+
+      /* -----------------------------------------------------------------
+         3. SIMULATOR 2: SINGLE-NEURON FORWARD PASS CALCULATOR
+         ----------------------------------------------------------------- */
+      var nX1 = document.getElementById('n-x1');
+      var nX2 = document.getElementById('n-x2');
+      var nW1 = document.getElementById('n-w1');
+      var nW2 = document.getElementById('n-w2');
+      var nB  = document.getElementById('n-b');
+
+      var nX1Val = document.getElementById('n-x1-val');
+      var nX2Val = document.getElementById('n-x2-val');
+      var nW1Val = document.getElementById('n-w1-val');
+      var nW2Val = document.getElementById('n-w2-val');
+      var nBVal  = document.getElementById('n-b-val');
+
+      var actPills = document.querySelectorAll('#neuron-act-pills .pill-btn');
+      var neuronSvg = document.getElementById('neuron-svg');
+      var neuronMathOut = document.getElementById('neuron-math-out');
+
+      var curNeuronAct = 'relu';
+
+      function fmtSigned(num) {
+        return (num >= 0 ? '+' : '−') + Math.abs(num).toFixed(1);
+      }
+
+      function renderSingleNeuron() {
+        var x1 = parseFloat(nX1.value);
+        var x2 = parseFloat(nX2.value);
+        var w1 = parseFloat(nW1.value);
+        var w2 = parseFloat(nW2.value);
+        var b  = parseFloat(nB.value);
+
+        nX1Val.textContent = fmtSigned(x1);
+        nX2Val.textContent = fmtSigned(x2);
+        nW1Val.textContent = fmtSigned(w1);
+        nW2Val.textContent = fmtSigned(w2);
+        nBVal.textContent  = fmtSigned(b);
+
+        nW1Val.style.color = w1 >= 0 ? '#059669' : '#f97316';
+        nW2Val.style.color = w2 >= 0 ? '#059669' : '#f97316';
+
+        var z = w1 * x1 + w2 * x2 + b;
+        var a = 0;
+        var actLabel = 'ReLU';
+        if (curNeuronAct === 'relu') {
+          a = Math.max(0, z);
+          actLabel = 'ReLU';
+        } else if (curNeuronAct === 'sigmoid') {
+          a = 1 / (1 + Math.exp(-z));
+          actLabel = 'Sigmoid';
+        } else {
+          a = Math.tanh(z);
+          actLabel = 'Tanh';
+        }
+
+        // Edge thickness scales with |w_i| and color encodes sign (emerald vs coral)
+        var c1 = w1 >= 0 ? '#10b981' : '#f97316';
+        var c2 = w2 >= 0 ? '#10b981' : '#f97316';
+        var sw1 = 1.8 + Math.abs(w1) * 2.5;
+        var sw2 = 1.8 + Math.abs(w2) * 2.5;
+
+        neuronSvg.innerHTML =
+          '<circle cx="95" cy="58" r="26" fill="#eef2ff" stroke="#4f46e5" stroke-width="2.5"/>' +
+          '<text x="95" y="54" text-anchor="middle" font-size="11" font-weight="800" fill="#4f46e5">x₁</text>' +
+          '<text x="95" y="70" text-anchor="middle" font-size="13" font-weight="900" fill="#0f172a">' + x1.toFixed(1) + '</text>' +
+
+          '<circle cx="95" cy="152" r="26" fill="#eef2ff" stroke="#4f46e5" stroke-width="2.5"/>' +
+          '<text x="95" y="148" text-anchor="middle" font-size="11" font-weight="800" fill="#4f46e5">x₂</text>' +
+          '<text x="95" y="164" text-anchor="middle" font-size="13" font-weight="900" fill="#0f172a">' + x2.toFixed(1) + '</text>' +
+
+          '<line x1="121" y1="62" x2="294" y2="100" stroke="' + c1 + '" stroke-width="' + sw1.toFixed(1) + '" stroke-linecap="round"/>' +
+          '<rect x="174" y="56" width="64" height="22" rx="7" fill="#ffffff" stroke="' + c1 + '" stroke-width="1.5"/>' +
+          '<text x="206" y="71" text-anchor="middle" font-size="11.5" font-weight="800" fill="' + c1 + '">w₁=' + w1.toFixed(1) + '</text>' +
+
+          '<line x1="121" y1="148" x2="294" y2="110" stroke="' + c2 + '" stroke-width="' + sw2.toFixed(1) + '" stroke-linecap="round"/>' +
+          '<rect x="174" y="132" width="64" height="22" rx="7" fill="#ffffff" stroke="' + c2 + '" stroke-width="1.5"/>' +
+          '<text x="206" y="147" text-anchor="middle" font-size="11.5" font-weight="800" fill="' + c2 + '">w₂=' + w2.toFixed(1) + '</text>' +
+
+          '<rect x="303" y="14" width="68" height="26" rx="13" fill="#f5f3ff" stroke="#7c3aed" stroke-width="1.8"/>' +
+          '<text x="337" y="31" text-anchor="middle" font-size="11.5" font-weight="800" fill="#6d28d9">b = ' + b.toFixed(1) + '</text>' +
+          '<line x1="337" y1="40" x2="337" y2="62" stroke="#7c3aed" stroke-width="2" stroke-dasharray="3 2"/>' +
+
+          '<circle cx="337" cy="105" r="41" fill="#f0fdfa" stroke="#0d9488" stroke-width="3"/>' +
+          '<text x="337" y="98" text-anchor="middle" font-size="12" font-weight="800" fill="#0f766e">z = Σwᵢxᵢ+b</text>' +
+          '<text x="337" y="118" text-anchor="middle" font-size="15" font-weight="900" fill="#0f172a">' + z.toFixed(3) + '</text>' +
+
+          '<line x1="378" y1="105" x2="436" y2="105" stroke="#0d9488" stroke-width="3"/>' +
+          '<rect x="436" y="72" width="118" height="66" rx="14" fill="#fff7ed" stroke="#f97316" stroke-width="2.5"/>' +
+          '<text x="495" y="99" text-anchor="middle" font-size="13" font-weight="900" fill="#c2410c">' + actLabel + '(z)</text>' +
+          '<text x="495" y="120" text-anchor="middle" font-size="11" font-weight="700" fill="#9a3412">Activation</text>' +
+
+          '<line x1="554" y1="105" x2="612" y2="105" stroke="#10b981" stroke-width="3"/>' +
+          '<circle cx="654" cy="105" r="40" fill="#ecfdf5" stroke="#10b981" stroke-width="3"/>' +
+          '<text x="654" y="97" text-anchor="middle" font-size="11.5" font-weight="800" fill="#047857">Output a</text>' +
+          '<text x="654" y="118" text-anchor="middle" font-size="15.5" font-weight="900" fill="#065f46">' + a.toFixed(4) + '</text>' +
+
+          '<text x="380" y="192" text-anchor="middle" font-size="11" font-weight="700" fill="#64748b">Emerald Edge = Positive Weight (+)   |   Coral Edge = Negative Weight (−)   |   Thickness = Magnitude |wᵢ|</text>';
+
+        neuronMathOut.innerHTML =
+          'z = (' + w1.toFixed(1) + ')(' + x1.toFixed(1) + ') + (' + w2.toFixed(1) + ')(' + x2.toFixed(1) + ') + (' + b.toFixed(1) + ') = <strong>' + z.toFixed(3) + '</strong>' +
+          ' &nbsp;⇒&nbsp; a = ' + actLabel + '(' + z.toFixed(3) + ') = <strong style="color:#059669;">' + a.toFixed(4) + '</strong>';
+      }
+
+      [nX1, nX2, nW1, nW2, nB].forEach(function (el) {
+        el.addEventListener('input', renderSingleNeuron);
+      });
+
+      actPills.forEach(function (btn) {
+        btn.addEventListener('click', function () {
+          curNeuronAct = btn.getAttribute('data-act');
+          actPills.forEach(function (b) { b.classList.remove('active'); });
+          btn.classList.add('active');
+          renderSingleNeuron();
+        });
+      });
+
+      renderSingleNeuron();
+
+      /* -----------------------------------------------------------------
+         4. SIMULATOR 3: 2D DECISION BOUNDARY PLAYGROUND (HTML5 CANVAS)
+         ----------------------------------------------------------------- */
+      var boundCanvas = document.getElementById('boundary-canvas');
+      var boundCtx = boundCanvas.getContext('2d');
+      var dsPills = document.querySelectorAll('#ds-pills .pill-btn');
+      var depthPills = document.querySelectorAll('#net-depth-pills .pill-btn');
+      var boundAccBadge = document.getElementById('bound-acc-badge');
+      var boundTitle = document.getElementById('bound-title');
+      var boundDesc = document.getElementById('bound-desc');
+
+      var curDs = 'xor';
+      var curDepth = 1;
+
+      function seededRand(seed) {
+        var x = Math.sin(seed * 9999.91) * 10000;
+        return x - Math.floor(x);
+      }
+
+      function generate2DPoints(dsName) {
+        var pts = [];
+        if (dsName === 'xor') {
+          var centers = [
+            { cx: -0.55, cy: -0.55, y: 0 },
+            { cx:  0.55, cy:  0.55, y: 0 },
+            { cx: -0.55, cy:  0.55, y: 1 },
+            { cx:  0.55, cy: -0.55, y: 1 }
+          ];
+          centers.forEach(function (c, cIdx) {
+            for (var i = 0; i < 14; i++) {
+              var s = cIdx * 31 + i * 7 + 1;
+              var dx = (seededRand(s) - 0.5) * 0.42;
+              var dy = (seededRand(s + 3) - 0.5) * 0.42;
+              pts.push({ x: c.cx + dx, y: c.cy + dy, cls: c.y });
+            }
+          });
+        } else if (dsName === 'circle') {
+          for (var i = 0; i < 28; i++) {
+            var ang = (i / 28) * Math.PI * 2;
+            var r = 0.25 + seededRand(i + 5) * 0.16;
+            pts.push({ x: r * Math.cos(ang), y: r * Math.sin(ang), cls: 1 });
+          }
+          for (var j = 0; j < 32; j++) {
+            var ang2 = (j / 32) * Math.PI * 2 + 0.1;
+            var r2 = 0.72 + seededRand(j + 40) * 0.16;
+            pts.push({ x: r2 * Math.cos(ang2), y: r2 * Math.sin(ang2), cls: 0 });
+          }
+        } else {
+          for (var i = 0; i < 30; i++) {
+            var t = (i / 29) * Math.PI;
+            var nx = (seededRand(i + 11) - 0.5) * 0.14;
+            var ny = (seededRand(i + 71) - 0.5) * 0.14;
+            pts.push({ x: Math.cos(t) - 0.35 + nx, y: Math.sin(t) - 0.22 + ny, cls: 1 });
+          }
+          for (var j = 0; j < 30; j++) {
+            var t2 = (j / 29) * Math.PI;
+            var nx2 = (seededRand(j + 101) - 0.5) * 0.14;
+            var ny2 = (seededRand(j + 151) - 0.5) * 0.14;
+            pts.push({ x: 1 - Math.cos(t2) - 0.65 + nx2, y: 0.32 - Math.sin(t2) + ny2, cls: 0 });
+          }
+        }
+        return pts;
+      }
+
+      function predictMlpScore(dsName, depth, x, y) {
+        function relu(v) { return v > 0 ? v : 0; }
+        function sig(v) { return 1 / (1 + Math.exp(-v)); }
+
+        if (depth === 0) {
+          if (dsName === 'xor') return sig(1.2 * x + 1.2 * y - 0.2);
+          if (dsName === 'circle') return sig(0.8 * x - 0.5 * y - 0.15);
+          return sig(-1.4 * x + 2.2 * y + 0.1);
+        }
+
+        if (dsName === 'xor') {
+          if (depth === 1) {
+            var h1 = relu(x + y);
+            var h2 = relu(-x - y);
+            var h3 = relu(x - y);
+            var h4 = relu(-x + y);
+            return sig(3.2 * (h3 + h4 - h1 - h2));
+          } else {
+            var d1 = relu(x - y + 0.15) + relu(-x + y + 0.15);
+            var d2 = relu(x + y + 0.15) + relu(-x - y + 0.15);
+            var g1 = relu(d1 - 0.25);
+            var g2 = relu(d2 - 0.25);
+            return sig(4.5 * (g1 - g2));
+          }
+        }
+
+        if (dsName === 'circle') {
+          if (depth === 1) {
+            var p1 = relu(x + y - 0.62);
+            var p2 = relu(-x + y - 0.62);
+            var p3 = relu(x - y - 0.62);
+            var p4 = relu(-x - y - 0.62);
+            return sig(3.8 - 14 * (p1 + p2 + p3 + p4));
+          } else {
+            var sumOct = 0;
+            for (var k = 0; k < 8; k++) {
+              var theta = (k / 8) * Math.PI * 2;
+              sumOct += relu(x * Math.cos(theta) + y * Math.sin(theta) - 0.52);
+            }
+            var layer2 = relu(sumOct - 0.04);
+            return sig(4.2 - 16 * layer2);
+          }
+        }
+
+        if (depth === 1) {
+          var m1 = relu(-x - 0.25);
+          var m2 = relu(x - 0.15);
+          var curve = 0.28 * Math.sin(3.1 * x);
+          return sig(6.5 * (y - curve + 0.18 * m1 - 0.18 * m2));
+        } else {
+          var sCurve = 0.36 * Math.sin(3.2 * x) - 0.04;
+          var hA = relu(y - sCurve + 0.12);
+          var hB = relu(sCurve - y + 0.12);
+          return sig(7.5 * (hA - hB));
+        }
+      }
+
+      var boundaryExplanations = {
+        'xor-0': {
+          title: 'XOR Pattern • 0 Hidden Layers (Single Linear Perceptron)',
+          desc: 'Without hidden layers, a single linear perceptron can only draw one straight line. Because (0,1) and (1,0) lie on opposite diagonals from (0,0) and (1,1), a linear model gets stuck around 50–75% accuracy!'
+        },
+        'xor-1': {
+          title: 'XOR Pattern • 1 Hidden Layer (4 ReLU Neurons)',
+          desc: 'Each ReLU neuron folds the 2D plane along a line. Combining 4 ReLU folds allows the network to carve out a diagonal decision region separating all four XOR clusters at 100% accuracy.'
+        },
+        'xor-2': {
+          title: 'XOR Pattern • 2 Hidden Layers (8 + 6 ReLU Neurons)',
+          desc: 'Stacking a second ReLU hidden layer composes features of features—producing tighter, smoother decision boundaries around each quadrant.'
+        },
+        'circle-0': {
+          title: 'Concentric Circle • 0 Hidden Layers (Single Linear Perceptron)',
+          desc: 'A single straight line slices right through the middle of the inner ring, failing completely to enclose the central cluster.'
+        },
+        'circle-1': {
+          title: 'Concentric Circle • 1 Hidden Layer (4 ReLU Neurons)',
+          desc: 'Four ReLU neurons intersect four half-planes to form a 4-sided polygonal box enclosing the inner class!'
+        },
+        'circle-2': {
+          title: 'Concentric Circle • 2 Hidden Layers (8 + 6 ReLU Neurons)',
+          desc: 'Combining 8 first-layer ReLU directions with 6 second-layer units bends the polygon into a smooth circular boundary around the inner ring.'
+        },
+        'moons-0': {
+          title: 'Two Moons • 0 Hidden Layers (Single Linear Perceptron)',
+          desc: 'Because the two crescent moons interlock, any single straight line misclassifies the tips of both crescents.'
+        },
+        'moons-1': {
+          title: 'Two Moons • 1 Hidden Layer (4 ReLU Neurons)',
+          desc: 'Four ReLU units bend the boundary into a piecewise-linear zig-zag that weaves between the two interlocking crescents.'
+        },
+        'moons-2': {
+          title: 'Two Moons • 2 Hidden Layers (8 + 6 ReLU Neurons)',
+          desc: 'With two deeper ReLU layers (8 + 6 units), the network learns a smooth S-shaped curve that cleanly separates both moons at 100% accuracy.'
+        }
+      };
+
+      function renderBoundaryLab() {
+        var W = boundCanvas.width;
+        var H = boundCanvas.height;
+        var pad = 20;
+        var pw = W - pad * 2;
+        var ph = H - pad * 2;
+        var pts = generate2DPoints(curDs);
+
+        boundCtx.clearRect(0, 0, W, H);
+
+        // Draw Heatmap Grid
+        var step = 6;
+        for (var px = pad; px < pad + pw; px += step) {
+          for (var py = pad; py < pad + ph; py += step) {
+            var nx = ((px - pad) / pw) * 2.4 - 1.2;
+            var ny = (1 - (py - pad) / ph) * 2.4 - 1.2;
+            var prob = predictMlpScore(curDs, curDepth, nx, ny);
+            boundCtx.fillStyle = prob >= 0.5
+              ? 'rgba(13, 148, 136, ' + (0.14 + (prob - 0.5) * 0.36).toFixed(2) + ')'
+              : 'rgba(249, 115, 22, ' + (0.14 + (0.5 - prob) * 0.36).toFixed(2) + ')';
+            boundCtx.fillRect(px, py, step, step);
+          }
+        }
+
+        // Draw Crisp Separating Boundary Contour (prob ≈ 0.5)
+        boundCtx.fillStyle = '#4f46e5';
+        for (var bx = pad; bx < pad + pw; bx += 3) {
+          for (var by = pad; by < pad + ph; by += 3) {
+            var bnx = ((bx - pad) / pw) * 2.4 - 1.2;
+            var bny = (1 - (by - pad) / ph) * 2.4 - 1.2;
+            var bProb = predictMlpScore(curDs, curDepth, bnx, bny);
+            if (Math.abs(bProb - 0.5) < 0.045) {
+              boundCtx.fillRect(bx, by, 2.5, 2.5);
+            }
+          }
+        }
+
+        // Subtle axes
+        boundCtx.strokeStyle = 'rgba(100, 116, 139, 0.35)';
+        boundCtx.lineWidth = 1.2;
+        boundCtx.beginPath();
+        boundCtx.moveTo(W / 2, pad);
+        boundCtx.lineTo(W / 2, pad + ph);
+        boundCtx.moveTo(pad, H / 2);
+        boundCtx.lineTo(pad + pw, H / 2);
+        boundCtx.stroke();
+
+        // Draw Scatter Points & Calculate Accuracy
+        var correct = 0;
+        pts.forEach(function (pt) {
+          var pred = predictMlpScore(curDs, curDepth, pt.x, pt.y) >= 0.5 ? 1 : 0;
+          if (pred === pt.cls) correct += 1;
+
+          var sx = pad + ((pt.x + 1.2) / 2.4) * pw;
+          var sy = pad + (1 - (pt.y + 1.2) / 2.4) * ph;
+
+          boundCtx.beginPath();
+          boundCtx.arc(sx, sy, 5.5, 0, Math.PI * 2);
+          boundCtx.fillStyle = pt.cls === 1 ? '#0d9488' : '#f97316';
+          boundCtx.fill();
+          boundCtx.lineWidth = 1.8;
+          boundCtx.strokeStyle = '#ffffff';
+          boundCtx.stroke();
+        });
+
+        var acc = (correct / pts.length) * 100;
+        boundAccBadge.textContent = 'Classification Accuracy: ' + acc.toFixed(1) + '% (' + correct + '/' + pts.length + ')';
+        boundAccBadge.className = acc >= 92 ? 'status-badge good' : 'status-badge bad';
+
+        var info = boundaryExplanations[curDs + '-' + curDepth];
+        boundTitle.textContent = info.title;
+        boundDesc.textContent = info.desc;
+      }
+
+      dsPills.forEach(function (btn) {
+        btn.addEventListener('click', function () {
+          curDs = btn.getAttribute('data-ds');
+          dsPills.forEach(function (b) { b.classList.remove('active'); });
+          btn.classList.add('active');
+          renderBoundaryLab();
+        });
+      });
+
+      depthPills.forEach(function (btn) {
+        btn.addEventListener('click', function () {
+          curDepth = parseInt(btn.getAttribute('data-depth'), 10);
+          depthPills.forEach(function (b) { b.classList.remove('active'); });
+          btn.classList.add('active');
+          renderBoundaryLab();
+        });
+      });
+
+      renderBoundaryLab();
+
+      /* -----------------------------------------------------------------
+         5. COPY CODE BUTTON (Textarea execCommand Fallback)
+         ----------------------------------------------------------------- */
+      var copyCodeBtn = document.getElementById('copy-code-btn');
+      var codeBlock = document.getElementById('keras-code-block');
+      var copyTimer = null;
+
+      copyCodeBtn.addEventListener('click', function () {
+        var text = codeBlock.textContent;
+        var ta = document.createElement('textarea');
+        ta.value = text;
+        ta.setAttribute('readonly', '');
+        ta.style.position = 'fixed';
+        ta.style.opacity = '0';
+        document.body.appendChild(ta);
+        ta.select();
+        try {
+          document.execCommand('copy');
+          copyCodeBtn.textContent = 'Copied!';
+          copyCodeBtn.classList.add('copied');
+          clearTimeout(copyTimer);
+          copyTimer = setTimeout(function () {
+            copyCodeBtn.textContent = 'Copy Code';
+            copyCodeBtn.classList.remove('copied');
+          }, 2000);
+        } catch (e) {
+          copyCodeBtn.textContent = 'Select & Copy';
+        }
+        document.body.removeChild(ta);
+      });
+
+      /* -----------------------------------------------------------------
+         6. INTERACTIVE 6-QUESTION CLASSROOM QUIZ
+         ----------------------------------------------------------------- */
+      var quizData = [
+        {
+          q: '1. Why is a FeedForward Neural Network (MLP) represented as a Directed Acyclic Graph (DAG)?',
+          opts: [
+            'Because signals travel strictly forward from input to output with no feedback loops',
+            'Because output neurons feed backward into the input layer',
+            'Because it uses only linear activation functions',
+            'Because it can only have one hidden neuron'
+          ],
+          ans: 0,
+          exp: 'In a FeedForward network, activations propagate strictly forward (Input → Hidden → Output) with zero cyclic feedback connections.'
+        },
+        {
+          q: '2. A Dense layer receives 10 inputs and outputs 5 units. How many total trainable parameters (weights + biases) does it have?',
+          opts: ['50', '55', '15', '60'],
+          ans: 1,
+          exp: 'P = n_in · n_out + n_out = (10 × 5) + 5 = 50 weights + 5 biases = 55 trainable parameters.'
+        },
+        {
+          q: '3. What does the Universal Approximation Theorem state about FeedForward Neural Networks?',
+          opts: [
+            'Only networks with at least 100 layers can learn non-linear functions',
+            'A network with a single sufficiently wide hidden layer and a non-linear activation can approximate any continuous function on a bounded subset of ℝⁿ',
+            'FeedForward networks do not need non-linear activations',
+            'Gradient descent always converges in 1 step'
+          ],
+          ans: 1,
+          exp: 'The Universal Approximation Theorem proves that a single hidden layer with finite neurons and a non-linear activation can approximate any continuous function.'
+        },
+        {
+          q: '4. In matrix forward propagation Z^(l) = W^(l) A^(l-1) + b^(l), if layer l-1 has 8 units and layer l has 4 units, what is the shape of W^(l)?',
+          opts: ['[8 × 1]', '[4 × 8]', '[8 × 8]', '[4 × 1]'],
+          ans: 1,
+          exp: 'W^(l) has shape [n_l × n_{l-1}] = [4 × 8] so multiplying [4 × 8] by A^(l-1) of shape [8 × 1] yields Z^(l) of shape [4 × 1].'
+        },
+        {
+          q: '5. Which output layer activation and loss function pair should be used for multi-class classification (e.g., MNIST digits 0–9)?',
+          opts: [
+            'Linear activation + Mean Squared Error',
+            'Softmax activation (10 units) + Categorical Cross-Entropy',
+            'Binary Step + Mean Absolute Error',
+            'ReLU activation + Hinge Loss'
+          ],
+          ans: 1,
+          exp: 'Softmax produces mutually exclusive probabilities summing to 1 across the K classes, paired with Categorical Cross-Entropy loss.'
+        },
+        {
+          q: '6. In our worked board example, when z^(1) = [-0.2, 1.1]^T passes through ReLU, what is the hidden output vector h^(1)?',
+          opts: ['[-0.2, 1.1]^T', '[0.2, 1.1]^T', '[0.0, 1.1]^T', '[0.0, 0.0]^T'],
+          ans: 2,
+          exp: 'ReLU(z) = max(0, z) clips negative values to 0 while passing positive values unchanged: [max(0, -0.2), max(0, 1.1)]^T = [0.0, 1.1]^T.'
+        }
+      ];
+
+      var quizContainer = document.getElementById('quiz-container');
+      var quizProgress = document.getElementById('quiz-progress');
+      var quizResetBtn = document.getElementById('quiz-reset-btn');
+      var answered = 0;
+      var score = 0;
+
+      function renderQuiz() {
+        answered = 0;
+        score = 0;
+        quizProgress.textContent = '0 / 6 Answered • Score: 0 / 6';
+        quizContainer.innerHTML = '';
+
+        quizData.forEach(function (item) {
+          var card = document.createElement('div');
+          card.className = 'quiz-item';
+
+          var qTitle = document.createElement('div');
+          qTitle.className = 'quiz-q';
+          qTitle.textContent = item.q;
+          card.appendChild(qTitle);
+
+          var optsWrap = document.createElement('div');
+          optsWrap.className = 'quiz-opts';
+
+          var fb = document.createElement('div');
+          fb.className = 'quiz-feedback';
+
+          item.opts.forEach(function (optText, idx) {
+            var btn = document.createElement('button');
+            btn.type = 'button';
+            btn.className = 'quiz-opt';
+            btn.textContent = optText;
+
+            btn.addEventListener('click', function () {
+              var allBtns = optsWrap.querySelectorAll('.quiz-opt');
+              allBtns.forEach(function (b, bIdx) {
+                b.disabled = true;
+                if (bIdx === item.ans) b.classList.add('correct');
+              });
+
+              answered += 1;
+              if (idx === item.ans) {
+                score += 1;
+                fb.textContent = '✅ Correct! ' + item.exp;
+                fb.className = 'quiz-feedback show ok';
+              } else {
+                btn.classList.add('wrong');
+                fb.textContent = '❌ Not quite. ' + item.exp;
+                fb.className = 'quiz-feedback show err';
+              }
+              quizProgress.textContent = answered + ' / 6 Answered • Score: ' + score + ' / 6';
+            });
+
+            optsWrap.appendChild(btn);
+          });
+
+          card.appendChild(optsWrap);
+          card.appendChild(fb);
+          quizContainer.appendChild(card);
+        });
+      }
+
+      quizResetBtn.addEventListener('click', renderQuiz);
+      renderQuiz();
+    });
+  </script>
+</body>
+</html>
