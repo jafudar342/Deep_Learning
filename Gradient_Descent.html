@@ -1,0 +1,2472 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Gradient Descent &amp; Optimizers — B.Sc. Computer Science (Sem V)</title>
+  <style>
+    /* =====================================================================
+       DESIGN TOKENS & RESET (Zero External Dependencies)
+       ===================================================================== */
+    :root {
+      --bg-page: #f4f7fb;
+      --bg-card: #ffffff;
+      --bg-subtle: #f1f5f9;
+      --text-main: #0f172a;
+      --text-muted: #475569;
+      --text-light: #64748b;
+      --border: #e2e8f0;
+      --indigo: #4f46e5;
+      --indigo-dark: #3730a3;
+      --indigo-soft: #eef2ff;
+      --teal: #0d9488;
+      --teal-soft: #f0fdfa;
+      --coral: #f97316;
+      --coral-soft: #fff7ed;
+      --emerald: #10b981;
+      --emerald-soft: #ecfdf5;
+      --rose: #e11d48;
+      --rose-soft: #fff1f2;
+      --amber: #f59e0b;
+      --amber-soft: #fffbeb;
+      --purple: #7c3aed;
+      --purple-soft: #f5f3ff;
+      --radius-sm: 8px;
+      --radius-md: 14px;
+      --radius-lg: 20px;
+      --radius-pill: 999px;
+      --shadow-sm: 0 2px 8px rgba(15, 23, 42, 0.05);
+      --shadow-md: 0 8px 24px rgba(15, 23, 42, 0.08);
+      --shadow-lg: 0 14px 36px rgba(79, 70, 229, 0.18);
+      --font-sans: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+      --font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      --font-math: 'Cambria Math', 'STIX Two Math', Georgia, 'Times New Roman', serif;
+    }
+
+    *, *::before, *::after {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    html {
+      scroll-behavior: smooth;
+      scroll-padding-top: 86px;
+    }
+
+    body {
+      font-family: var(--font-sans);
+      background-color: var(--bg-page);
+      color: var(--text-main);
+      line-height: 1.65;
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    /* =====================================================================
+       1. STICKY TOP NAVIGATION BAR
+       ===================================================================== */
+    .navbar {
+      position: sticky;
+      top: 0;
+      z-index: 200;
+      background: rgba(255, 255, 255, 0.94);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      border-bottom: 1px solid var(--border);
+      box-shadow: 0 2px 12px rgba(15, 23, 42, 0.05);
+    }
+
+    .nav-inner {
+      max-width: 1200px;
+      margin: 0 auto;
+      padding: 0.65rem 1.25rem;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.75rem;
+      flex-wrap: wrap;
+    }
+
+    .nav-left {
+      display: flex;
+      align-items: center;
+      gap: 0.65rem;
+      flex-wrap: wrap;
+    }
+
+    .dl-badge {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 34px;
+      height: 34px;
+      border-radius: 10px;
+      background: linear-gradient(135deg, #4f46e5, #0d9488, #f97316);
+      color: #ffffff;
+      font-weight: 900;
+      font-size: 0.85rem;
+      letter-spacing: -0.02em;
+      box-shadow: 0 3px 10px rgba(79, 70, 229, 0.25);
+    }
+
+    .lecture-badge {
+      display: inline-flex;
+      align-items: center;
+      padding: 0.36rem 0.8rem;
+      border-radius: var(--radius-pill);
+      background: linear-gradient(135deg, #f0fdfa, #eef2ff);
+      color: var(--teal);
+      border: 1px solid #99f6e4;
+      font-size: 0.78rem;
+      font-weight: 800;
+    }
+
+    .back-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.35rem;
+      padding: 0.42rem 0.85rem;
+      border-radius: var(--radius-pill);
+      background: var(--indigo-soft);
+      color: var(--indigo);
+      font-size: 0.8rem;
+      font-weight: 700;
+      text-decoration: none;
+      border: 1px solid #c7d2fe;
+      transition: all 0.15s ease;
+    }
+
+    .back-btn:hover {
+      background: var(--indigo);
+      color: #ffffff;
+      border-color: var(--indigo);
+    }
+
+    .nav-links {
+      display: flex;
+      align-items: center;
+      gap: 0.18rem;
+      flex-wrap: wrap;
+    }
+
+    .nav-links a {
+      text-decoration: none;
+      color: var(--text-muted);
+      font-size: 0.76rem;
+      font-weight: 700;
+      padding: 0.34rem 0.54rem;
+      border-radius: 8px;
+      transition: background 0.15s ease, color 0.15s ease;
+    }
+
+    .nav-links a:hover {
+      background: var(--bg-subtle);
+      color: var(--indigo);
+    }
+
+    /* Live Study Timer Pill */
+    .timer-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.45rem;
+      padding: 0.32rem 0.42rem 0.32rem 0.75rem;
+      border-radius: var(--radius-pill);
+      background: linear-gradient(135deg, #eef2ff 0%, #f0fdfa 60%, #fff7ed 100%);
+      border: 1.5px solid #c7d2fe;
+      box-shadow: var(--shadow-sm);
+    }
+
+    .timer-status {
+      display: flex;
+      align-items: center;
+      gap: 0.4rem;
+    }
+
+    .live-dot-wrap {
+      position: relative;
+      width: 10px;
+      height: 10px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .live-dot-ping {
+      position: absolute;
+      width: 100%;
+      height: 100%;
+      border-radius: 50%;
+      background-color: var(--emerald);
+      opacity: 0.7;
+      animation: pulse-ring 1.5s cubic-bezier(0.215, 0.61, 0.355, 1) infinite;
+    }
+
+    .live-dot-core {
+      position: relative;
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background-color: var(--emerald);
+    }
+
+    .timer-pill.is-paused .live-dot-ping { display: none; }
+    .timer-pill.is-paused .live-dot-core { background-color: var(--amber); }
+
+    @keyframes pulse-ring {
+      0% { transform: scale(0.8); opacity: 0.8; }
+      80%, 100% { transform: scale(2.1); opacity: 0; }
+    }
+
+    .timer-value {
+      font-family: var(--font-mono);
+      font-size: 0.88rem;
+      font-weight: 800;
+      color: var(--text-main);
+      font-variant-numeric: tabular-nums;
+      min-width: 48px;
+      text-align: center;
+    }
+
+    .timer-btn {
+      border: 1px solid #cbd5e1;
+      background: #ffffff;
+      color: var(--text-main);
+      font-family: var(--font-sans);
+      font-size: 0.72rem;
+      font-weight: 700;
+      padding: 0.28rem 0.6rem;
+      border-radius: var(--radius-pill);
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+
+    .timer-btn:hover {
+      background: var(--indigo);
+      color: #ffffff;
+      border-color: var(--indigo);
+    }
+
+    .timer-btn.reset-btn:hover {
+      background: var(--coral);
+      color: #ffffff;
+      border-color: var(--coral);
+    }
+
+    /* =====================================================================
+       MAIN CONTAINER & HERO BANNER
+       ===================================================================== */
+    .container {
+      width: 100%;
+      max-width: 1140px;
+      margin: 0 auto;
+      padding: 1.75rem 1.25rem 4rem;
+      display: flex;
+      flex-direction: column;
+      gap: 2rem;
+    }
+
+    .hero {
+      position: relative;
+      overflow: hidden;
+      border-radius: var(--radius-lg);
+      padding: 2.5rem 2.25rem;
+      background: linear-gradient(125deg, #4338ca 0%, #0d9488 55%, #f97316 100%);
+      color: #ffffff;
+      box-shadow: var(--shadow-lg);
+    }
+
+    .hero::before, .hero::after {
+      content: '';
+      position: absolute;
+      border-radius: 50%;
+      pointer-events: none;
+    }
+
+    .hero::before {
+      width: 320px;
+      height: 320px;
+      top: -110px;
+      right: -70px;
+      background: rgba(255, 255, 255, 0.14);
+    }
+
+    .hero::after {
+      width: 240px;
+      height: 240px;
+      bottom: -90px;
+      left: -60px;
+      background: rgba(15, 23, 42, 0.16);
+    }
+
+    .hero-inner {
+      position: relative;
+      z-index: 2;
+      max-width: 860px;
+      display: flex;
+      flex-direction: column;
+      gap: 1rem;
+    }
+
+    .hero-eyebrow {
+      display: inline-flex;
+      align-items: center;
+      align-self: flex-start;
+      padding: 0.34rem 0.9rem;
+      border-radius: var(--radius-pill);
+      background: rgba(255, 255, 255, 0.18);
+      border: 1px solid rgba(255, 255, 255, 0.32);
+      font-size: 0.8rem;
+      font-weight: 700;
+      letter-spacing: 0.02em;
+    }
+
+    .hero h1 {
+      font-size: clamp(1.85rem, 3.8vw, 2.8rem);
+      font-weight: 900;
+      line-height: 1.15;
+      letter-spacing: -0.025em;
+    }
+
+    .hero p {
+      font-size: 1.02rem;
+      color: rgba(255, 255, 255, 0.95);
+      max-width: 760px;
+    }
+
+    .hero-pills {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.6rem;
+      margin-top: 0.25rem;
+    }
+
+    .stat-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.4rem;
+      padding: 0.38rem 0.9rem;
+      border-radius: var(--radius-pill);
+      background: rgba(255, 255, 255, 0.2);
+      border: 1px solid rgba(255, 255, 255, 0.35);
+      font-size: 0.82rem;
+      font-weight: 800;
+      backdrop-filter: blur(4px);
+    }
+
+    /* =====================================================================
+       SECTION CARDS & TYPOGRAPHY
+       ===================================================================== */
+    .sec-card {
+      background: var(--bg-card);
+      border: 1.5px solid var(--border);
+      border-radius: var(--radius-lg);
+      padding: 1.9rem 2rem;
+      box-shadow: var(--shadow-sm);
+      display: flex;
+      flex-direction: column;
+      gap: 1.25rem;
+      border-top: 5px solid var(--indigo);
+    }
+
+    .sec-card.accent-indigo  { border-top-color: var(--indigo); }
+    .sec-card.accent-teal    { border-top-color: var(--teal); }
+    .sec-card.accent-coral   { border-top-color: var(--coral); }
+    .sec-card.accent-emerald { border-top-color: var(--emerald); }
+    .sec-card.accent-rose    { border-top-color: var(--rose); }
+    .sec-card.accent-purple  { border-top-color: var(--purple); }
+    .sec-card.accent-amber   { border-top-color: var(--amber); }
+
+    .sec-head {
+      display: flex;
+      align-items: center;
+      gap: 0.75rem;
+      flex-wrap: wrap;
+    }
+
+    .sec-num {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      padding: 0.28rem 0.75rem;
+      border-radius: var(--radius-pill);
+      font-size: 0.74rem;
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: #ffffff;
+      background: var(--indigo);
+    }
+
+    .accent-teal .sec-num    { background: var(--teal); }
+    .accent-coral .sec-num   { background: var(--coral); }
+    .accent-emerald .sec-num { background: var(--emerald); }
+    .accent-rose .sec-num    { background: var(--rose); }
+    .accent-purple .sec-num  { background: var(--purple); }
+    .accent-amber .sec-num   { background: var(--amber); }
+
+    .sec-title {
+      font-size: 1.42rem;
+      font-weight: 800;
+      color: var(--text-main);
+      letter-spacing: -0.02em;
+    }
+
+    p {
+      color: var(--text-muted);
+      font-size: 0.96rem;
+    }
+
+    strong {
+      color: var(--text-main);
+    }
+
+    /* Pure HTML/CSS Math Formatting */
+    .math-inline {
+      font-family: var(--font-math);
+      font-size: 1.06em;
+      color: #1e293b;
+      background: #f8fafc;
+      padding: 0.06rem 0.38rem;
+      border-radius: 5px;
+      border: 1px solid #e2e8f0;
+      white-space: nowrap;
+    }
+
+    .math-block {
+      font-family: var(--font-math);
+      font-size: 1.18rem;
+      color: var(--text-main);
+      background: linear-gradient(135deg, #f8fafc 0%, #eef2ff 100%);
+      border: 1.5px solid #c7d2fe;
+      border-radius: var(--radius-md);
+      padding: 0.95rem 1.2rem;
+      text-align: center;
+      overflow-x: auto;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-wrap: wrap;
+      gap: 0.4rem;
+    }
+
+    .math-block.teal-math {
+      background: linear-gradient(135deg, #f8fafc 0%, #f0fdfa 100%);
+      border-color: #99f6e4;
+    }
+
+    .math-block.coral-math {
+      background: linear-gradient(135deg, #f8fafc 0%, #fff7ed 100%);
+      border-color: #fed7aa;
+    }
+
+    .math-block.purple-math {
+      background: linear-gradient(135deg, #f8fafc 0%, #f5f3ff 100%);
+      border-color: #ddd6fe;
+    }
+
+    .frac {
+      display: inline-flex;
+      flex-direction: column;
+      align-items: center;
+      vertical-align: middle;
+      margin: 0 0.2rem;
+      line-height: 1.15;
+    }
+
+    .frac .num {
+      border-bottom: 1.5px solid currentColor;
+      padding: 0 0.25rem 0.1rem;
+    }
+
+    .frac .den {
+      padding: 0.1rem 0.25rem 0;
+    }
+
+    .vec {
+      display: inline-block;
+      font-weight: 800;
+    }
+
+    .callout {
+      padding: 1.1rem 1.3rem;
+      border-radius: var(--radius-md);
+      border-left: 5px solid var(--indigo);
+      background: var(--indigo-soft);
+      color: var(--text-main);
+      font-size: 0.95rem;
+    }
+
+    .callout.teal    { border-left-color: var(--teal); background: var(--teal-soft); }
+    .callout.coral   { border-left-color: var(--coral); background: var(--coral-soft); }
+    .callout.emerald { border-left-color: var(--emerald); background: var(--emerald-soft); }
+    .callout.rose    { border-left-color: var(--rose); background: var(--rose-soft); }
+    .callout.amber   { border-left-color: var(--amber); background: var(--amber-soft); }
+
+    .callout-title {
+      font-weight: 800;
+      margin-bottom: 0.35rem;
+      font-size: 1rem;
+    }
+
+    .grid-2 {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(290px, 1fr));
+      gap: 1.25rem;
+    }
+
+    .grid-3 {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(245px, 1fr));
+      gap: 1.15rem;
+    }
+
+    .mini-card {
+      background: #f8fafc;
+      border: 1.5px solid var(--border);
+      border-radius: var(--radius-md);
+      padding: 1.15rem 1.25rem;
+      display: flex;
+      flex-direction: column;
+      gap: 0.45rem;
+    }
+
+    .svg-box {
+      background: #f8fafc;
+      border: 1.5px solid var(--border);
+      border-radius: var(--radius-md);
+      padding: 1.1rem;
+      text-align: center;
+      overflow-x: auto;
+    }
+
+    .svg-box svg {
+      max-width: 100%;
+      height: auto;
+      display: block;
+      margin: 0 auto;
+    }
+
+    /* =====================================================================
+       TABLES
+       ===================================================================== */
+    .table-wrap {
+      width: 100%;
+      overflow-x: auto;
+      border-radius: var(--radius-md);
+      border: 1.5px solid var(--border);
+    }
+
+    table.styled-tbl {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.9rem;
+      min-width: 560px;
+    }
+
+    table.styled-tbl thead th {
+      background: var(--indigo);
+      color: #ffffff;
+      text-align: left;
+      padding: 0.78rem 1rem;
+      font-weight: 700;
+      font-size: 0.85rem;
+    }
+
+    table.styled-tbl.teal-tbl thead th { background: var(--teal); }
+    table.styled-tbl.coral-tbl thead th { background: var(--coral); }
+
+    table.styled-tbl tbody td {
+      padding: 0.72rem 1rem;
+      border-top: 1px solid var(--border);
+      color: var(--text-muted);
+    }
+
+    table.styled-tbl tbody tr:nth-child(even) {
+      background: #f8fafc;
+    }
+
+    /* =====================================================================
+       SIMULATOR CONTAINERS, PILLS, SLIDERS & CANVASES
+       ===================================================================== */
+    .sim-box {
+      background: linear-gradient(145deg, #f8fafc 0%, #eef2ff 100%);
+      border: 1.5px solid #c7d2fe;
+      border-radius: var(--radius-lg);
+      padding: 1.4rem;
+      display: flex;
+      flex-direction: column;
+      gap: 1.05rem;
+    }
+
+    .sim-box.teal-box {
+      background: linear-gradient(145deg, #f0fdfa 0%, #eef2ff 100%);
+      border-color: #99f6e4;
+    }
+
+    .sim-box.coral-box {
+      background: linear-gradient(145deg, #fff7ed 0%, #eef2ff 100%);
+      border-color: #fed7aa;
+    }
+
+    .sim-box.purple-box {
+      background: linear-gradient(145deg, #f5f3ff 0%, #f0fdfa 100%);
+      border-color: #ddd6fe;
+    }
+
+    .pill-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.5rem;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .pill-group {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.45rem;
+    }
+
+    .pill-btn {
+      padding: 0.48rem 0.92rem;
+      border-radius: var(--radius-pill);
+      border: 1.5px solid #cbd5e1;
+      background: #ffffff;
+      color: var(--text-muted);
+      font-family: var(--font-sans);
+      font-size: 0.82rem;
+      font-weight: 700;
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+
+    .pill-btn:hover {
+      border-color: var(--indigo);
+      color: var(--indigo);
+    }
+
+    .pill-btn.active {
+      background: linear-gradient(135deg, #4f46e5, #0d9488);
+      color: #ffffff;
+      border-color: transparent;
+      box-shadow: 0 4px 12px rgba(79, 70, 229, 0.24);
+    }
+
+    .preset-btn {
+      padding: 0.4rem 0.78rem;
+      border-radius: var(--radius-pill);
+      border: 1.5px solid #cbd5e1;
+      background: #ffffff;
+      color: var(--text-main);
+      font-family: var(--font-sans);
+      font-size: 0.78rem;
+      font-weight: 700;
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+
+    .preset-btn:hover {
+      border-color: var(--coral);
+      background: var(--coral-soft);
+      color: #c2410c;
+    }
+
+    .slider-panel {
+      background: #ffffff;
+      border: 1.5px solid #cbd5e1;
+      border-radius: var(--radius-md);
+      padding: 0.8rem 1.05rem;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.75rem;
+      flex-wrap: wrap;
+    }
+
+    .slider-panel label {
+      font-weight: 800;
+      font-size: 0.86rem;
+      color: var(--text-main);
+    }
+
+    .slider-panel input[type="range"] {
+      flex: 1;
+      min-width: 140px;
+      accent-color: var(--indigo);
+      cursor: pointer;
+    }
+
+    .val-readout {
+      font-family: var(--font-mono);
+      font-weight: 900;
+      font-size: 0.98rem;
+      color: var(--indigo);
+      min-width: 54px;
+      text-align: right;
+    }
+
+    .action-btn {
+      border: none;
+      background: linear-gradient(135deg, #4f46e5, #0d9488);
+      color: #ffffff;
+      font-family: var(--font-sans);
+      font-size: 0.83rem;
+      font-weight: 800;
+      padding: 0.55rem 1.02rem;
+      border-radius: var(--radius-pill);
+      cursor: pointer;
+      box-shadow: 0 4px 12px rgba(79, 70, 229, 0.22);
+      transition: transform 0.15s ease, filter 0.15s ease;
+    }
+
+    .action-btn:hover {
+      filter: brightness(1.07);
+      transform: translateY(-1px);
+    }
+
+    .action-btn.coral-btn {
+      background: linear-gradient(135deg, #f97316, #e11d48);
+      box-shadow: 0 4px 12px rgba(249, 115, 22, 0.24);
+    }
+
+    .action-btn.secondary-btn {
+      background: #ffffff;
+      color: var(--text-main);
+      border: 1.5px solid #cbd5e1;
+      box-shadow: none;
+    }
+
+    .action-btn.secondary-btn:hover {
+      border-color: var(--indigo);
+      color: var(--indigo);
+    }
+
+    .canvas-card {
+      background: #ffffff;
+      border: 1.5px solid #cbd5e1;
+      border-radius: var(--radius-md);
+      padding: 0.85rem;
+      display: flex;
+      flex-direction: column;
+      gap: 0.5rem;
+    }
+
+    canvas {
+      width: 100%;
+      height: auto;
+      display: block;
+      border-radius: 8px;
+    }
+
+    .telemetry-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+      gap: 0.75rem;
+    }
+
+    .tele-card {
+      background: #ffffff;
+      border: 1.5px solid #e2e8f0;
+      border-radius: 12px;
+      padding: 0.75rem 0.9rem;
+      text-align: center;
+    }
+
+    .tele-lbl {
+      font-size: 0.72rem;
+      font-weight: 800;
+      text-transform: uppercase;
+      color: var(--text-light);
+      letter-spacing: 0.04em;
+    }
+
+    .tele-val {
+      font-family: var(--font-mono);
+      font-size: 1.08rem;
+      font-weight: 900;
+      color: var(--indigo);
+      margin-top: 0.2rem;
+    }
+
+    .diag-bar {
+      background: #ffffff;
+      border: 1.5px solid #cbd5e1;
+      border-radius: var(--radius-md);
+      padding: 0.85rem 1.15rem;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 1rem;
+      flex-wrap: wrap;
+    }
+
+    .status-badge {
+      padding: 0.35rem 0.95rem;
+      border-radius: var(--radius-pill);
+      font-size: 0.82rem;
+      font-weight: 800;
+    }
+
+    .status-badge.good {
+      background: var(--emerald-soft);
+      color: #065f46;
+      border: 1px solid #6ee7b7;
+    }
+
+    .status-badge.warn {
+      background: var(--amber-soft);
+      color: #92400e;
+      border: 1px solid #fcd34d;
+    }
+
+    .status-badge.bad {
+      background: var(--rose-soft);
+      color: #9f1239;
+      border: 1px solid #fda4af;
+    }
+
+    /* =====================================================================
+       SECTION 6: WORKED BOARD EXAMPLE STEPS
+       ===================================================================== */
+    .board-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+      gap: 1rem;
+    }
+
+    .board-step {
+      background: #f8fafc;
+      border: 1.5px solid var(--border);
+      border-radius: var(--radius-md);
+      padding: 1.1rem 1.2rem;
+      display: flex;
+      flex-direction: column;
+      gap: 0.5rem;
+    }
+
+    .board-step-tag {
+      font-size: 0.74rem;
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      color: var(--teal);
+    }
+
+    /* =====================================================================
+       SECTION 7: PYTHON / KERAS CODE SHELL
+       ===================================================================== */
+    .code-shell {
+      background: #0f172a;
+      border-radius: var(--radius-md);
+      overflow: hidden;
+      border: 1.5px solid #1e293b;
+      box-shadow: var(--shadow-md);
+    }
+
+    .code-topbar {
+      background: #1e293b;
+      padding: 0.65rem 1rem;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.75rem;
+    }
+
+    .code-dots {
+      display: flex;
+      align-items: center;
+      gap: 0.4rem;
+    }
+
+    .code-dots span {
+      width: 11px;
+      height: 11px;
+      border-radius: 50%;
+      display: inline-block;
+    }
+
+    .code-filename {
+      font-family: var(--font-mono);
+      font-size: 0.8rem;
+      color: #cbd5e1;
+      font-weight: 700;
+      margin-left: 0.5rem;
+    }
+
+    .copy-code-btn {
+      border: none;
+      background: linear-gradient(135deg, #4f46e5, #0d9488);
+      color: #ffffff;
+      font-family: var(--font-sans);
+      font-size: 0.78rem;
+      font-weight: 700;
+      padding: 0.42rem 0.9rem;
+      border-radius: 8px;
+      cursor: pointer;
+      transition: filter 0.15s ease, background 0.2s ease;
+    }
+
+    .copy-code-btn:hover { filter: brightness(1.1); }
+    .copy-code-btn.copied { background: #10b981; }
+
+    pre.code-body {
+      padding: 1.15rem 1.25rem;
+      font-family: var(--font-mono);
+      font-size: 0.85rem;
+      line-height: 1.6;
+      color: #e2e8f0;
+      overflow-x: auto;
+      white-space: pre;
+    }
+
+    .tok-kw  { color: #c084fc; font-weight: 700; }
+    .tok-fn  { color: #38bdf8; }
+    .tok-str { color: #34d399; }
+    .tok-num { color: #fb923c; }
+    .tok-cmt { color: #64748b; font-style: italic; }
+
+    /* =====================================================================
+       SECTION 8 & 9: INTERACTIVE QUIZ & GOLDEN EQUATIONS BANNER
+       ===================================================================== */
+    .quiz-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 0.75rem;
+      background: var(--purple-soft);
+      border: 1.5px solid #ddd6fe;
+      padding: 0.85rem 1.15rem;
+      border-radius: var(--radius-md);
+    }
+
+    .quiz-score {
+      font-weight: 800;
+      color: var(--purple);
+      font-size: 0.95rem;
+    }
+
+    .quiz-list {
+      display: flex;
+      flex-direction: column;
+      gap: 1.1rem;
+    }
+
+    .quiz-item {
+      background: #f8fafc;
+      border: 1.5px solid var(--border);
+      border-radius: var(--radius-md);
+      padding: 1.15rem 1.25rem;
+      display: flex;
+      flex-direction: column;
+      gap: 0.7rem;
+    }
+
+    .quiz-q {
+      font-weight: 800;
+      font-size: 0.98rem;
+      color: var(--text-main);
+    }
+
+    .quiz-opts {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+      gap: 0.55rem;
+    }
+
+    .quiz-opt {
+      padding: 0.65rem 0.9rem;
+      border-radius: 10px;
+      border: 1.5px solid #cbd5e1;
+      background: #ffffff;
+      color: var(--text-main);
+      font-family: var(--font-sans);
+      font-size: 0.88rem;
+      font-weight: 600;
+      text-align: left;
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+
+    .quiz-opt:hover:not(:disabled) {
+      border-color: var(--purple);
+      background: var(--purple-soft);
+    }
+
+    .quiz-opt.correct {
+      background: var(--emerald-soft);
+      border-color: var(--emerald);
+      color: #065f46;
+      font-weight: 800;
+    }
+
+    .quiz-opt.wrong {
+      background: var(--rose-soft);
+      border-color: var(--rose);
+      color: #9f1239;
+    }
+
+    .quiz-feedback {
+      font-size: 0.86rem;
+      font-weight: 700;
+      display: none;
+      padding: 0.55rem 0.8rem;
+      border-radius: 8px;
+    }
+
+    .quiz-feedback.show { display: block; }
+    .quiz-feedback.ok   { background: var(--emerald-soft); color: #065f46; }
+    .quiz-feedback.err  { background: var(--rose-soft); color: #9f1239; }
+
+    .final-banner {
+      border-radius: var(--radius-lg);
+      padding: 2rem;
+      background: linear-gradient(135deg, #312e81 0%, #0f766e 55%, #c2410c 100%);
+      color: #ffffff;
+      box-shadow: 0 14px 32px rgba(49, 46, 129, 0.22);
+      display: flex;
+      flex-direction: column;
+      gap: 1.2rem;
+    }
+
+    .final-banner h3 {
+      font-size: 1.4rem;
+      font-weight: 900;
+      text-align: center;
+    }
+
+    .eq-trio {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+      gap: 1rem;
+    }
+
+    .eq-card {
+      background: rgba(255, 255, 255, 0.14);
+      border: 1.5px solid rgba(255, 255, 255, 0.28);
+      border-radius: var(--radius-md);
+      padding: 1.15rem;
+      text-align: center;
+      backdrop-filter: blur(6px);
+    }
+
+    .eq-formula {
+      font-family: var(--font-math);
+      font-size: 1.25rem;
+      font-weight: 700;
+      color: #ffffff;
+      margin-bottom: 0.4rem;
+    }
+
+    .eq-desc {
+      font-size: 0.85rem;
+      color: rgba(255, 255, 255, 0.92);
+      font-weight: 600;
+    }
+
+    /* Footer */
+    .footer {
+      background: #ffffff;
+      border-top: 1px solid var(--border);
+      padding: 1.35rem 1.25rem;
+      text-align: center;
+      font-size: 0.85rem;
+      font-weight: 600;
+      color: var(--text-light);
+    }
+
+    /* =====================================================================
+       RESPONSIVE BREAKPOINTS
+       ===================================================================== */
+    @media (max-width: 860px) {
+      .nav-links {
+        display: none;
+      }
+    }
+
+    @media (max-width: 600px) {
+      .sec-card {
+        padding: 1.35rem 1.15rem;
+      }
+      .hero {
+        padding: 1.75rem 1.25rem;
+      }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- =================================================================== -->
+  <!-- STICKY TOP NAVIGATION BAR                                           -->
+  <!-- =================================================================== -->
+  <header class="navbar">
+    <div class="nav-inner">
+      <div class="nav-left">
+        <span class="dl-badge" aria-hidden="true">DL</span>
+        <span class="lecture-badge">Lecture 04 • Deep Learning</span>
+        <a href="index.html" class="back-btn">← Back to Course Hub</a>
+      </div>
+
+      <nav class="nav-links" aria-label="Lecture sections">
+        <a href="#intuition">Intuition</a>
+        <a href="#math-rule">Math &amp; Update Rule</a>
+        <a href="#lr-sim">LR Simulator</a>
+        <a href="#bgd-sgd">BGD vs SGD</a>
+        <a href="#optimizers">Optimizers</a>
+        <a href="#board-ex">Board Example</a>
+        <a href="#quiz">Quiz</a>
+      </nav>
+
+      <!-- Live Study Timer Pill -->
+      <div id="study-timer-pill" class="timer-pill" aria-label="Live Study Timer">
+        <div class="timer-status">
+          <span class="live-dot-wrap" aria-hidden="true">
+            <span class="live-dot-ping"></span>
+            <span class="live-dot-core"></span>
+          </span>
+          <span id="timer-display" class="timer-value">00:00</span>
+        </div>
+        <button id="timer-toggle-btn" type="button" class="timer-btn">Pause</button>
+        <button id="timer-reset-btn" type="button" class="timer-btn reset-btn">Reset</button>
+      </div>
+    </div>
+  </header>
+
+  <main class="container">
+
+    <!-- ================================================================= -->
+    <!-- VIBRANT HERO BANNER                                               -->
+    <!-- ================================================================= -->
+    <section class="hero">
+      <div class="hero-inner">
+        <span class="hero-eyebrow">B.Sc. Computer Science • Semester V • Lecture 04</span>
+        <h1>Gradient Descent &amp; Optimizers: How Neural Networks Learn</h1>
+        <p>
+          Discover the mathematical engine behind every deep learning model. Move from mountain-descent intuition to partial derivatives, step-size dynamics, Batch vs. Stochastic trajectories, and modern adaptive optimizers like Momentum, RMSprop, and Adam.
+        </p>
+        <div class="hero-pills">
+          <span class="stat-pill">⏱ 80 Mins</span>
+          <span class="stat-pill">🎛️ 3 Interactive Canvas Labs</span>
+          <span class="stat-pill">🧮 Board Numerical</span>
+          <span class="stat-pill">✅ 6 Quiz Questions</span>
+        </div>
+      </div>
+    </section>
+
+    <!-- ================================================================= -->
+    <!-- SECTION 1: REAL-WORLD INTUITION (BLINDFOLDED HIKER)               -->
+    <!-- ================================================================= -->
+    <section id="intuition" class="sec-card accent-indigo">
+      <div class="sec-head">
+        <span class="sec-num">Section 1</span>
+        <h2 class="sec-title">Real-World Intuition: The Blindfolded Hiker on a Misty Mountain</h2>
+      </div>
+
+      <div class="callout amber">
+        <div class="callout-title">🏔️ Classroom Analogy: Descending in Thick Fog</div>
+        Imagine you are standing high on a misty mountain while blindfolded, and your goal is to reach the <strong>lowest valley floor</strong> (minimum prediction error). You cannot see the whole landscape, so what do you do?
+        <br />
+        <strong>1. Feel the slope under your boots:</strong> That local steepness and direction is the <strong>Gradient (∇J)</strong>.<br />
+        <strong>2. Step in the opposite direction of the upward slope:</strong> Walk downhill.<br />
+        <strong>3. Choose your stride length carefully:</strong> That stride size is the <strong>Learning Rate (η)</strong>—too tiny and night falls before you arrive; too huge and you leap clear across the valley onto the opposite peak!
+      </div>
+
+      <p>
+        In deep learning, a neural network's altitude is its <strong>Loss Function J(θ)</strong>, and its horizontal coordinates are its millions of weights and biases <strong>θ</strong>. Training simply means sliding downhill until the error reaches a minimum.
+      </p>
+
+      <!-- Inline SVG: Convex Global Minimum vs Local Minima vs Saddle Points -->
+      <div class="svg-box">
+        <svg viewBox="0 0 820 225" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Loss landscape topologies: Convex Global Minimum, Local Minima, and Saddle Point">
+          <!-- Panel 1: Convex Bowl -->
+          <rect x="10" y="10" width="255" height="205" rx="14" fill="#ffffff" stroke="#c7d2fe" stroke-width="2"/>
+          <text x="137" y="34" text-anchor="middle" font-size="13" font-weight="800" fill="#3730a3">1. Convex Bowl (Single Minimum)</text>
+          <path d="M 35 62 Q 137 220 240 62" fill="none" stroke="#4f46e5" stroke-width="3.5" stroke-linecap="round"/>
+          <circle cx="62" cy="100" r="7" fill="#f97316"/>
+          <path d="M 70 108 Q 100 132 126 139" fill="none" stroke="#f97316" stroke-width="2.5" stroke-dasharray="4 3"/>
+          <circle cx="137" cy="141" r="7" fill="#10b981"/>
+          <text x="137" y="168" text-anchor="middle" font-size="12" font-weight="800" fill="#047857">Global Minimum</text>
+          <text x="137" y="186" text-anchor="middle" font-size="11" fill="#64748b">Every path reaches the bottom</text>
+
+          <!-- Panel 2: Non-Convex Local Minima -->
+          <rect x="282" y="10" width="255" height="205" rx="14" fill="#ffffff" stroke="#99f6e4" stroke-width="2"/>
+          <text x="410" y="34" text-anchor="middle" font-size="13" font-weight="800" fill="#0f766e">2. Non-Convex (Local vs. Global)</text>
+          <path d="M 302 65 C 330 145, 365 145, 385 102 C 405 65, 435 185, 470 185 C 495 185, 510 110, 522 65" fill="none" stroke="#0d9488" stroke-width="3.5" stroke-linecap="round"/>
+          <circle cx="350" cy="133" r="6.5" fill="#f59e0b"/>
+          <text x="350" y="156" text-anchor="middle" font-size="11.5" font-weight="800" fill="#b45309">Local Min</text>
+          <circle cx="468" cy="185" r="7" fill="#10b981"/>
+          <text x="468" y="204" text-anchor="middle" font-size="11.5" font-weight="800" fill="#047857">Global Min</text>
+
+          <!-- Panel 3: Saddle Point -->
+          <rect x="554" y="10" width="255" height="205" rx="14" fill="#ffffff" stroke="#fed7aa" stroke-width="2"/>
+          <text x="682" y="34" text-anchor="middle" font-size="13" font-weight="800" fill="#c2410c">3. Saddle Point (Flat Plateau)</text>
+          <path d="M 575 62 C 625 128, 655 128, 682 128 C 710 128, 740 128, 788 188" fill="none" stroke="#f97316" stroke-width="3.5" stroke-linecap="round"/>
+          <circle cx="682" cy="128" r="7" fill="#e11d48"/>
+          <text x="682" y="110" text-anchor="middle" font-size="12" font-weight="800" fill="#be123c">Saddle Point (∇J ≈ 0)</text>
+          <text x="682" y="172" text-anchor="middle" font-size="11" fill="#64748b">Min along one axis, max along another</text>
+          <text x="682" y="188" text-anchor="middle" font-size="11" fill="#64748b">Momentum helps escape plateaus!</text>
+        </svg>
+      </div>
+    </section>
+
+    <!-- ================================================================= -->
+    <!-- SECTION 2: MATHEMATICAL FOUNDATION & THE UPDATE RULE              -->
+    <!-- ================================================================= -->
+    <section id="math-rule" class="sec-card accent-teal">
+      <div class="sec-head">
+        <span class="sec-num">Section 2</span>
+        <h2 class="sec-title">Mathematical Foundation &amp; The Gradient Descent Update Rule</h2>
+      </div>
+
+      <p>
+        Given a dataset of <span class="math-inline">m</span> examples, our cost function <span class="math-inline">J(θ)</span> measures average prediction error across all parameters <span class="math-inline">θ = [w₁, w₂, …, b]ᵀ</span>. The <strong>Gradient Vector</strong> <span class="math-inline">∇<sub>θ</sub>J(θ)</span> collects all partial derivatives and points in the direction of <em>steepest uphill ascent</em>:
+      </p>
+
+      <div class="grid-2">
+        <div class="math-block teal-math">
+          <span class="vec">∇<sub>θ</sub>J(θ)</span> =
+          <span style="font-size:1.4rem;">[</span>
+          <span class="frac"><span class="num">∂J</span><span class="den">∂w₁</span></span> ,
+          <span class="frac"><span class="num">∂J</span><span class="den">∂w₂</span></span> , … ,
+          <span class="frac"><span class="num">∂J</span><span class="den">∂b</span></span>
+          <span style="font-size:1.4rem;">]<sup>T</sup></span>
+        </div>
+
+        <div class="math-block">
+          <strong>θ<sup>(t+1)</sup> = θ<sup>(t)</sup> − η · ∇<sub>θ</sub>J(θ<sup>(t)</sup>)</strong>
+        </div>
+      </div>
+
+      <p>
+        Why is there a <strong>minus sign (−)</strong> in the update rule? Because <span class="math-inline">∇J</span> points <em>uphill</em>, subtracting it automatically pushes <span class="math-inline">θ</span> <em>downhill</em> from either side of the valley:
+      </p>
+
+      <div class="table-wrap">
+        <table class="styled-tbl teal-tbl">
+          <thead>
+            <tr>
+              <th>Current Position on Loss Curve</th>
+              <th>Slope Sign (∂J / ∂θ)</th>
+              <th>Update Direction (−η · ∂J/∂θ)</th>
+              <th>Resulting Movement</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><strong>Left of Minimum</strong> (θ &lt; θ*)</td>
+              <td><span style="color:#e11d48; font-weight:800;">Negative (−)</span> (downward slope)</td>
+              <td><code>θ − η(−) = θ + positive</code></td>
+              <td><strong>Increases θ → Moves Right</strong> toward minimum</td>
+            </tr>
+            <tr>
+              <td><strong>Right of Minimum</strong> (θ &gt; θ*)</td>
+              <td><span style="color:#4f46e5; font-weight:800;">Positive (+)</span> (upward slope)</td>
+              <td><code>θ − η(+) = θ − positive</code></td>
+              <td><strong>Decreases θ → Moves Left</strong> toward minimum</td>
+            </tr>
+            <tr>
+              <td><strong>At the Minimum</strong> (θ = θ*)</td>
+              <td><span style="color:#059669; font-weight:800;">Zero (0)</span> (flat valley bottom)</td>
+              <td><code>θ − η(0) = θ</code></td>
+              <td><strong>Stops cleanly</strong> at optimal parameter θ*</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- ================================================================= -->
+    <!-- SECTION 3: INTERACTIVE LEARNING RATE (η) & LANDSCAPE SIMULATOR    -->
+    <!-- ================================================================= -->
+    <section id="lr-sim" class="sec-card accent-coral">
+      <div class="sec-head">
+        <span class="sec-num">Section 3</span>
+        <h2 class="sec-title">Interactive Learning Rate (η) &amp; Loss Landscape Simulator</h2>
+      </div>
+      <p>
+        Pick a loss landscape, choose a learning rate preset or drag the <span class="math-inline">η</span> slider, and watch how the parameter ball <span class="math-inline">θ</span> steps across the curve:
+      </p>
+
+      <div class="sim-box coral-box">
+        <!-- Landscape Selector & Transport Buttons -->
+        <div class="pill-row">
+          <div id="landscape-pills" class="pill-group" role="group" aria-label="Select loss landscape">
+            <button type="button" class="pill-btn active" data-land="bowl">Convex Bowl</button>
+            <button type="button" class="pill-btn" data-land="steep">Steep Valley</button>
+            <button type="button" class="pill-btn" data-land="nonconvex">Non-Convex (Local Min)</button>
+          </div>
+
+          <div class="pill-group">
+            <button id="lr-step-btn" type="button" class="action-btn">⏭ Step Once</button>
+            <button id="lr-run-btn" type="button" class="action-btn coral-btn">▶ Auto-Run</button>
+            <button id="lr-reset-btn" type="button" class="action-btn secondary-btn">↺ Reset Ball</button>
+          </div>
+        </div>
+
+        <!-- Learning Rate Slider + Presets -->
+        <div class="slider-panel">
+          <label for="eta-slider">Learning Rate (η):</label>
+          <input id="eta-slider" type="range" min="0.02" max="1.15" step="0.01" value="0.25" />
+          <span id="eta-val" class="val-readout" style="color:var(--coral);">0.25</span>
+          <div class="pill-group" style="margin-left:0.4rem;">
+            <button type="button" class="preset-btn" data-eta="0.03">Too Small (0.03)</button>
+            <button type="button" class="preset-btn" data-eta="0.25">Optimal (0.25)</button>
+            <button type="button" class="preset-btn" data-eta="0.92">Oscillating (0.92)</button>
+            <button type="button" class="preset-btn" data-eta="1.08">Diverging (1.08)</button>
+          </div>
+        </div>
+
+        <!-- HTML5 Canvas -->
+        <div class="canvas-card">
+          <canvas id="lr-canvas" width="900" height="330" aria-label="1D Gradient Descent Learning Rate Simulator"></canvas>
+        </div>
+
+        <!-- Live Telemetry Cards -->
+        <div class="telemetry-grid">
+          <div class="tele-card">
+            <div class="tele-lbl">Step #</div>
+            <div id="tele-step" class="tele-val">0</div>
+          </div>
+          <div class="tele-card">
+            <div class="tele-lbl">Parameter θ</div>
+            <div id="tele-theta" class="tele-val">-3.400</div>
+          </div>
+          <div class="tele-card">
+            <div class="tele-lbl">Gradient dJ/dθ</div>
+            <div id="tele-grad" class="tele-val">-6.800</div>
+          </div>
+          <div class="tele-card">
+            <div class="tele-lbl">Loss J(θ)</div>
+            <div id="tele-loss" class="tele-val">11.560</div>
+          </div>
+        </div>
+
+        <div class="diag-bar">
+          <span style="font-size:0.86rem; font-weight:700; color:var(--text-muted);">
+            Update Formula: <code id="tele-eq" style="color:var(--text-main);">θ_new = -3.400 - 0.25 × (-6.800) = -1.700</code>
+          </span>
+          <span id="lr-status-badge" class="status-badge good">Smooth Convergence</span>
+        </div>
+      </div>
+    </section>
+
+    <!-- ================================================================= -->
+    <!-- SECTION 4: BATCH VS. STOCHASTIC (SGD) VS. MINI-BATCH GD           -->
+    <!-- ================================================================= -->
+    <section id="bgd-sgd" class="sec-card accent-indigo">
+      <div class="sec-head">
+        <span class="sec-num">Section 4</span>
+        <h2 class="sec-title">Batch vs. Stochastic (SGD) vs. Mini-Batch Gradient Descent</h2>
+      </div>
+
+      <p>
+        How many training examples should we evaluate before taking a single gradient step? Watch how the three variants travel across a 2D elliptical loss contour toward the center minimum:
+      </p>
+
+      <div class="sim-box">
+        <div class="pill-row">
+          <div id="gd-mode-pills" class="pill-group" role="group" aria-label="Select Gradient Descent Variant">
+            <button type="button" class="pill-btn active" data-gd="all">Compare All 3</button>
+            <button type="button" class="pill-btn" data-gd="bgd">Batch GD (All N)</button>
+            <button type="button" class="pill-btn" data-gd="sgd">Stochastic GD (1 Sample)</button>
+            <button type="button" class="pill-btn" data-gd="mini">Mini-Batch GD (Batch = 64)</button>
+          </div>
+          <button id="gd-replay-btn" type="button" class="action-btn">🔄 Replay Trajectories</button>
+        </div>
+
+        <div class="canvas-card">
+          <canvas id="contour-canvas" width="900" height="330" aria-label="2D Contour Plot comparing Batch, Stochastic, and Mini-Batch Gradient Descent"></canvas>
+        </div>
+      </div>
+
+      <div class="table-wrap">
+        <table class="styled-tbl">
+          <thead>
+            <tr>
+              <th>Variant</th>
+              <th>Samples / Update</th>
+              <th>Speed on GPU</th>
+              <th>Path Noise</th>
+              <th>Memory Use</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><strong style="color:#4f46e5;">Batch Gradient Descent</strong></td>
+              <td>All <span class="math-inline">N</span> samples</td>
+              <td>Slow (1 step per full pass)</td>
+              <td>Smooth, deterministic straight path</td>
+              <td>High (must load entire dataset)</td>
+            </tr>
+            <tr>
+              <td><strong style="color:#e11d48;">Stochastic GD (SGD)</strong></td>
+              <td><span class="math-inline">1</span> random sample</td>
+              <td>Poor GPU vectorization</td>
+              <td>Very noisy zig-zag (escapes shallow local minima)</td>
+              <td>Minimal (1 example at a time)</td>
+            </tr>
+            <tr>
+              <td><strong style="color:#0d9488;">Mini-Batch GD (Industry Default)</strong></td>
+              <td><span class="math-inline">B = 32, 64, 128</span></td>
+              <td><strong>Fastest</strong> (parallel matrix math)</td>
+              <td>Balanced mild noise + steady convergence</td>
+              <td>Moderate &amp; tunable to VRAM</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- ================================================================= -->
+    <!-- SECTION 5: MODERN OPTIMIZERS — MOMENTUM, RMSPROP & ADAM           -->
+    <!-- ================================================================= -->
+    <section id="optimizers" class="sec-card accent-purple">
+      <div class="sec-head">
+        <span class="sec-num">Section 5</span>
+        <h2 class="sec-title">Modern Optimizers: Momentum, RMSprop &amp; Adam</h2>
+      </div>
+
+      <p>
+        Standard Mini-Batch GD struggles in narrow, elongated ravines—bouncing steeply up and down across the narrow walls while creeping slowly along the flat valley floor. Modern optimizers fix both problems:
+      </p>
+
+      <div class="grid-3">
+        <div class="mini-card" style="border-top:4px solid var(--teal);">
+          <strong style="color:var(--teal);">1. SGD + Momentum (Heavy Ball)</strong>
+          <div class="math-block teal-math" style="font-size:0.96rem; padding:0.65rem;">
+            v<sub>t</sub> = βv<sub>t−1</sub> + (1 − β)∇J<br />
+            θ<sub>t+1</sub> = θ<sub>t</sub> − ηv<sub>t</sub>
+          </div>
+          <p style="font-size:0.85rem;">Accumulates a velocity vector (<span class="math-inline">β ≈ 0.9</span>). Cancels out vertical zig-zags while accelerating steadily down the valley.</p>
+        </div>
+
+        <div class="mini-card" style="border-top:4px solid var(--coral);">
+          <strong style="color:var(--coral);">2. RMSprop (Adaptive Step Sizes)</strong>
+          <div class="math-block coral-math" style="font-size:0.96rem; padding:0.65rem;">
+            s<sub>t</sub> = βs<sub>t−1</sub> + (1 − β)(∇J)²<br />
+            θ<sub>t+1</sub> = θ<sub>t</sub> − <span class="frac"><span class="num">η</span><span class="den">√(s<sub>t</sub> + ε)</span></span>∇J
+          </div>
+          <p style="font-size:0.85rem;">Divides the learning rate by the root-mean-square of recent gradients—shrinking steps on steep walls and boosting steps on flat slopes.</p>
+        </div>
+
+        <div class="mini-card" style="border-top:4px solid var(--indigo);">
+          <strong style="color:var(--indigo);">3. Adam (Momentum + RMSprop)</strong>
+          <div class="math-block" style="font-size:0.96rem; padding:0.65rem;">
+            θ<sub>t+1</sub> = θ<sub>t</sub> − <span class="frac"><span class="num">η</span><span class="den">√(ŝ<sub>t</sub>) + ε</span></span> m̂<sub>t</sub>
+          </div>
+          <p style="font-size:0.85rem;">Combines Momentum (<span class="math-inline">m̂<sub>t</sub></span>) and RMSprop (<span class="math-inline">ŝ<sub>t</sub></span>) with bias correction—the exact optimizer used in <code>Adam(1e-3)</code> &amp; <code>Adam(1e-5)</code> for our ResNet50 lab!</p>
+        </div>
+      </div>
+
+      <!-- Interactive Narrow Ravine Optimizer Race -->
+      <div class="sim-box purple-box">
+        <div class="pill-row">
+          <strong style="color:var(--purple); font-size:1rem;">🏁 Interactive Narrow Ravine Optimizer Race</strong>
+          <div class="pill-group">
+            <button id="race-start-btn" type="button" class="action-btn">▶ Start Race</button>
+            <button id="race-step-btn" type="button" class="action-btn secondary-btn">⏭ Step</button>
+            <button id="race-reset-btn" type="button" class="action-btn secondary-btn">↺ Reset</button>
+          </div>
+        </div>
+
+        <div class="canvas-card">
+          <canvas id="race-canvas" width="900" height="300" aria-label="2D Narrow Ravine Optimizer Race comparing Vanilla SGD, Momentum, and Adam"></canvas>
+        </div>
+
+        <div class="telemetry-grid">
+          <div class="tele-card" style="border-top:4px solid #e11d48;">
+            <div class="tele-lbl">Vanilla SGD</div>
+            <div id="race-sgd-stat" class="tele-val" style="color:#e11d48;">Step 0 • Loss 18.20</div>
+          </div>
+          <div class="tele-card" style="border-top:4px solid #0d9488;">
+            <div class="tele-lbl">SGD + Momentum</div>
+            <div id="race-mom-stat" class="tele-val" style="color:#0d9488;">Step 0 • Loss 18.20</div>
+          </div>
+          <div class="tele-card" style="border-top:4px solid #4f46e5;">
+            <div class="tele-lbl">Adam Optimizer</div>
+            <div id="race-adam-stat" class="tele-val" style="color:#4f46e5;">Step 0 • Loss 18.20</div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ================================================================= -->
+    <!-- SECTION 6: COMPLETE STEP-BY-STEP NUMERICAL BOARD EXAMPLE          -->
+    <!-- ================================================================= -->
+    <section id="board-ex" class="sec-card accent-emerald">
+      <div class="sec-head">
+        <span class="sec-num">Section 6</span>
+        <h2 class="sec-title">Complete Step-by-Step Numerical Board Example</h2>
+      </div>
+
+      <p>
+        Let us trace <strong>one complete forward + backward gradient descent update</strong> by hand on the classroom board for a single linear neuron <span class="math-inline">ŷ = w·x + b</span>:
+      </p>
+
+      <div class="callout emerald">
+        <div class="callout-title">📋 Given Problem Setup</div>
+        Training sample: <span class="math-inline">(x = 2, y = 5)</span> &nbsp;|&nbsp;
+        Initial parameters: <span class="math-inline">w = 0.5, b = 0.0</span> &nbsp;|&nbsp;
+        Learning rate: <span class="math-inline">η = 0.1</span> &nbsp;|&nbsp;
+        Loss function: <span class="math-inline">J(w, b) = ½(ŷ − y)²</span>
+      </div>
+
+      <div class="board-grid">
+        <div class="board-step">
+          <span class="board-step-tag">Step 1 · Forward Pass (Prediction)</span>
+          <div class="math-block" style="font-size:1.05rem;">ŷ = w·x + b = (0.5)(2) + 0.0 = <strong>1.0</strong></div>
+          <p style="font-size:0.86rem;">The model predicts <strong>1.0</strong> when the true target is <strong>5.0</strong> (error of −4.0).</p>
+        </div>
+
+        <div class="board-step">
+          <span class="board-step-tag">Step 2 · Compute Initial MSE Loss</span>
+          <div class="math-block coral-math" style="font-size:1.05rem;">J = ½(ŷ − y)² = ½(1.0 − 5.0)² = ½(16) = <strong>8.0</strong></div>
+          <p style="font-size:0.86rem;">Our starting loss before learning is <strong>8.0</strong>.</p>
+        </div>
+
+        <div class="board-step">
+          <span class="board-step-tag">Step 3 · Compute Partial Gradients</span>
+          <div class="math-block teal-math" style="font-size:1.02rem;">
+            <span class="frac"><span class="num">∂J</span><span class="den">∂w</span></span> = (ŷ − y)·x = (−4)(2) = <strong>−8.0</strong><br />
+            <span class="frac"><span class="num">∂J</span><span class="den">∂b</span></span> = (ŷ − y)·1 = (−4)(1) = <strong>−4.0</strong>
+          </div>
+        </div>
+
+        <div class="board-step">
+          <span class="board-step-tag">Step 4 · Apply Gradient Descent Update (η = 0.1)</span>
+          <div class="math-block" style="font-size:1.02rem;">
+            w<sub>new</sub> = 0.5 − (0.1)(−8.0) = 0.5 + 0.8 = <strong>1.3</strong><br />
+            b<sub>new</sub> = 0.0 − (0.1)(−4.0) = 0.0 + 0.4 = <strong>0.4</strong>
+          </div>
+        </div>
+
+        <div class="board-step" style="grid-column: 1 / -1; background:var(--emerald-soft); border-color:#6ee7b7;">
+          <span class="board-step-tag" style="color:#047857;">Step 5 · Verify New Prediction &amp; 75% Loss Drop!</span>
+          <div class="math-block teal-math" style="font-size:1.1rem;">
+            ŷ<sub>new</sub> = (1.3)(2) + 0.4 = <strong>3.0</strong> &nbsp;⇒&nbsp;
+            J<sub>new</sub> = ½(3.0 − 5.0)² = ½(4) = <strong>2.0</strong> &nbsp;
+            <span style="color:#047857; font-weight:900;">(Loss dropped from 8.0 → 2.0, a 75% reduction in 1 step!)</span>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ================================================================= -->
+    <!-- SECTION 7: TENSORFLOW / KERAS CODE & LEARNING RATE SCHEDULES      -->
+    <!-- ================================================================= -->
+    <section id="keras-code" class="sec-card accent-indigo">
+      <div class="sec-head">
+        <span class="sec-num">Section 7</span>
+        <h2 class="sec-title">TensorFlow / Keras Optimizers &amp; Learning Rate Schedules</h2>
+      </div>
+
+      <div class="code-shell">
+        <div class="code-topbar">
+          <div class="code-dots">
+            <span style="background:#ef4444;"></span>
+            <span style="background:#f59e0b;"></span>
+            <span style="background:#10b981;"></span>
+            <span class="code-filename">optimizers_and_lr_schedule.py</span>
+          </div>
+          <button id="copy-code-btn" type="button" class="copy-code-btn">Copy Code</button>
+        </div>
+        <pre id="keras-code-block" class="code-body"><span class="tok-kw">import</span> tensorflow <span class="tok-kw">as</span> tf
+<span class="tok-kw">from</span> tensorflow.keras <span class="tok-kw">import</span> optimizers, callbacks
+
+<span class="tok-cmt"># 1. Compare standard Keras optimizers</span>
+sgd_opt      = optimizers.<span class="tok-fn">SGD</span>(learning_rate=<span class="tok-num">0.01</span>)
+momentum_opt = optimizers.<span class="tok-fn">SGD</span>(learning_rate=<span class="tok-num">0.01</span>, momentum=<span class="tok-num">0.9</span>, nesterov=<span class="tok-kw">True</span>)
+adam_opt     = optimizers.<span class="tok-fn">Adam</span>(learning_rate=<span class="tok-num">1e-3</span>, beta_1=<span class="tok-num">0.9</span>, beta_2=<span class="tok-num">0.999</span>)
+
+<span class="tok-cmt"># 2. Compile model with Adam</span>
+model.<span class="tok-fn">compile</span>(
+    optimizer=adam_opt,
+    loss=<span class="tok-str">"sparse_categorical_crossentropy"</span>,
+    metrics=[<span class="tok-str">"accuracy"</span>]
+)
+
+<span class="tok-cmt"># 3. Dynamic Learning Rate Schedule: shrink LR when validation loss plateaus</span>
+lr_scheduler = callbacks.<span class="tok-fn">ReduceLROnPlateau</span>(
+    monitor=<span class="tok-str">"val_loss"</span>,
+    factor=<span class="tok-num">0.2</span>,        <span class="tok-cmt"># multiply LR by 0.2 (e.g., 1e-3 -> 2e-4)</span>
+    patience=<span class="tok-num">3</span>,        <span class="tok-cmt"># wait 3 epochs with no improvement</span>
+    min_lr=<span class="tok-num">1e-6</span>
+)</pre>
+      </div>
+
+      <div class="grid-3">
+        <div class="mini-card" style="border-left:4px solid var(--teal);">
+          <strong style="color:var(--teal);">Why <code>momentum=0.9, nesterov=True</code>?</strong>
+          <p style="font-size:0.86rem;">Nesterov momentum looks ahead at the projected future position before computing the gradient, braking earlier before overshooting a narrow valley.</p>
+        </div>
+
+        <div class="mini-card" style="border-left:4px solid var(--indigo);">
+          <strong style="color:var(--indigo);">Why <code>Adam(learning_rate=1e-3)</code>?</strong>
+          <p style="font-size:0.86rem;">Adam maintains individual adaptive learning rates for every single weight using first-moment (mean) and second-moment (uncentered variance) estimates.</p>
+        </div>
+
+        <div class="mini-card" style="border-left:4px solid var(--coral);">
+          <strong style="color:var(--coral);">Why <code>ReduceLROnPlateau</code>?</strong>
+          <p style="font-size:0.86rem;">Allows fast initial descent with a larger learning rate, then automatically takes 5× smaller steps when approaching the valley floor so the model settles cleanly into the minimum.</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- ================================================================= -->
+    <!-- SECTION 8 & 9: CLASSROOM ASSESSMENT QUIZ & 3 GOLDEN EQUATIONS     -->
+    <!-- ================================================================= -->
+    <section id="quiz" class="sec-card accent-purple">
+      <div class="sec-head">
+        <span class="sec-num">Sections 8 &amp; 9</span>
+        <h2 class="sec-title">Classroom Assessment Quiz &amp; Summary</h2>
+      </div>
+
+      <div class="quiz-header">
+        <span id="quiz-progress" class="quiz-score">0 of 6 answered • Score: 0 / 6</span>
+        <button id="quiz-reset-btn" type="button" class="timer-btn">Reset Quiz</button>
+      </div>
+
+      <div id="quiz-container" class="quiz-list"></div>
+
+      <div class="final-banner">
+        <h3>✨ The 3 Golden Equations Every Student Should Remember</h3>
+        <div class="eq-trio">
+          <div class="eq-card">
+            <div class="eq-formula">θ<sup>(t+1)</sup> = θ<sup>(t)</sup> − η · ∇<sub>θ</sub>J(θ<sup>(t)</sup>)</div>
+            <div class="eq-desc">Vanilla Gradient Descent Update Rule</div>
+          </div>
+          <div class="eq-card">
+            <div class="eq-formula">v<sub>t</sub> = βv<sub>t−1</sub> + (1 − β)∇<sub>θ</sub>J</div>
+            <div class="eq-desc">Momentum Exponential Velocity</div>
+          </div>
+          <div class="eq-card">
+            <div class="eq-formula">θ<sup>(t+1)</sup> = θ<sup>(t)</sup> − <span class="frac"><span class="num">η</span><span class="den">√(ŝ<sub>t</sub>) + ε</span></span> m̂<sub>t</sub></div>
+            <div class="eq-desc">Adaptive Adam Parameter Update</div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <footer class="footer">
+    B.Sc. Computer Science — Semester V • Deep Learning Lecture Notes
+  </footer>
+
+  <!-- =================================================================== -->
+  <!-- PURE VANILLA JAVASCRIPT (Zero External Dependencies)                -->
+  <!-- =================================================================== -->
+  <script>
+    document.addEventListener('DOMContentLoaded', function () {
+      /* -----------------------------------------------------------------
+         1. LIVE STUDY TIMER (Auto-start + Visibility Auto-Pause)
+         ----------------------------------------------------------------- */
+      var timerPill = document.getElementById('study-timer-pill');
+      var timerDisplay = document.getElementById('timer-display');
+      var timerToggleBtn = document.getElementById('timer-toggle-btn');
+      var timerResetBtn = document.getElementById('timer-reset-btn');
+
+      var elapsedSec = 0;
+      var manualPause = false;
+      var tabHidden = document.visibilityState === 'hidden';
+
+      function formatTime(sec) {
+        var h = Math.floor(sec / 3600);
+        var m = Math.floor((sec % 3600) / 60);
+        var s = sec % 60;
+        var mm = String(m).padStart(2, '0');
+        var ss = String(s).padStart(2, '0');
+        return h > 0 ? String(h).padStart(2, '0') + ':' + mm + ':' + ss : mm + ':' + ss;
+      }
+
+      function updateTimerUI() {
+        var paused = manualPause || tabHidden;
+        timerDisplay.textContent = formatTime(elapsedSec);
+        timerPill.classList.toggle('is-paused', paused);
+        timerToggleBtn.textContent = manualPause ? 'Resume' : 'Pause';
+      }
+
+      setInterval(function () {
+        if (!manualPause && !tabHidden) {
+          elapsedSec += 1;
+          timerDisplay.textContent = formatTime(elapsedSec);
+        }
+      }, 1000);
+
+      timerToggleBtn.addEventListener('click', function () {
+        manualPause = !manualPause;
+        updateTimerUI();
+      });
+
+      timerResetBtn.addEventListener('click', function () {
+        elapsedSec = 0;
+        updateTimerUI();
+      });
+
+      document.addEventListener('visibilitychange', function () {
+        tabHidden = document.visibilityState === 'hidden';
+        updateTimerUI();
+      });
+
+      /* -----------------------------------------------------------------
+         2. SECTION 3: INTERACTIVE LEARNING RATE & LOSS LANDSCAPE SIMULATOR
+         ----------------------------------------------------------------- */
+      var lrCanvas = document.getElementById('lr-canvas');
+      var lrCtx = lrCanvas.getContext('2d');
+      var landBtns = document.querySelectorAll('#landscape-pills .pill-btn');
+      var presetBtns = document.querySelectorAll('.preset-btn');
+      var etaSlider = document.getElementById('eta-slider');
+      var etaVal = document.getElementById('eta-val');
+      var lrStepBtn = document.getElementById('lr-step-btn');
+      var lrRunBtn = document.getElementById('lr-run-btn');
+      var lrResetBtn = document.getElementById('lr-reset-btn');
+
+      var teleStep = document.getElementById('tele-step');
+      var teleTheta = document.getElementById('tele-theta');
+      var teleGrad = document.getElementById('tele-grad');
+      var teleLoss = document.getElementById('tele-loss');
+      var teleEq = document.getElementById('tele-eq');
+      var lrBadge = document.getElementById('lr-status-badge');
+
+      var landscapes = {
+        bowl: {
+          xMin: -4.2, xMax: 4.2, yMin: -0.5, yMax: 17.5, startX: -3.4,
+          f: function (x) { return x * x; },
+          df: function (x) { return 2 * x; }
+        },
+        steep: {
+          xMin: -2.6, xMax: 2.6, yMin: -0.5, yMax: 16.0, startX: -2.0,
+          f: function (x) { return 3.2 * x * x; },
+          df: function (x) { return 6.4 * x; }
+        },
+        nonconvex: {
+          xMin: -3.2, xMax: 3.4, yMin: -2.5, yMax: 11.0, startX: -2.7,
+          f: function (x) { return 0.55 * x * x + 2.2 * Math.sin(2.1 * x) + 2.3; },
+          df: function (x) { return 1.1 * x + 4.62 * Math.cos(2.1 * x); }
+        }
+      };
+
+      var curLand = 'bowl';
+      var ballTheta = landscapes[curLand].startX;
+      var ballHistory = [ballTheta];
+      var lrTimer = null;
+
+      function stopLrAuto() {
+        if (lrTimer) {
+          clearInterval(lrTimer);
+          lrTimer = null;
+          lrRunBtn.textContent = '▶ Auto-Run';
+        }
+      }
+
+      function resetBall() {
+        stopLrAuto();
+        ballTheta = landscapes[curLand].startX;
+        ballHistory = [ballTheta];
+        renderLrCanvas();
+      }
+
+      function stepBall() {
+        var spec = landscapes[curLand];
+        var eta = parseFloat(etaSlider.value);
+        if (Math.abs(ballTheta) > 25) {
+          stopLrAuto();
+          return;
+        }
+        var g = spec.df(ballTheta);
+        ballTheta = ballTheta - eta * g;
+        ballHistory.push(ballTheta);
+        if (ballHistory.length > 35) ballHistory.shift();
+        renderLrCanvas();
+        if (Math.abs(g) < 0.005 || Math.abs(ballTheta) > 25) {
+          stopLrAuto();
+        }
+      }
+
+      function renderLrCanvas() {
+        var spec = landscapes[curLand];
+        var eta = parseFloat(etaSlider.value);
+        etaVal.textContent = eta.toFixed(2);
+
+        var g = spec.df(ballTheta);
+        var loss = spec.f(ballTheta);
+        var nextTheta = ballTheta - eta * g;
+
+        teleStep.textContent = String(ballHistory.length - 1);
+        teleTheta.textContent = ballTheta.toFixed(3);
+        teleGrad.textContent = g.toFixed(3);
+        teleLoss.textContent = loss.toFixed(3);
+        teleEq.textContent = 'θ_new = ' + ballTheta.toFixed(3) + ' − ' + eta.toFixed(2) + ' × (' + g.toFixed(3) + ') = ' + nextTheta.toFixed(3);
+
+        // Status badge classification
+        var diverged = Math.abs(ballTheta) > spec.xMax * 1.15;
+        var oscillating = ballHistory.length >= 3 &&
+          ((ballHistory[ballHistory.length - 1] - ballHistory[ballHistory.length - 2]) *
+           (ballHistory[ballHistory.length - 2] - ballHistory[ballHistory.length - 3]) < 0);
+
+        if (diverged) {
+          lrBadge.className = 'status-badge bad';
+          lrBadge.textContent = 'Diverging! (Overshot the Valley)';
+        } else if (eta <= 0.05) {
+          lrBadge.className = 'status-badge warn';
+          lrBadge.textContent = 'Too Slow (Tiny Steps)';
+        } else if (oscillating && eta >= 0.8) {
+          lrBadge.className = 'status-badge warn';
+          lrBadge.textContent = 'Oscillating (Bouncing Across Walls)';
+        } else {
+          lrBadge.className = 'status-badge good';
+          lrBadge.textContent = 'Smooth Convergence';
+        }
+
+        // Draw Canvas
+        var W = lrCanvas.width;
+        var H = lrCanvas.height;
+        var pad = 42;
+        var pw = W - pad * 2;
+        var ph = H - pad * 2;
+
+        function mapX(x) { return pad + ((x - spec.xMin) / (spec.xMax - spec.xMin)) * pw; }
+        function mapY(y) { return pad + (1 - (y - spec.yMin) / (spec.yMax - spec.yMin)) * ph; }
+
+        lrCtx.clearRect(0, 0, W, H);
+
+        // Grid
+        lrCtx.strokeStyle = '#f1f5f9';
+        lrCtx.lineWidth = 1;
+        for (var i = 0; i <= 8; i++) {
+          var gx = pad + (i / 8) * pw;
+          lrCtx.beginPath();
+          lrCtx.moveTo(gx, pad);
+          lrCtx.lineTo(gx, pad + ph);
+          lrCtx.stroke();
+        }
+
+        // Axes
+        lrCtx.strokeStyle = '#94a3b8';
+        lrCtx.lineWidth = 1.5;
+        lrCtx.beginPath();
+        lrCtx.moveTo(pad, mapY(0));
+        lrCtx.lineTo(pad + pw, mapY(0));
+        lrCtx.moveTo(mapX(0), pad);
+        lrCtx.lineTo(mapX(0), pad + ph);
+        lrCtx.stroke();
+
+        // Loss Curve
+        lrCtx.strokeStyle = '#4f46e5';
+        lrCtx.lineWidth = 3.5;
+        lrCtx.beginPath();
+        var started = false;
+        for (var x = spec.xMin; x <= spec.xMax + 0.01; x += (spec.xMax - spec.xMin) / 220) {
+          var y = spec.f(x);
+          var cx = mapX(x);
+          var cy = Math.max(pad - 8, Math.min(pad + ph + 8, mapY(y)));
+          if (!started) {
+            lrCtx.moveTo(cx, cy);
+            started = true;
+          } else {
+            lrCtx.lineTo(cx, cy);
+          }
+        }
+        lrCtx.stroke();
+
+        // Trail & Bounce lines
+        if (ballHistory.length > 1) {
+          lrCtx.strokeStyle = 'rgba(249, 115, 22, 0.55)';
+          lrCtx.lineWidth = 2;
+          lrCtx.setLineDash([4, 3]);
+          lrCtx.beginPath();
+          ballHistory.forEach(function (hx, idx) {
+            var cx = Math.max(pad, Math.min(pad + pw, mapX(hx)));
+            var cy = Math.max(pad, Math.min(pad + ph, mapY(spec.f(hx))));
+            if (idx === 0) lrCtx.moveTo(cx, cy);
+            else lrCtx.lineTo(cx, cy);
+          });
+          lrCtx.stroke();
+          lrCtx.setLineDash([]);
+
+          ballHistory.slice(0, -1).forEach(function (hx) {
+            var cx = Math.max(pad, Math.min(pad + pw, mapX(hx)));
+            var cy = Math.max(pad, Math.min(pad + ph, mapY(spec.f(hx))));
+            lrCtx.beginPath();
+            lrCtx.arc(cx, cy, 4.5, 0, Math.PI * 2);
+            lrCtx.fillStyle = 'rgba(249, 115, 22, 0.65)';
+            lrCtx.fill();
+          });
+        }
+
+        // Tangent Slope Line at current ball
+        var clampedX = Math.max(spec.xMin, Math.min(spec.xMax, ballTheta));
+        var bx = mapX(clampedX);
+        var by = Math.max(pad, Math.min(pad + ph, mapY(spec.f(clampedX))));
+
+        var dx = 0.65;
+        var tx1 = mapX(clampedX - dx);
+        var ty1 = mapY(spec.f(clampedX) - g * dx);
+        var tx2 = mapX(clampedX + dx);
+        var ty2 = mapY(spec.f(clampedX) + g * dx);
+
+        lrCtx.strokeStyle = '#0d9488';
+        lrCtx.lineWidth = 2.5;
+        lrCtx.beginPath();
+        lrCtx.moveTo(tx1, ty1);
+        lrCtx.lineTo(tx2, ty2);
+        lrCtx.stroke();
+
+        // Current Parameter Ball
+        lrCtx.beginPath();
+        lrCtx.arc(bx, by, 13, 0, Math.PI * 2);
+        lrCtx.fillStyle = 'rgba(249, 115, 22, 0.25)';
+        lrCtx.fill();
+
+        lrCtx.beginPath();
+        lrCtx.arc(bx, by, 7.5, 0, Math.PI * 2);
+        lrCtx.fillStyle = '#f97316';
+        lrCtx.fill();
+        lrCtx.lineWidth = 2.5;
+        lrCtx.strokeStyle = '#ffffff';
+        lrCtx.stroke();
+      }
+
+      landBtns.forEach(function (btn) {
+        btn.addEventListener('click', function () {
+          curLand = btn.getAttribute('data-land');
+          landBtns.forEach(function (b) { b.classList.remove('active'); });
+          btn.classList.add('active');
+          resetBall();
+        });
+      });
+
+      presetBtns.forEach(function (btn) {
+        btn.addEventListener('click', function () {
+          etaSlider.value = btn.getAttribute('data-eta');
+          resetBall();
+        });
+      });
+
+      etaSlider.addEventListener('input', renderLrCanvas);
+      lrStepBtn.addEventListener('click', stepBall);
+      lrResetBtn.addEventListener('click', resetBall);
+      lrRunBtn.addEventListener('click', function () {
+        if (lrTimer) {
+          stopLrAuto();
+        } else {
+          lrRunBtn.textContent = '⏸ Pause';
+          lrTimer = setInterval(stepBall, 360);
+        }
+      });
+
+      renderLrCanvas();
+
+      /* -----------------------------------------------------------------
+         3. SECTION 4: 2D ELLIPTICAL CONTOUR VISUALIZER (BGD vs SGD vs MINI)
+         ----------------------------------------------------------------- */
+      var contourCanvas = document.getElementById('contour-canvas');
+      var contourCtx = contourCanvas.getContext('2d');
+      var gdModeBtns = document.querySelectorAll('#gd-mode-pills .pill-btn');
+      var gdReplayBtn = document.getElementById('gd-replay-btn');
+
+      var curGdMode = 'all';
+      var gdAnimId = null;
+      var gdFrame = 0;
+
+      // Precompute smooth deterministic trajectories for clean educational display
+      function buildGdPaths() {
+        var bgd = [];
+        var mini = [];
+        var sgd = [];
+
+        var bx = -3.6, by = 2.4;
+        var mx = -3.6, my = 2.4;
+        var sx = -3.6, sy = 2.4;
+
+        for (var t = 0; t <= 42; t++) {
+          bgd.push({ x: bx, y: by });
+          mini.push({ x: mx, y: my });
+          sgd.push({ x: sx, y: sy });
+
+          // Batch GD: smooth direct steps
+          bx -= 0.085 * bx;
+          by -= 0.16 * by;
+
+          // Mini-Batch GD: slight wobble + fast convergence
+          var mAngle = t * 1.4;
+          mx = mx * 0.90 + 0.09 * Math.cos(mAngle);
+          my = my * 0.83 + 0.09 * Math.sin(mAngle);
+
+          // Stochastic GD: noisy zig-zag around minimum
+          var sAngle = t * 2.3;
+          sx = sx * 0.92 + 0.28 * Math.cos(sAngle) + (Math.sin(t * 5) * 0.14);
+          sy = sy * 0.86 + 0.30 * Math.sin(sAngle) + (Math.cos(t * 4) * 0.14);
+        }
+        return { bgd: bgd, mini: mini, sgd: sgd };
+      }
+
+      var gdPaths = buildGdPaths();
+
+      function drawContourScene(maxIdx) {
+        var W = contourCanvas.width;
+        var H = contourCanvas.height;
+        var cx = W / 2;
+        var cy = H / 2;
+
+        contourCtx.clearRect(0, 0, W, H);
+
+        // Draw Elliptical Loss Contours
+        var rings = [
+          { rx: 390, ry: 145, fill: '#eef2ff' },
+          { rx: 310, ry: 115, fill: '#e0e7ff' },
+          { rx: 230, ry: 85,  fill: '#f0fdfa' },
+          { rx: 150, ry: 55,  fill: '#ccfbf1' },
+          { rx: 75,  ry: 28,  fill: '#d1fae5' }
+        ];
+
+        rings.forEach(function (r) {
+          contourCtx.beginPath();
+          contourCtx.ellipse(cx, cy, r.rx, r.ry, 0, 0, Math.PI * 2);
+          contourCtx.fillStyle = r.fill;
+          contourCtx.fill();
+          contourCtx.lineWidth = 1.5;
+          contourCtx.strokeStyle = '#cbd5e1';
+          contourCtx.stroke();
+        });
+
+        // Global Minimum Star/Target at Center
+        contourCtx.beginPath();
+        contourCtx.arc(cx, cy, 8, 0, Math.PI * 2);
+        contourCtx.fillStyle = '#10b981';
+        contourCtx.fill();
+        contourCtx.lineWidth = 2.5;
+        contourCtx.strokeStyle = '#ffffff';
+        contourCtx.stroke();
+        contourCtx.fillStyle = '#065f46';
+        contourCtx.font = 'bold 12px sans-serif';
+        contourCtx.textAlign = 'center';
+        contourCtx.fillText('Global Minimum θ*', cx, cy + 22);
+
+        function mapPt(pt) {
+          return { x: cx + pt.x * 92, y: cy - pt.y * 52 };
+        }
+
+        function drawPath(arr, color, label, offsetY) {
+          var limit = Math.min(arr.length, maxIdx + 1);
+          if (limit < 1) return;
+
+          contourCtx.strokeStyle = color;
+          contourCtx.lineWidth = 3;
+          contourCtx.beginPath();
+          for (var i = 0; i < limit; i++) {
+            var p = mapPt(arr[i]);
+            if (i === 0) contourCtx.moveTo(p.x, p.y);
+            else contourCtx.lineTo(p.x, p.y);
+          }
+          contourCtx.stroke();
+
+          // Step dots
+          for (var i = 0; i < limit; i += 2) {
+            var p = mapPt(arr[i]);
+            contourCtx.beginPath();
+            contourCtx.arc(p.x, p.y, 3.5, 0, Math.PI * 2);
+            contourCtx.fillStyle = color;
+            contourCtx.fill();
+          }
+
+          // Head dot
+          var head = mapPt(arr[limit - 1]);
+          contourCtx.beginPath();
+          contourCtx.arc(head.x, head.y, 7, 0, Math.PI * 2);
+          contourCtx.fillStyle = color;
+          contourCtx.fill();
+          contourCtx.lineWidth = 2;
+          contourCtx.strokeStyle = '#ffffff';
+          contourCtx.stroke();
+
+          // Legend item top-left
+          contourCtx.fillStyle = color;
+          contourCtx.font = 'bold 12px sans-serif';
+          contourCtx.textAlign = 'left';
+          contourCtx.fillText('● ' + label, 22, 26 + offsetY);
+        }
+
+        if (curGdMode === 'all' || curGdMode === 'bgd') {
+          drawPath(gdPaths.bgd, '#4f46e5', 'Batch GD (Smooth, Slow per Epoch)', 0);
+        }
+        if (curGdMode === 'all' || curGdMode === 'mini') {
+          drawPath(gdPaths.mini, '#0d9488', 'Mini-Batch GD (Balanced & GPU-Fast)', 20);
+        }
+        if (curGdMode === 'all' || curGdMode === 'sgd') {
+          drawPath(gdPaths.sgd, '#e11d48', 'Stochastic GD (Noisy Zig-Zag)', 40);
+        }
+      }
+
+      function startGdAnimation() {
+        if (gdAnimId) cancelAnimationFrame(gdAnimId);
+        gdFrame = 0;
+        var tick = 0;
+        function loop() {
+          tick++;
+          if (tick % 3 === 0) gdFrame++;
+          drawContourScene(gdFrame);
+          if (gdFrame < 42) {
+            gdAnimId = requestAnimationFrame(loop);
+          }
+        }
+        loop();
+      }
+
+      gdModeBtns.forEach(function (btn) {
+        btn.addEventListener('click', function () {
+          curGdMode = btn.getAttribute('data-gd');
+          gdModeBtns.forEach(function (b) { b.classList.remove('active'); });
+          btn.classList.add('active');
+          startGdAnimation();
+        });
+      });
+
+      gdReplayBtn.addEventListener('click', function () {
+        gdPaths = buildGdPaths();
+        startGdAnimation();
+      });
+
+      startGdAnimation();
+
+      /* -----------------------------------------------------------------
+         4. SECTION 5: NARROW RAVINE OPTIMIZER RACE (SGD vs MOMENTUM vs ADAM)
+         ----------------------------------------------------------------- */
+      var raceCanvas = document.getElementById('race-canvas');
+      var raceCtx = raceCanvas.getContext('2d');
+      var raceStartBtn = document.getElementById('race-start-btn');
+      var raceStepBtn = document.getElementById('race-step-btn');
+      var raceResetBtn = document.getElementById('race-reset-btn');
+      var raceSgdStat = document.getElementById('race-sgd-stat');
+      var raceMomStat = document.getElementById('race-mom-stat');
+      var raceAdamStat = document.getElementById('race-adam-stat');
+
+      // Narrow Ravine Loss: L(x, y) = 0.25 * x^2 + 6.0 * y^2
+      function ravineLoss(x, y) { return 0.25 * x * x + 6.0 * y * y; }
+      function ravineGrad(x, y) { return { gx: 0.5 * x, gy: 12.0 * y }; }
+
+      var raceState = null;
+      var raceInterval = null;
+
+      function initRace() {
+        if (raceInterval) {
+          clearInterval(raceInterval);
+          raceInterval = null;
+          raceStartBtn.textContent = '▶ Start Race';
+        }
+        raceState = {
+          steps: 0,
+          sgd:  { x: -3.8, y: 1.1, path: [{ x: -3.8, y: 1.1 }] },
+          mom:  { x: -3.8, y: 1.1, vx: 0, vy: 0, path: [{ x: -3.8, y: 1.1 }] },
+          adam: { x: -3.8, y: 1.1, mx: 0, my: 0, vx: 0, vy: 0, t: 0, path: [{ x: -3.8, y: 1.1 }] }
+        };
+        renderRace();
+      }
+
+      function stepRace() {
+        if (raceState.steps >= 45) {
+          if (raceInterval) {
+            clearInterval(raceInterval);
+            raceInterval = null;
+            raceStartBtn.textContent = '▶ Start Race';
+          }
+          return;
+        }
+        raceState.steps += 1;
+
+        // 1. Vanilla SGD (lr = 0.145 -> zig-zags violently along y)
+        var gSgd = ravineGrad(raceState.sgd.x, raceState.sgd.y);
+        raceState.sgd.x -= 0.145 * gSgd.gx;
+        raceState.sgd.y -= 0.145 * gSgd.gy;
+        raceState.sgd.path.push({ x: raceState.sgd.x, y: raceState.sgd.y });
+
+        // 2. SGD + Momentum (lr = 0.08, beta = 0.85)
+        var gMom = ravineGrad(raceState.mom.x, raceState.mom.y);
+        raceState.mom.vx = 0.85 * raceState.mom.vx + 0.15 * gMom.gx;
+        raceState.mom.vy = 0.85 * raceState.mom.vy + 0.15 * gMom.gy;
+        raceState.mom.x -= 0.45 * raceState.mom.vx;
+        raceState.mom.y -= 0.12 * raceState.mom.vy;
+        raceState.mom.path.push({ x: raceState.mom.x, y: raceState.mom.y });
+
+        // 3. Adam (lr = 0.16, beta1 = 0.9, beta2 = 0.999)
+        raceState.adam.t += 1;
+        var t = raceState.adam.t;
+        var gAdam = ravineGrad(raceState.adam.x, raceState.adam.y);
+        raceState.adam.mx = 0.9 * raceState.adam.mx + 0.1 * gAdam.gx;
+        raceState.adam.my = 0.9 * raceState.adam.my + 0.1 * gAdam.gy;
+        raceState.adam.vx = 0.999 * raceState.adam.vx + 0.001 * gAdam.gx * gAdam.gx;
+        raceState.adam.vy = 0.999 * raceState.adam.vy + 0.001 * gAdam.gy * gAdam.gy;
+
+        var mxHat = raceState.adam.mx / (1 - Math.pow(0.9, t));
+        var myHat = raceState.adam.my / (1 - Math.pow(0.9, t));
+        var vxHat = raceState.adam.vx / (1 - Math.pow(0.999, t));
+        var vyHat = raceState.adam.vy / (1 - Math.pow(0.999, t));
+
+        raceState.adam.x -= (0.16 * mxHat) / (Math.sqrt(vxHat) + 1e-8);
+        raceState.adam.y -= (0.16 * myHat) / (Math.sqrt(vyHat) + 1e-8);
+        raceState.adam.path.push({ x: raceState.adam.x, y: raceState.adam.y });
+
+        renderRace();
+      }
+
+      function renderRace() {
+        var W = raceCanvas.width;
+        var H = raceCanvas.height;
+        var goalX = W - 95;
+        var cy = H / 2;
+
+        function mapX(x) { return goalX + x * 185; }
+        function mapY(y) { return cy - y * 95; }
+
+        raceCtx.clearRect(0, 0, W, H);
+
+        // Draw Elongated Narrow Ravine Contours
+        [
+          { rx: 760, ry: 132, fill: '#f5f3ff' },
+          { rx: 560, ry: 95,  fill: '#eef2ff' },
+          { rx: 370, ry: 60,  fill: '#f0fdfa' },
+          { rx: 190, ry: 30,  fill: '#ccfbf1' },
+          { rx: 70,  ry: 13,  fill: '#d1fae5' }
+        ].forEach(function (r) {
+          raceCtx.beginPath();
+          raceCtx.ellipse(goalX, cy, r.rx, r.ry, 0, 0, Math.PI * 2);
+          raceCtx.fillStyle = r.fill;
+          raceCtx.fill();
+          raceCtx.strokeStyle = '#cbd5e1';
+          raceCtx.lineWidth = 1.2;
+          raceCtx.stroke();
+        });
+
+        // Goal Target
+        raceCtx.beginPath();
+        raceCtx.arc(goalX, cy, 8, 0, Math.PI * 2);
+        raceCtx.fillStyle = '#10b981';
+        raceCtx.fill();
+        raceCtx.strokeStyle = '#ffffff';
+        raceCtx.lineWidth = 2.5;
+        raceCtx.stroke();
+        raceCtx.fillStyle = '#065f46';
+        raceCtx.font = 'bold 12px sans-serif';
+        raceCtx.textAlign = 'center';
+        raceCtx.fillText('Minimum', goalX, cy + 22);
+
+        function drawRacer(path, color) {
+          raceCtx.strokeStyle = color;
+          raceCtx.lineWidth = 3;
+          raceCtx.beginPath();
+          path.forEach(function (pt, idx) {
+            var px = mapX(pt.x);
+            var py = mapY(pt.y);
+            if (idx === 0) raceCtx.moveTo(px, py);
+            else raceCtx.lineTo(px, py);
+          });
+          raceCtx.stroke();
+
+          var last = path[path.length - 1];
+          raceCtx.beginPath();
+          raceCtx.arc(mapX(last.x), mapY(last.y), 7, 0, Math.PI * 2);
+          raceCtx.fillStyle = color;
+          raceCtx.fill();
+          raceCtx.strokeStyle = '#ffffff';
+          raceCtx.lineWidth = 2;
+          raceCtx.stroke();
+        }
+
+        drawRacer(raceState.sgd.path, '#e11d48');
+        drawRacer(raceState.mom.path, '#0d9488');
+        drawRacer(raceState.adam.path, '#4f46e5');
+
+        var lSgd = ravineLoss(raceState.sgd.x, raceState.sgd.y);
+        var lMom = ravineLoss(raceState.mom.x, raceState.mom.y);
+        var lAdam = ravineLoss(raceState.adam.x, raceState.adam.y);
+
+        raceSgdStat.textContent = 'Step ' + raceState.steps + ' • Loss ' + lSgd.toFixed(2);
+        raceMomStat.textContent = 'Step ' + raceState.steps + ' • Loss ' + lMom.toFixed(2);
+        raceAdamStat.textContent = 'Step ' + raceState.steps + ' • Loss ' + lAdam.toFixed(2);
+      }
+
+      raceStartBtn.addEventListener('click', function () {
+        if (raceInterval) {
+          clearInterval(raceInterval);
+          raceInterval = null;
+          raceStartBtn.textContent = '▶ Start Race';
+        } else {
+          if (raceState.steps >= 45) initRace();
+          raceStartBtn.textContent = '⏸ Pause Race';
+          raceInterval = setInterval(stepRace, 130);
+        }
+      });
+
+      raceStepBtn.addEventListener('click', stepRace);
+      raceResetBtn.addEventListener('click', initRace);
+      initRace();
+
+      /* -----------------------------------------------------------------
+         5. SECTION 7: COPY CODE BUTTON
+         ----------------------------------------------------------------- */
+      var copyCodeBtn = document.getElementById('copy-code-btn');
+      var codeBlock = document.getElementById('keras-code-block');
+      var copyTimer = null;
+
+      copyCodeBtn.addEventListener('click', function () {
+        var text = codeBlock.textContent;
+        var ta = document.createElement('textarea');
+        ta.value = text;
+        ta.setAttribute('readonly', '');
+        ta.style.position = 'fixed';
+        ta.style.opacity = '0';
+        document.body.appendChild(ta);
+        ta.select();
+        try {
+          document.execCommand('copy');
+          copyCodeBtn.textContent = 'Copied!';
+          copyCodeBtn.classList.add('copied');
+          clearTimeout(copyTimer);
+          copyTimer = setTimeout(function () {
+            copyCodeBtn.textContent = 'Copy Code';
+            copyCodeBtn.classList.remove('copied');
+          }, 2000);
+        } catch (e) {
+          copyCodeBtn.textContent = 'Select & Copy';
+        }
+        document.body.removeChild(ta);
+      });
+
+      /* -----------------------------------------------------------------
+         6. SECTION 8: INTERACTIVE 6-QUESTION CLASSROOM QUIZ
+         ----------------------------------------------------------------- */
+      var quizData = [
+        {
+          q: '1. Why do we subtract the gradient (θ_new = θ − η·∇J) in the Gradient Descent update rule?',
+          opts: [
+            'Because the gradient vector points in the direction of steepest uphill ascent, so subtracting it moves downhill',
+            'Because gradients are always negative numbers',
+            'To increase the loss function as quickly as possible',
+            'To randomly shuffle the training dataset'
+          ],
+          ans: 0,
+          exp: 'The gradient ∇J points uphill toward maximum loss; moving in the opposite direction (−∇J) minimizes the loss.'
+        },
+        {
+          q: '2. What happens during training if the learning rate (η) is set far too high?',
+          opts: [
+            'The model converges in 1 step with zero error',
+            'The parameter steps overshoot the valley floor, causing wild oscillations or divergence',
+            'The weights freeze and never update',
+            'Batch size automatically doubles'
+          ],
+          ans: 1,
+          exp: 'A huge learning rate leaps past the minimum onto the opposite wall, causing loss to bounce or explode.'
+        },
+        {
+          q: '3. Which Gradient Descent variant is the industry standard for training deep neural networks on GPUs?',
+          opts: [
+            'Full Batch Gradient Descent (all N samples)',
+            'Pure Stochastic Gradient Descent (1 sample)',
+            'Mini-Batch Gradient Descent (e.g., 32, 64, or 128 samples)',
+            'Zero-Gradient Descent'
+          ],
+          ans: 2,
+          exp: 'Mini-Batch GD combines fast parallel matrix multiplication on GPUs with steady, low-variance gradient updates.'
+        },
+        {
+          q: '4. How does SGD + Momentum improve training in narrow, elongated loss ravines?',
+          opts: [
+            'It removes all hidden layers from the network',
+            'It accumulates an exponentially weighted moving average of past gradients, canceling vertical zig-zags and accelerating along the valley',
+            'It sets the learning rate to 0 after 5 epochs',
+            'It replaces Softmax with Binary Step'
+          ],
+          ans: 1,
+          exp: 'Opposite vertical oscillations cancel out in the velocity sum while consistent downhill gradients reinforce each other.'
+        },
+        {
+          q: '5. Which two optimization ideas does the Adam optimizer combine?',
+          opts: [
+            'Dropout and Data Augmentation',
+            'L1 Lasso and Early Stopping',
+            'Momentum (first moment of gradients) and RMSprop (adaptive per-parameter scaling)',
+            'Binary Step and Sigmoid'
+          ],
+          ans: 2,
+          exp: 'Adam tracks both the exponentially decaying average of past gradients (Momentum) and squared gradients (RMSprop) with bias correction.'
+        },
+        {
+          q: '6. Given w = 2.0, gradient ∂J/∂w = 3.0, and learning rate η = 0.1, what is the updated weight w_new?',
+          opts: ['2.3', '1.7', '0.6', '1.9'],
+          ans: 1,
+          exp: 'w_new = w − η·(∂J/∂w) = 2.0 − (0.1)(3.0) = 2.0 − 0.3 = 1.7.'
+        }
+      ];
+
+      var quizContainer = document.getElementById('quiz-container');
+      var quizProgress = document.getElementById('quiz-progress');
+      var quizResetBtn = document.getElementById('quiz-reset-btn');
+      var answered = 0;
+      var score = 0;
+
+      function renderQuiz() {
+        answered = 0;
+        score = 0;
+        quizProgress.textContent = '0 of 6 answered • Score: 0 / 6';
+        quizContainer.innerHTML = '';
+
+        quizData.forEach(function (item) {
+          var card = document.createElement('div');
+          card.className = 'quiz-item';
+
+          var qTitle = document.createElement('div');
+          qTitle.className = 'quiz-q';
+          qTitle.textContent = item.q;
+          card.appendChild(qTitle);
+
+          var optsWrap = document.createElement('div');
+          optsWrap.className = 'quiz-opts';
+
+          var fb = document.createElement('div');
+          fb.className = 'quiz-feedback';
+
+          item.opts.forEach(function (optText, idx) {
+            var btn = document.createElement('button');
+            btn.type = 'button';
+            btn.className = 'quiz-opt';
+            btn.textContent = optText;
+
+            btn.addEventListener('click', function () {
+              var allBtns = optsWrap.querySelectorAll('.quiz-opt');
+              allBtns.forEach(function (b, bIdx) {
+                b.disabled = true;
+                if (bIdx === item.ans) b.classList.add('correct');
+              });
+
+              answered += 1;
+              if (idx === item.ans) {
+                score += 1;
+                fb.textContent = '✅ Correct! ' + item.exp;
+                fb.className = 'quiz-feedback show ok';
+              } else {
+                btn.classList.add('wrong');
+                fb.textContent = '❌ Not quite. ' + item.exp;
+                fb.className = 'quiz-feedback show err';
+              }
+              quizProgress.textContent = answered + ' of 6 answered • Score: ' + score + ' / 6';
+            });
+
+            optsWrap.appendChild(btn);
+          });
+
+          card.appendChild(optsWrap);
+          card.appendChild(fb);
+          quizContainer.appendChild(card);
+        });
+      }
+
+      quizResetBtn.addEventListener('click', renderQuiz);
+      renderQuiz();
+    });
+  </script>
+</body>
+</html>
