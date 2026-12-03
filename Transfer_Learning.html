@@ -1,0 +1,2622 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Transfer Learning — Theory &amp; Mathematics | B.Sc. CS (Sem V)</title>
+  <style>
+    /* =====================================================================
+       DESIGN TOKENS & RESET (Zero External Dependencies)
+       ===================================================================== */
+    :root {
+      --bg-page: #f5f7fb;
+      --bg-card: #ffffff;
+      --bg-subtle: #f1f5f9;
+      --text-main: #0f172a;
+      --text-muted: #475569;
+      --text-light: #64748b;
+      --border: #e2e8f0;
+      --indigo: #4f46e5;
+      --indigo-soft: #eef2ff;
+      --teal: #0d9488;
+      --teal-soft: #f0fdfa;
+      --coral: #f97316;
+      --coral-soft: #fff7ed;
+      --amber: #d97706;
+      --amber-soft: #fffbeb;
+      --emerald: #059669;
+      --emerald-soft: #ecfdf5;
+      --purple: #7c3aed;
+      --purple-soft: #f5f3ff;
+      --rose: #e11d48;
+      --rose-soft: #fff1f2;
+      --radius-sm: 8px;
+      --radius-md: 14px;
+      --radius-lg: 20px;
+      --radius-pill: 999px;
+      --shadow-sm: 0 2px 8px rgba(15, 23, 42, 0.05);
+      --shadow-md: 0 8px 24px rgba(15, 23, 42, 0.08);
+      --font-sans: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+      --font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      --font-math: 'Cambria Math', 'STIX Two Math', Georgia, 'Times New Roman', serif;
+    }
+
+    *, *::before, *::after {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    html {
+      scroll-behavior: smooth;
+      scroll-padding-top: 84px;
+    }
+
+    body {
+      font-family: var(--font-sans);
+      background-color: var(--bg-page);
+      color: var(--text-main);
+      line-height: 1.65;
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    /* =====================================================================
+       STICKY TOP NAVIGATION BAR
+       ===================================================================== */
+    .navbar {
+      position: sticky;
+      top: 0;
+      z-index: 200;
+      background: rgba(255, 255, 255, 0.94);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      border-bottom: 1px solid var(--border);
+      box-shadow: 0 2px 12px rgba(15, 23, 42, 0.05);
+    }
+
+    .nav-inner {
+      max-width: 1200px;
+      margin: 0 auto;
+      padding: 0.65rem 1.25rem;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.75rem;
+      flex-wrap: wrap;
+    }
+
+    .nav-left {
+      display: flex;
+      align-items: center;
+      gap: 0.65rem;
+      flex-wrap: wrap;
+    }
+
+    .back-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.35rem;
+      padding: 0.42rem 0.85rem;
+      border-radius: var(--radius-pill);
+      background: var(--indigo-soft);
+      color: var(--indigo);
+      font-size: 0.82rem;
+      font-weight: 700;
+      text-decoration: none;
+      border: 1px solid #c7d2fe;
+      transition: all 0.15s ease;
+    }
+
+    .back-btn:hover {
+      background: var(--indigo);
+      color: #ffffff;
+      border-color: var(--indigo);
+    }
+
+    .nav-badge {
+      font-size: 0.78rem;
+      font-weight: 800;
+      color: var(--teal);
+      background: var(--teal-soft);
+      border: 1px solid #99f6e4;
+      padding: 0.35rem 0.75rem;
+      border-radius: var(--radius-pill);
+      letter-spacing: 0.01em;
+    }
+
+    .nav-links {
+      display: flex;
+      align-items: center;
+      gap: 0.25rem;
+      flex-wrap: wrap;
+    }
+
+    .nav-links a {
+      text-decoration: none;
+      color: var(--text-muted);
+      font-size: 0.8rem;
+      font-weight: 700;
+      padding: 0.38rem 0.62rem;
+      border-radius: 8px;
+      transition: background 0.15s ease, color 0.15s ease;
+    }
+
+    .nav-links a:hover {
+      background: var(--bg-subtle);
+      color: var(--indigo);
+    }
+
+    /* Live Study Timer Pill */
+    .timer-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.45rem;
+      padding: 0.3rem 0.4rem 0.3rem 0.72rem;
+      border-radius: var(--radius-pill);
+      background: linear-gradient(135deg, #eef2ff 0%, #f0fdfa 60%, #fff7ed 100%);
+      border: 1.5px solid #c7d2fe;
+      box-shadow: var(--shadow-sm);
+    }
+
+    .timer-status {
+      display: flex;
+      align-items: center;
+      gap: 0.4rem;
+    }
+
+    .live-dot-wrap {
+      position: relative;
+      width: 10px;
+      height: 10px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .live-dot-ping {
+      position: absolute;
+      width: 100%;
+      height: 100%;
+      border-radius: 50%;
+      background-color: #10b981;
+      opacity: 0.7;
+      animation: pulse-ring 1.5s cubic-bezier(0.215, 0.61, 0.355, 1) infinite;
+    }
+
+    .live-dot-core {
+      position: relative;
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background-color: #10b981;
+    }
+
+    .timer-pill.is-paused .live-dot-ping {
+      display: none;
+    }
+
+    .timer-pill.is-paused .live-dot-core {
+      background-color: #f59e0b;
+    }
+
+    @keyframes pulse-ring {
+      0% { transform: scale(0.8); opacity: 0.8; }
+      80%, 100% { transform: scale(2.1); opacity: 0; }
+    }
+
+    .timer-value {
+      font-family: var(--font-mono);
+      font-size: 0.88rem;
+      font-weight: 800;
+      color: var(--text-main);
+      font-variant-numeric: tabular-nums;
+      min-width: 48px;
+      text-align: center;
+    }
+
+    .timer-btn {
+      border: 1px solid #cbd5e1;
+      background: #ffffff;
+      color: var(--text-main);
+      font-family: var(--font-sans);
+      font-size: 0.72rem;
+      font-weight: 700;
+      padding: 0.28rem 0.58rem;
+      border-radius: var(--radius-pill);
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+
+    .timer-btn:hover {
+      background: var(--indigo);
+      color: #ffffff;
+      border-color: var(--indigo);
+    }
+
+    .timer-btn.reset-btn:hover {
+      background: var(--coral);
+      color: #ffffff;
+      border-color: var(--coral);
+    }
+
+    /* =====================================================================
+       MAIN CONTAINER & SECTION CARDS
+       ===================================================================== */
+    .container {
+      width: 100%;
+      max-width: 1120px;
+      margin: 0 auto;
+      padding: 1.75rem 1.25rem 4rem;
+      display: flex;
+      flex-direction: column;
+      gap: 2rem;
+    }
+
+    /* Hero Banner */
+    .hero {
+      position: relative;
+      overflow: hidden;
+      border-radius: var(--radius-lg);
+      padding: 2.5rem 2.25rem;
+      background: linear-gradient(125deg, #4338ca 0%, #0d9488 55%, #f97316 100%);
+      color: #ffffff;
+      box-shadow: 0 14px 36px rgba(79, 70, 229, 0.22);
+    }
+
+    .hero::before, .hero::after {
+      content: '';
+      position: absolute;
+      border-radius: 50%;
+      pointer-events: none;
+    }
+
+    .hero::before {
+      width: 300px;
+      height: 300px;
+      top: -100px;
+      right: -60px;
+      background: rgba(255, 255, 255, 0.14);
+    }
+
+    .hero::after {
+      width: 220px;
+      height: 220px;
+      bottom: -90px;
+      left: -50px;
+      background: rgba(15, 23, 42, 0.16);
+    }
+
+    .hero-inner {
+      position: relative;
+      z-index: 2;
+      max-width: 860px;
+      display: flex;
+      flex-direction: column;
+      gap: 1rem;
+    }
+
+    .hero-pills {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.5rem;
+    }
+
+    .hero-pill {
+      display: inline-flex;
+      align-items: center;
+      padding: 0.3rem 0.8rem;
+      border-radius: var(--radius-pill);
+      background: rgba(255, 255, 255, 0.18);
+      border: 1px solid rgba(255, 255, 255, 0.32);
+      font-size: 0.78rem;
+      font-weight: 700;
+      letter-spacing: 0.02em;
+    }
+
+    .hero h1 {
+      font-size: clamp(1.9rem, 4vw, 2.85rem);
+      font-weight: 900;
+      line-height: 1.15;
+      letter-spacing: -0.025em;
+    }
+
+    .hero p {
+      font-size: 1.03rem;
+      color: rgba(255, 255, 255, 0.94);
+      max-width: 740px;
+    }
+
+    /* Section Card */
+    .sec-card {
+      background: var(--bg-card);
+      border: 1.5px solid var(--border);
+      border-radius: var(--radius-lg);
+      padding: 1.85rem 2rem;
+      box-shadow: var(--shadow-sm);
+      display: flex;
+      flex-direction: column;
+      gap: 1.25rem;
+      border-top: 5px solid var(--indigo);
+    }
+
+    .sec-card.accent-indigo  { border-top-color: var(--indigo); }
+    .sec-card.accent-teal    { border-top-color: var(--teal); }
+    .sec-card.accent-coral   { border-top-color: var(--coral); }
+    .sec-card.accent-amber   { border-top-color: var(--amber); }
+    .sec-card.accent-emerald { border-top-color: var(--emerald); }
+    .sec-card.accent-purple  { border-top-color: var(--purple); }
+    .sec-card.accent-rose    { border-top-color: var(--rose); }
+
+    .sec-head {
+      display: flex;
+      align-items: center;
+      gap: 0.75rem;
+      flex-wrap: wrap;
+    }
+
+    .sec-num {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      padding: 0.28rem 0.72rem;
+      border-radius: var(--radius-pill);
+      font-size: 0.75rem;
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: #ffffff;
+      background: var(--indigo);
+    }
+
+    .accent-teal .sec-num    { background: var(--teal); }
+    .accent-coral .sec-num   { background: var(--coral); }
+    .accent-amber .sec-num   { background: var(--amber); }
+    .accent-emerald .sec-num { background: var(--emerald); }
+    .accent-purple .sec-num  { background: var(--purple); }
+    .accent-rose .sec-num    { background: var(--rose); }
+
+    .sec-title {
+      font-size: 1.45rem;
+      font-weight: 800;
+      color: var(--text-main);
+      letter-spacing: -0.02em;
+    }
+
+    h3.sub-title {
+      font-size: 1.12rem;
+      font-weight: 800;
+      color: var(--text-main);
+      margin-top: 0.35rem;
+    }
+
+    p {
+      color: var(--text-muted);
+      font-size: 0.97rem;
+    }
+
+    strong {
+      color: var(--text-main);
+    }
+
+    /* Callout Boxes */
+    .callout {
+      padding: 1.1rem 1.3rem;
+      border-radius: var(--radius-md);
+      border-left: 5px solid var(--indigo);
+      background: var(--indigo-soft);
+      color: var(--text-main);
+      font-size: 0.96rem;
+    }
+
+    .callout.teal    { border-left-color: var(--teal); background: var(--teal-soft); }
+    .callout.coral   { border-left-color: var(--coral); background: var(--coral-soft); }
+    .callout.amber   { border-left-color: var(--amber); background: var(--amber-soft); }
+    .callout.emerald { border-left-color: var(--emerald); background: var(--emerald-soft); }
+    .callout.purple  { border-left-color: var(--purple); background: var(--purple-soft); }
+    .callout.rose    { border-left-color: var(--rose); background: var(--rose-soft); }
+
+    .callout-title {
+      font-weight: 800;
+      margin-bottom: 0.3rem;
+      display: flex;
+      align-items: center;
+      gap: 0.45rem;
+    }
+
+    /* =====================================================================
+       PURE HTML/CSS MATH RENDERING
+       ===================================================================== */
+    .math-inline {
+      font-family: var(--font-math);
+      font-size: 1.05em;
+      color: #1e293b;
+      background: #f8fafc;
+      padding: 0.08rem 0.38rem;
+      border-radius: 5px;
+      border: 1px solid #e2e8f0;
+      white-space: nowrap;
+    }
+
+    .math-block {
+      font-family: var(--font-math);
+      font-size: 1.22rem;
+      color: var(--text-main);
+      background: linear-gradient(135deg, #f8fafc 0%, #eef2ff 100%);
+      border: 1.5px solid #c7d2fe;
+      border-radius: var(--radius-md);
+      padding: 1rem 1.25rem;
+      text-align: center;
+      overflow-x: auto;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-wrap: wrap;
+      gap: 0.35rem;
+    }
+
+    .math-block.teal-math {
+      background: linear-gradient(135deg, #f8fafc 0%, #f0fdfa 100%);
+      border-color: #99f6e4;
+    }
+
+    .math-block.coral-math {
+      background: linear-gradient(135deg, #f8fafc 0%, #fff7ed 100%);
+      border-color: #fed7aa;
+    }
+
+    .math-block.purple-math {
+      background: linear-gradient(135deg, #f8fafc 0%, #f5f3ff 100%);
+      border-color: #ddd6fe;
+    }
+
+    .frac {
+      display: inline-flex;
+      flex-direction: column;
+      align-items: center;
+      vertical-align: middle;
+      margin: 0 0.2rem;
+      line-height: 1.15;
+    }
+
+    .frac .num {
+      border-bottom: 1.5px solid currentColor;
+      padding: 0 0.25rem 0.1rem;
+    }
+
+    .frac .den {
+      padding: 0.1rem 0.25rem 0;
+    }
+
+    .matrix-wrap {
+      display: inline-flex;
+      align-items: center;
+      vertical-align: middle;
+      margin: 0 0.25rem;
+    }
+
+    .matrix-bracket {
+      font-size: 2.3rem;
+      font-weight: 300;
+      line-height: 1;
+      color: var(--indigo);
+    }
+
+    .matrix-grid {
+      display: inline-grid;
+      grid-template-columns: repeat(2, auto);
+      gap: 0.25rem 0.9rem;
+      padding: 0.15rem 0.45rem;
+      text-align: center;
+      font-size: 1.05rem;
+    }
+
+    .matrix-grid.col1 {
+      grid-template-columns: auto;
+    }
+
+    .argmin {
+      display: inline-flex;
+      flex-direction: column;
+      align-items: center;
+      vertical-align: middle;
+      line-height: 1;
+      margin: 0 0.25rem;
+    }
+
+    .argmin .op {
+      font-size: 1rem;
+      font-style: normal;
+      font-weight: 700;
+    }
+
+    .argmin .sub {
+      font-size: 0.72rem;
+    }
+
+    /* =====================================================================
+       TABLES & GRIDS
+       ===================================================================== */
+    .table-wrap {
+      width: 100%;
+      overflow-x: auto;
+      border-radius: var(--radius-md);
+      border: 1.5px solid var(--border);
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.92rem;
+      min-width: 520px;
+    }
+
+    thead th {
+      background: var(--indigo);
+      color: #ffffff;
+      text-align: left;
+      padding: 0.78rem 1rem;
+      font-weight: 700;
+      font-size: 0.85rem;
+      letter-spacing: 0.02em;
+    }
+
+    table.teal-tbl thead th   { background: var(--teal); }
+    table.purple-tbl thead th { background: var(--purple); }
+    table.coral-tbl thead th  { background: var(--coral); }
+    table.emerald-tbl thead th { background: var(--emerald); }
+
+    tbody td {
+      padding: 0.72rem 1rem;
+      border-top: 1px solid var(--border);
+      color: var(--text-muted);
+      vertical-align: top;
+    }
+
+    tbody tr:nth-child(even) {
+      background: #f8fafc;
+    }
+
+    .grid-2 {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(290px, 1fr));
+      gap: 1.25rem;
+    }
+
+    .grid-3 {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+      gap: 1rem;
+    }
+
+    .grid-4 {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+      gap: 1rem;
+    }
+
+    .mini-card {
+      background: #f8fafc;
+      border: 1.5px solid var(--border);
+      border-radius: var(--radius-md);
+      padding: 1.15rem;
+      display: flex;
+      flex-direction: column;
+      gap: 0.45rem;
+    }
+
+    /* =====================================================================
+       SVG DIAGRAM CONTAINERS
+       ===================================================================== */
+    .svg-box {
+      background: #f8fafc;
+      border: 1.5px solid var(--border);
+      border-radius: var(--radius-md);
+      padding: 1.15rem;
+      text-align: center;
+      overflow-x: auto;
+    }
+
+    .svg-box svg {
+      max-width: 100%;
+      height: auto;
+      display: block;
+      margin: 0 auto;
+    }
+
+    .svg-caption {
+      font-size: 0.84rem;
+      font-weight: 700;
+      color: var(--text-light);
+      margin-top: 0.65rem;
+    }
+
+    /* =====================================================================
+       INTERACTIVE: SEC 3 CNN FEATURE HIERARCHY
+       ===================================================================== */
+    .hierarchy-layout {
+      display: grid;
+      grid-template-columns: minmax(240px, 1fr) minmax(280px, 1.25fr);
+      gap: 1.25rem;
+      align-items: stretch;
+    }
+
+    .layer-stack {
+      display: flex;
+      flex-direction: column;
+      gap: 0.55rem;
+    }
+
+    .layer-btn {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0.8rem 1rem;
+      border-radius: 12px;
+      border: 2px solid var(--border);
+      background: #ffffff;
+      color: var(--text-main);
+      font-family: var(--font-sans);
+      font-size: 0.92rem;
+      font-weight: 700;
+      cursor: pointer;
+      transition: all 0.16s ease;
+      text-align: left;
+    }
+
+    .layer-btn:hover {
+      border-color: var(--teal);
+      transform: translateX(4px);
+    }
+
+    .layer-btn.active {
+      background: linear-gradient(135deg, #0d9488, #4f46e5);
+      color: #ffffff;
+      border-color: transparent;
+      box-shadow: 0 6px 16px rgba(13, 148, 136, 0.25);
+      transform: translateX(6px);
+    }
+
+    .layer-btn .tag-mini {
+      font-size: 0.72rem;
+      padding: 0.18rem 0.55rem;
+      border-radius: var(--radius-pill);
+      background: rgba(15, 23, 42, 0.08);
+    }
+
+    .layer-btn.active .tag-mini {
+      background: rgba(255, 255, 255, 0.22);
+      color: #ffffff;
+    }
+
+    .inspector-panel {
+      background: linear-gradient(145deg, #f0fdfa 0%, #eef2ff 100%);
+      border: 2px solid #99f6e4;
+      border-radius: var(--radius-md);
+      padding: 1.4rem;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      gap: 0.75rem;
+    }
+
+    .inspector-badge {
+      align-self: flex-start;
+      padding: 0.25rem 0.75rem;
+      border-radius: var(--radius-pill);
+      font-size: 0.74rem;
+      font-weight: 800;
+      text-transform: uppercase;
+      background: var(--teal);
+      color: #ffffff;
+    }
+
+    .inspector-panel h4 {
+      font-size: 1.25rem;
+      font-weight: 800;
+      color: var(--text-main);
+    }
+
+    .inspector-chips {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.45rem;
+    }
+
+    .inspector-chip {
+      background: #ffffff;
+      border: 1px solid #cbd5e1;
+      color: var(--indigo);
+      font-size: 0.8rem;
+      font-weight: 700;
+      padding: 0.25rem 0.65rem;
+      border-radius: 8px;
+    }
+
+    /* =====================================================================
+       INTERACTIVE: SEC 5 THREE TYPES OF TRANSFER LEARNING
+       ===================================================================== */
+    .tab-bar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.55rem;
+    }
+
+    .tab-btn {
+      padding: 0.6rem 1.1rem;
+      border-radius: var(--radius-pill);
+      border: 1.5px solid var(--border);
+      background: #ffffff;
+      color: var(--text-muted);
+      font-family: var(--font-sans);
+      font-size: 0.88rem;
+      font-weight: 700;
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+
+    .tab-btn:hover {
+      border-color: var(--coral);
+      color: var(--coral);
+    }
+
+    .tab-btn.active {
+      background: linear-gradient(135deg, #f97316, #e11d48);
+      color: #ffffff;
+      border-color: transparent;
+      box-shadow: 0 4px 12px rgba(249, 115, 22, 0.28);
+    }
+
+    .net-visual {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 0.5rem;
+      flex-wrap: wrap;
+      padding: 1.4rem 1rem;
+      background: #f8fafc;
+      border: 1.5px solid var(--border);
+      border-radius: var(--radius-md);
+    }
+
+    .net-block {
+      width: 132px;
+      padding: 1rem 0.6rem;
+      border-radius: 14px;
+      text-align: center;
+      transition: all 0.3s ease;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 0.35rem;
+      border: 2px solid transparent;
+    }
+
+    .net-block.frozen {
+      background: linear-gradient(145deg, #e0f2fe, #dbeafe);
+      border-color: #38bdf8;
+      color: #0369a1;
+      box-shadow: 0 4px 12px rgba(56, 189, 248, 0.18);
+    }
+
+    .net-block.trainable {
+      background: linear-gradient(145deg, #ffedd5, #fee2e2);
+      border-color: #f97316;
+      color: #c2410c;
+      box-shadow: 0 6px 16px rgba(249, 115, 22, 0.25);
+      transform: translateY(-3px);
+    }
+
+    .net-icon {
+      font-size: 1.4rem;
+    }
+
+    .net-name {
+      font-weight: 800;
+      font-size: 0.88rem;
+    }
+
+    .net-state {
+      font-size: 0.7rem;
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      padding: 0.15rem 0.5rem;
+      border-radius: var(--radius-pill);
+      background: rgba(255, 255, 255, 0.75);
+    }
+
+    .net-arrow {
+      font-size: 1.25rem;
+      font-weight: 900;
+      color: #94a3b8;
+    }
+
+    /* =====================================================================
+       INTERACTIVE: SEC 8 FREEZING MINI-DEMO & SEC 9 SIMULATOR
+       ===================================================================== */
+    .toggle-group {
+      display: inline-flex;
+      background: var(--bg-subtle);
+      padding: 0.3rem;
+      border-radius: var(--radius-pill);
+      border: 1px solid var(--border);
+      gap: 0.25rem;
+    }
+
+    .toggle-opt {
+      border: none;
+      background: transparent;
+      padding: 0.45rem 1rem;
+      border-radius: var(--radius-pill);
+      font-family: var(--font-sans);
+      font-size: 0.85rem;
+      font-weight: 700;
+      color: var(--text-muted);
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+
+    .toggle-opt.active {
+      background: var(--indigo);
+      color: #ffffff;
+      box-shadow: 0 2px 8px rgba(79, 70, 229, 0.25);
+    }
+
+    .step-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(290px, 1fr));
+      gap: 1rem;
+    }
+
+    .step-card {
+      background: #f8fafc;
+      border: 1.5px solid var(--border);
+      border-radius: var(--radius-md);
+      padding: 1rem 1.15rem;
+      display: flex;
+      flex-direction: column;
+      gap: 0.5rem;
+    }
+
+    .step-badge {
+      font-size: 0.74rem;
+      font-weight: 800;
+      text-transform: uppercase;
+      color: var(--emerald);
+      letter-spacing: 0.04em;
+    }
+
+    /* Interactive Simulator Box */
+    .sim-box {
+      background: linear-gradient(135deg, #f0fdfa 0%, #eef2ff 100%);
+      border: 2px solid #5eead4;
+      border-radius: var(--radius-lg);
+      padding: 1.5rem;
+      display: flex;
+      flex-direction: column;
+      gap: 1.15rem;
+    }
+
+    .slider-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 1rem;
+      flex-wrap: wrap;
+      background: #ffffff;
+      padding: 0.85rem 1.15rem;
+      border-radius: var(--radius-md);
+      border: 1.5px solid #cbd5e1;
+    }
+
+    .slider-row input[type="range"] {
+      flex: 1;
+      min-width: 180px;
+      accent-color: var(--indigo);
+      cursor: pointer;
+    }
+
+    .metric-row {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(175px, 1fr));
+      gap: 0.85rem;
+    }
+
+    .metric-card {
+      background: #ffffff;
+      border: 1.5px solid #e2e8f0;
+      border-radius: 12px;
+      padding: 0.85rem 1rem;
+      text-align: center;
+    }
+
+    .metric-label {
+      font-size: 0.75rem;
+      font-weight: 700;
+      color: var(--text-light);
+      text-transform: uppercase;
+    }
+
+    .metric-val {
+      font-family: var(--font-mono);
+      font-size: 1.25rem;
+      font-weight: 900;
+      color: var(--indigo);
+      margin-top: 0.2rem;
+    }
+
+    .metric-val.green { color: var(--emerald); }
+    .metric-val.coral { color: var(--coral); }
+
+    /* =====================================================================
+       INTERACTIVE: SEC 11 PARAMETER CALCULATOR
+       ===================================================================== */
+    .calc-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
+      gap: 0.85rem;
+    }
+
+    .calc-field {
+      display: flex;
+      flex-direction: column;
+      gap: 0.3rem;
+    }
+
+    .calc-field label {
+      font-size: 0.8rem;
+      font-weight: 700;
+      color: var(--text-muted);
+    }
+
+    .calc-field input {
+      padding: 0.55rem 0.75rem;
+      border-radius: 9px;
+      border: 1.5px solid #cbd5e1;
+      font-family: var(--font-mono);
+      font-size: 0.95rem;
+      font-weight: 700;
+      color: var(--text-main);
+      outline: none;
+    }
+
+    .calc-field input:focus {
+      border-color: var(--indigo);
+    }
+
+    /* =====================================================================
+       SEC 13 VISUAL BARS & SEC 14 2x2 DECISION MATRIX
+       ===================================================================== */
+    .bar-group {
+      display: flex;
+      flex-direction: column;
+      gap: 0.65rem;
+    }
+
+    .bar-row {
+      display: flex;
+      flex-direction: column;
+      gap: 0.25rem;
+    }
+
+    .bar-meta {
+      display: flex;
+      justify-content: space-between;
+      font-size: 0.84rem;
+      font-weight: 700;
+    }
+
+    .bar-track {
+      height: 16px;
+      background: #e2e8f0;
+      border-radius: var(--radius-pill);
+      overflow: hidden;
+    }
+
+    .bar-fill {
+      height: 100%;
+      border-radius: var(--radius-pill);
+    }
+
+    /* 2x2 Decision Matrix */
+    .matrix-2x2 {
+      display: grid;
+      grid-template-columns: 110px 1fr 1fr;
+      gap: 0.65rem;
+      align-items: stretch;
+    }
+
+    .m-head {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 0.84rem;
+      font-weight: 800;
+      color: var(--text-muted);
+      background: var(--bg-subtle);
+      border-radius: 10px;
+      padding: 0.6rem;
+      text-align: center;
+    }
+
+    .m-cell {
+      padding: 1.15rem;
+      border-radius: 14px;
+      border: 2px solid var(--border);
+      background: #ffffff;
+      cursor: pointer;
+      text-align: center;
+      font-family: var(--font-sans);
+      transition: all 0.18s ease;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      gap: 0.3rem;
+    }
+
+    .m-cell:hover {
+      transform: translateY(-2px);
+      box-shadow: var(--shadow-md);
+    }
+
+    .m-cell.c-teal   { background: var(--teal-soft); border-color: #5eead4; }
+    .m-cell.c-indigo { background: var(--indigo-soft); border-color: #a5b4fc; }
+    .m-cell.c-amber  { background: var(--amber-soft); border-color: #fcd34d; }
+    .m-cell.c-purple { background: var(--purple-soft); border-color: #c4b5fd; }
+
+    .m-cell.active {
+      box-shadow: 0 0 0 3px var(--indigo);
+      transform: translateY(-2px);
+    }
+
+    .m-cell strong {
+      font-size: 0.96rem;
+    }
+
+    .m-cell span {
+      font-size: 0.78rem;
+      color: var(--text-muted);
+    }
+
+    /* =====================================================================
+       SEC 18 INTERACTIVE QUIZ
+       ===================================================================== */
+    .quiz-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 0.75rem;
+      background: var(--purple-soft);
+      border: 1.5px solid #ddd6fe;
+      padding: 0.85rem 1.15rem;
+      border-radius: var(--radius-md);
+    }
+
+    .quiz-score {
+      font-weight: 800;
+      color: var(--purple);
+      font-size: 0.95rem;
+    }
+
+    .quiz-list {
+      display: flex;
+      flex-direction: column;
+      gap: 1.1rem;
+    }
+
+    .quiz-item {
+      background: #f8fafc;
+      border: 1.5px solid var(--border);
+      border-radius: var(--radius-md);
+      padding: 1.15rem 1.25rem;
+      display: flex;
+      flex-direction: column;
+      gap: 0.7rem;
+    }
+
+    .quiz-q {
+      font-weight: 800;
+      font-size: 0.98rem;
+      color: var(--text-main);
+    }
+
+    .quiz-opts {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+      gap: 0.55rem;
+    }
+
+    .quiz-opt {
+      padding: 0.65rem 0.9rem;
+      border-radius: 10px;
+      border: 1.5px solid #cbd5e1;
+      background: #ffffff;
+      color: var(--text-main);
+      font-family: var(--font-sans);
+      font-size: 0.88rem;
+      font-weight: 600;
+      text-align: left;
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+
+    .quiz-opt:hover:not(:disabled) {
+      border-color: var(--purple);
+      background: var(--purple-soft);
+    }
+
+    .quiz-opt.correct {
+      background: var(--emerald-soft);
+      border-color: var(--emerald);
+      color: #065f46;
+      font-weight: 800;
+    }
+
+    .quiz-opt.wrong {
+      background: var(--rose-soft);
+      border-color: var(--rose);
+      color: #9f1239;
+    }
+
+    .quiz-feedback {
+      font-size: 0.86rem;
+      font-weight: 700;
+      display: none;
+      padding: 0.5rem 0.75rem;
+      border-radius: 8px;
+    }
+
+    .quiz-feedback.show {
+      display: block;
+    }
+
+    .quiz-feedback.ok {
+      background: var(--emerald-soft);
+      color: #065f46;
+    }
+
+    .quiz-feedback.err {
+      background: var(--rose-soft);
+      color: #9f1239;
+    }
+
+    /* =====================================================================
+       SEC 19 TIMELINE & 3 EQUATIONS BANNER
+       ===================================================================== */
+    .timeline {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+      gap: 0.75rem;
+    }
+
+    .tl-item {
+      background: #f8fafc;
+      border: 1.5px solid var(--border);
+      border-left: 4px solid var(--teal);
+      border-radius: 10px;
+      padding: 0.75rem 0.95rem;
+    }
+
+    .tl-time {
+      font-family: var(--font-mono);
+      font-size: 0.78rem;
+      font-weight: 800;
+      color: var(--teal);
+    }
+
+    .tl-topic {
+      font-size: 0.88rem;
+      font-weight: 700;
+      color: var(--text-main);
+      margin-top: 0.15rem;
+    }
+
+    .final-banner {
+      border-radius: var(--radius-lg);
+      padding: 2rem;
+      background: linear-gradient(135deg, #312e81 0%, #0f766e 55%, #c2410c 100%);
+      color: #ffffff;
+      box-shadow: 0 14px 32px rgba(49, 46, 129, 0.22);
+      display: flex;
+      flex-direction: column;
+      gap: 1.25rem;
+    }
+
+    .final-banner h2 {
+      font-size: 1.5rem;
+      font-weight: 900;
+      text-align: center;
+    }
+
+    .eq-trio {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+      gap: 1rem;
+    }
+
+    .eq-card {
+      background: rgba(255, 255, 255, 0.14);
+      border: 1.5px solid rgba(255, 255, 255, 0.28);
+      border-radius: var(--radius-md);
+      padding: 1.15rem;
+      text-align: center;
+      backdrop-filter: blur(6px);
+    }
+
+    .eq-formula {
+      font-family: var(--font-math);
+      font-size: 1.35rem;
+      font-weight: 700;
+      color: #ffffff;
+      margin-bottom: 0.4rem;
+    }
+
+    .eq-desc {
+      font-size: 0.85rem;
+      color: rgba(255, 255, 255, 0.9);
+      font-weight: 600;
+    }
+
+    /* Footer */
+    .footer {
+      background: #ffffff;
+      border-top: 1px solid var(--border);
+      padding: 1.35rem 1.25rem;
+      text-align: center;
+      font-size: 0.85rem;
+      font-weight: 600;
+      color: var(--text-light);
+    }
+
+    /* =====================================================================
+       RESPONSIVE
+       ===================================================================== */
+    @media (max-width: 768px) {
+      .hierarchy-layout {
+        grid-template-columns: 1fr;
+      }
+      .matrix-2x2 {
+        grid-template-columns: 80px 1fr 1fr;
+      }
+      .sec-card {
+        padding: 1.35rem 1.15rem;
+      }
+      .hero {
+        padding: 1.75rem 1.25rem;
+      }
+      .nav-links {
+        display: none;
+      }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- =================================================================== -->
+  <!-- STICKY TOP NAVIGATION BAR                                           -->
+  <!-- =================================================================== -->
+  <header class="navbar">
+    <div class="nav-inner">
+      <div class="nav-left">
+        <a href="index.html" class="back-btn">← Back to Course Hub</a>
+        <span class="nav-badge">Transfer Learning · Theory &amp; Math</span>
+      </div>
+
+      <nav class="nav-links" aria-label="Quick section links">
+        <a href="#sec-intuition">Intuition</a>
+        <a href="#sec-hierarchy">Hierarchy</a>
+        <a href="#sec-types">3 Types</a>
+        <a href="#sec-math">Math &amp; Freezing</a>
+        <a href="#sec-numerical">Numerical Lab</a>
+        <a href="#sec-finetuning">Fine-Tuning</a>
+        <a href="#sec-strategy">Strategy</a>
+        <a href="#sec-quiz">Quiz</a>
+      </nav>
+
+      <!-- Live Interactive Study Timer -->
+      <div id="study-timer-pill" class="timer-pill" aria-label="Live Study Timer">
+        <div class="timer-status">
+          <span class="live-dot-wrap" aria-hidden="true">
+            <span class="live-dot-ping"></span>
+            <span class="live-dot-core"></span>
+          </span>
+          <span id="timer-display" class="timer-value">00:00</span>
+        </div>
+        <button id="timer-toggle-btn" type="button" class="timer-btn">Pause</button>
+        <button id="timer-reset-btn" type="button" class="timer-btn reset-btn">Reset</button>
+      </div>
+    </div>
+  </header>
+
+  <main class="container">
+
+    <!-- ================================================================= -->
+    <!-- HERO BANNER                                                       -->
+    <!-- ================================================================= -->
+    <section class="hero">
+      <div class="hero-inner">
+        <div class="hero-pills">
+          <span class="hero-pill">B.Sc. Computer Science</span>
+          <span class="hero-pill">Semester V</span>
+          <span class="hero-pill">Deep Learning</span>
+          <span class="hero-pill">⏱ 60–90 Minutes</span>
+          <span class="hero-pill">Beginner to Intermediate</span>
+        </div>
+        <h1>Transfer Learning: Theory &amp; Mathematics</h1>
+        <p>
+          From real-world intuition and CNN feature hierarchies to weight initialization, frozen layers, gradient descent, discriminative learning rates, and a live classroom numerical simulator.
+        </p>
+      </div>
+    </section>
+
+    <!-- ================================================================= -->
+    <!-- SEC 1: INTRODUCTION & INTUITION                                   -->
+    <!-- ================================================================= -->
+    <section id="sec-intuition" class="sec-card accent-indigo">
+      <div class="sec-head">
+        <span class="sec-num">Section 1</span>
+        <h2 class="sec-title">Introduction to Transfer Learning</h2>
+      </div>
+
+      <div class="callout amber">
+        <div class="callout-title">🚲 Classroom Analogy: Bicycle → Motorcycle</div>
+        Suppose a person already knows how to ride a bicycle. Would it be easier for that person to learn how to ride a motorcycle compared to someone who has never ridden a bicycle?
+        <strong>Yes!</strong> Because they already understand balancing, steering, and road coordination, they transfer previously acquired skills to the new task. Deep learning follows the exact same principle.
+      </div>
+
+      <div class="callout">
+        <div class="callout-title">📘 Formal Definition</div>
+        <strong>Transfer learning</strong> is a machine learning technique in which the knowledge acquired by a model while solving one task is reused to improve its performance or learning efficiency on another related task.
+      </div>
+
+      <p>
+        <strong>Practical Example:</strong> A deep neural network already trained to recognize thousands of everyday objects (like ImageNet's 1,000 categories) can be rapidly adapted to classify <strong>cats vs. dogs</strong> without training an entirely new network from scratch.
+      </p>
+    </section>
+
+    <!-- ================================================================= -->
+    <!-- SEC 2: TRADITIONAL DEEP LEARNING VS TRANSFER LEARNING             -->
+    <!-- ================================================================= -->
+    <section class="sec-card accent-teal">
+      <div class="sec-head">
+        <span class="sec-num">Section 2</span>
+        <h2 class="sec-title">Traditional Deep Learning vs. Transfer Learning</h2>
+      </div>
+
+      <div class="grid-2">
+        <!-- SVG 1: Traditional Deep Learning -->
+        <div class="svg-box">
+          <svg viewBox="0 0 460 155" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Traditional Deep Learning Flow">
+            <text x="230" y="20" text-anchor="middle" font-size="14" font-weight="800" fill="#475569">Traditional Deep Learning (From Scratch)</text>
+            <rect x="12" y="38" width="120" height="44" rx="10" fill="#f1f5f9" stroke="#64748b" stroke-width="2"/>
+            <text x="72" y="65" text-anchor="middle" font-size="12" font-weight="700" fill="#0f172a">New Dataset</text>
+            <line x1="132" y1="60" x2="162" y2="60" stroke="#64748b" stroke-width="2.5"/>
+            <polygon points="162,55 170,60 162,65" fill="#64748b"/>
+
+            <rect x="170" y="38" width="126" height="44" rx="10" fill="#fff7ed" stroke="#f97316" stroke-width="2"/>
+            <text x="233" y="65" text-anchor="middle" font-size="12" font-weight="700" fill="#9a3412">Random Weights</text>
+            <line x1="296" y1="60" x2="326" y2="60" stroke="#64748b" stroke-width="2.5"/>
+            <polygon points="326,55 334,60 326,65" fill="#64748b"/>
+
+            <rect x="334" y="38" width="114" height="44" rx="10" fill="#eef2ff" stroke="#4f46e5" stroke-width="2"/>
+            <text x="391" y="65" text-anchor="middle" font-size="12" font-weight="700" fill="#3730a3">Train Model</text>
+
+            <line x1="391" y1="82" x2="391" y2="105" stroke="#64748b" stroke-width="2.5"/>
+            <polygon points="386,105 391,113 396,105" fill="#64748b"/>
+
+            <rect x="334" y="113" width="114" height="34" rx="8" fill="#ecfdf5" stroke="#10b981" stroke-width="2"/>
+            <text x="391" y="135" text-anchor="middle" font-size="12" font-weight="700" fill="#065f46">Predictions</text>
+          </svg>
+        </div>
+
+        <!-- SVG 2: Transfer Learning -->
+        <div class="svg-box">
+          <svg viewBox="0 0 460 155" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Transfer Learning Flow">
+            <text x="230" y="20" text-anchor="middle" font-size="14" font-weight="800" fill="#0d9488">Transfer Learning (Reuse &amp; Adapt)</text>
+            <rect x="12" y="34" width="120" height="40" rx="10" fill="#f0fdfa" stroke="#0d9488" stroke-width="2"/>
+            <text x="72" y="59" text-anchor="middle" font-size="12" font-weight="700" fill="#115e59">Large Dataset</text>
+            <line x1="132" y1="54" x2="162" y2="54" stroke="#0d9488" stroke-width="2.5"/>
+            <polygon points="162,49 170,54 162,59" fill="#0d9488"/>
+
+            <rect x="170" y="34" width="126" height="40" rx="10" fill="#f0fdfa" stroke="#0d9488" stroke-width="2"/>
+            <text x="233" y="59" text-anchor="middle" font-size="12" font-weight="700" fill="#115e59">Pretrained Model</text>
+            <line x1="296" y1="54" x2="326" y2="54" stroke="#0d9488" stroke-width="2.5"/>
+            <polygon points="326,49 334,54 326,59" fill="#0d9488"/>
+
+            <rect x="334" y="34" width="114" height="40" rx="10" fill="#ccfbf1" stroke="#0d9488" stroke-width="2"/>
+            <text x="391" y="59" text-anchor="middle" font-size="12" font-weight="700" fill="#115e59">Learned Weights</text>
+
+            <line x1="391" y1="74" x2="391" y2="99" stroke="#0d9488" stroke-width="2.5"/>
+            <polygon points="386,99 391,107 396,99" fill="#0d9488"/>
+
+            <rect x="334" y="107" width="114" height="40" rx="10" fill="#f0fdfa" stroke="#0d9488" stroke-width="2"/>
+            <text x="391" y="125" text-anchor="middle" font-size="11" font-weight="700" fill="#115e59">Reused</text>
+            <text x="391" y="139" text-anchor="middle" font-size="11" font-weight="700" fill="#115e59">Knowledge</text>
+
+            <line x1="334" y1="127" x2="304" y2="127" stroke="#4f46e5" stroke-width="2.5"/>
+            <polygon points="304,122 296,127 304,132" fill="#4f46e5"/>
+
+            <rect x="170" y="107" width="126" height="40" rx="10" fill="#eef2ff" stroke="#4f46e5" stroke-width="2"/>
+            <text x="233" y="132" text-anchor="middle" font-size="12" font-weight="800" fill="#3730a3">Adapt Model</text>
+
+            <rect x="12" y="107" width="120" height="40" rx="10" fill="#f1f5f9" stroke="#64748b" stroke-width="2"/>
+            <text x="72" y="132" text-anchor="middle" font-size="12" font-weight="700" fill="#0f172a">New Dataset</text>
+            <line x1="132" y1="127" x2="162" y2="127" stroke="#4f46e5" stroke-width="2.5"/>
+            <polygon points="162,122 170,127 162,132" fill="#4f46e5"/>
+          </svg>
+        </div>
+      </div>
+
+      <div class="table-wrap">
+        <table class="teal-tbl">
+          <thead>
+            <tr>
+              <th>Property</th>
+              <th>Traditional Deep Learning</th>
+              <th>Transfer Learning</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr><td><strong>Initial weights</strong></td><td>Usually random</td><td>Previously learned</td></tr>
+            <tr><td><strong>Training data</strong></td><td>Often large</td><td>Can work with smaller datasets</td></tr>
+            <tr><td><strong>Training time</strong></td><td>Generally higher</td><td>Generally lower</td></tr>
+            <tr><td><strong>Computational cost</strong></td><td>Higher</td><td>Usually lower</td></tr>
+            <tr><td><strong>Previous knowledge</strong></td><td>Not utilized</td><td>Utilized</td></tr>
+            <tr><td><strong>Risk of overfitting on small data</strong></td><td>Higher</td><td>Often reduced</td></tr>
+            <tr><td><strong>Feature learning</strong></td><td>From scratch</td><td>Existing features can be reused</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <div class="callout teal">
+        <div class="callout-title">🏥 Motivation Example: 500 Medical Images</div>
+        Suppose we want to classify <strong>five diseases using only 500 medical images</strong>. Training a deep CNN from scratch on 500 images causes severe overfitting and poor generalization. Instead, we take a model pretrained on millions of images and adapt its useful visual features to our medical dataset.
+      </div>
+    </section>
+
+    <!-- ================================================================= -->
+    <!-- SEC 3: HOW NEURAL NETWORKS TRANSFER KNOWLEDGE (INTERACTIVE)       -->
+    <!-- ================================================================= -->
+    <section id="sec-hierarchy" class="sec-card accent-emerald">
+      <div class="sec-head">
+        <span class="sec-num">Section 3</span>
+        <h2 class="sec-title">How Does a Neural Network Transfer Knowledge?</h2>
+      </div>
+      <p>Click any layer in the CNN stack below to inspect what kind of features it learns and how transferable those features are across tasks:</p>
+
+      <div class="hierarchy-layout">
+        <div class="layer-stack" role="tablist" aria-label="CNN Feature Hierarchy">
+          <button type="button" class="layer-btn active" data-layer="0">
+            <span>1. Input Layer</span>
+            <span class="tag-mini">Raw Pixels</span>
+          </button>
+          <button type="button" class="layer-btn" data-layer="1">
+            <span>2. Initial Layers</span>
+            <span class="tag-mini">Most General</span>
+          </button>
+          <button type="button" class="layer-btn" data-layer="2">
+            <span>3. Intermediate Layers</span>
+            <span class="tag-mini">Mid-Level</span>
+          </button>
+          <button type="button" class="layer-btn" data-layer="3">
+            <span>4. Deeper Layers</span>
+            <span class="tag-mini">Task-Specific</span>
+          </button>
+          <button type="button" class="layer-btn" data-layer="4">
+            <span>5. Output Layer</span>
+            <span class="tag-mini">Dog · 96%</span>
+          </button>
+        </div>
+
+        <div id="hierarchy-inspector" class="inspector-panel">
+          <span id="insp-badge" class="inspector-badge">Stage 1 · Input</span>
+          <h4 id="insp-title">Input Layer — Numerical Pixel Grid</h4>
+          <p id="insp-desc">Receives the original image as numerical pixel values (e.g., RGB intensity matrices) and passes them into the first convolutional filters.</p>
+          <div id="insp-chips" class="inspector-chips">
+            <span class="inspector-chip">Pixel Matrices</span>
+            <span class="inspector-chip">RGB Channels</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="callout emerald">
+        <div class="callout-title">💡 Key Takeaway</div>
+        <strong>The knowledge of a neural network is primarily encoded in its learned parameters (weights and biases).</strong> Detecting an edge is useful whether the network is identifying a car, a cat, a human face, or a tumour—so we reuse those weights instead of relearning them.
+      </div>
+    </section>
+
+    <!-- ================================================================= -->
+    <!-- SEC 4: IMPORTANT TERMINOLOGIES & FORMAL NOTATION                  -->
+    <!-- ================================================================= -->
+    <section class="sec-card accent-purple">
+      <div class="sec-head">
+        <span class="sec-num">Section 4</span>
+        <h2 class="sec-title">Important Terminologies &amp; Formal Notation</h2>
+      </div>
+
+      <div class="table-wrap">
+        <table class="purple-tbl">
+          <thead>
+            <tr>
+              <th>Term</th>
+              <th>Meaning</th>
+              <th>Example</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr><td><strong>Source domain</strong></td><td>Original data environment</td><td>Natural images</td></tr>
+            <tr><td><strong>Source task</strong></td><td>Original learning objective</td><td>Classification of 1,000 object categories</td></tr>
+            <tr><td><strong>Target domain</strong></td><td>New data environment</td><td>Animal images</td></tr>
+            <tr><td><strong>Target task</strong></td><td>New learning objective</td><td>Cat vs. dog classification</td></tr>
+            <tr><td><strong>Pretraining</strong></td><td>Training on an initial task</td><td>Training on ImageNet</td></tr>
+            <tr><td><strong>Pretrained model</strong></td><td>Model containing learned parameters</td><td>ResNet50</td></tr>
+            <tr><td><strong>Freezing</strong></td><td>Preventing parameters from being updated</td><td>Keeping convolutional layers fixed</td></tr>
+            <tr><td><strong>Fine-tuning</strong></td><td>Further training pretrained parameters</td><td>Adapting ResNet to animal images</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <div class="grid-3">
+        <div class="mini-card">
+          <strong>Domain Representation</strong>
+          <div class="math-block purple-math">𝒟 = { 𝒳, P(X) }</div>
+          <p style="font-size:0.86rem;"><span class="math-inline">𝒳</span> = feature space, <span class="math-inline">X</span> = input data, <span class="math-inline">P(X)</span> = input probability distribution.</p>
+        </div>
+        <div class="mini-card">
+          <strong>Task Representation</strong>
+          <div class="math-block purple-math">𝒯 = { 𝒴, f(·) }</div>
+          <p style="font-size:0.86rem;"><span class="math-inline">𝒴</span> = label space, <span class="math-inline">f(·)</span> = predictive function learned by the model.</p>
+        </div>
+        <div class="mini-card">
+          <strong>Knowledge Transfer</strong>
+          <div class="math-block purple-math">(𝒟<sub>S</sub>, 𝒯<sub>S</sub>) → (𝒟<sub>T</sub>, 𝒯<sub>T</sub>)</div>
+          <p style="font-size:0.86rem;">Subscript <strong>S</strong> denotes Source and subscript <strong>T</strong> denotes Target.</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- ================================================================= -->
+    <!-- SEC 5: THREE TYPES OF TRANSFER LEARNING (INTERACTIVE SWITCHER)    -->
+    <!-- ================================================================= -->
+    <section id="sec-types" class="sec-card accent-coral">
+      <div class="sec-head">
+        <span class="sec-num">Section 5</span>
+        <h2 class="sec-title">Three Types of Transfer Learning</h2>
+      </div>
+
+      <div class="tab-bar" role="tablist" aria-label="Transfer Learning Types">
+        <button type="button" class="tab-btn active" data-type="fixed">A. Fixed Feature Extraction</button>
+        <button type="button" class="tab-btn" data-type="partial">B. Partial Fine-Tuning</button>
+        <button type="button" class="tab-btn" data-type="full">C. Full Fine-Tuning</button>
+      </div>
+
+      <!-- Animated 5-Block Network Diagram -->
+      <div id="type-network" class="net-visual" aria-live="polite">
+        <div class="net-block frozen" data-idx="0"><span class="net-icon">❄️</span><span class="net-name">Layer 1</span><span class="net-state">Frozen</span></div>
+        <span class="net-arrow">→</span>
+        <div class="net-block frozen" data-idx="1"><span class="net-icon">❄️</span><span class="net-name">Layer 2</span><span class="net-state">Frozen</span></div>
+        <span class="net-arrow">→</span>
+        <div class="net-block frozen" data-idx="2"><span class="net-icon">❄️</span><span class="net-name">Layer 3</span><span class="net-state">Frozen</span></div>
+        <span class="net-arrow">→</span>
+        <div class="net-block frozen" data-idx="3"><span class="net-icon">❄️</span><span class="net-name">Layer 4</span><span class="net-state">Frozen</span></div>
+        <span class="net-arrow">→</span>
+        <div class="net-block trainable" data-idx="4"><span class="net-icon">🔥</span><span class="net-name">Classifier</span><span class="net-state">Trainable</span></div>
+      </div>
+
+      <div id="type-detail" class="callout coral">
+        <div id="type-detail-title" class="callout-title">A. Fixed Feature Extraction</div>
+        <p id="type-detail-body" style="color:var(--text-main);">
+          All pretrained feature layers are frozen; only the new classification head is trained. Example: replacing a 1,000-class ImageNet head with a new 3-class head (cat, dog, horse). Best when the target dataset is <strong>small</strong>.
+        </p>
+      </div>
+    </section>
+
+    <!-- ================================================================= -->
+    <!-- SEC 6: MATHEMATICAL FOUNDATIONS                                   -->
+    <!-- ================================================================= -->
+    <section id="sec-math" class="sec-card accent-indigo">
+      <div class="sec-head">
+        <span class="sec-num">Section 6</span>
+        <h2 class="sec-title">Mathematical Foundations of Transfer Learning</h2>
+      </div>
+
+      <h3 class="sub-title">6.1 Revisiting an Artificial Neuron</h3>
+      <p>An artificial neuron computes a weighted sum plus bias and passes it through an activation function <span class="math-inline">φ</span>:</p>
+      <div class="grid-2">
+        <div class="math-block">z = ∑<sub>i=1</sub><sup>n</sup> w<sub>i</sub>x<sub>i</sub> + b &nbsp; , &nbsp; a = φ(z)</div>
+        <div class="math-block">a = φ(Wx + b) &nbsp; , &nbsp; ŷ = f(x; θ)</div>
+      </div>
+      <p>
+        Across multiple layers: <span class="math-inline">h<sup>(1)</sup> = φ<sub>1</sub>(W<sup>(1)</sup>x + b<sup>(1)</sup>)</span>, <span class="math-inline">h<sup>(2)</sup> = φ<sub>2</sub>(W<sup>(2)</sup>h<sup>(1)</sup> + b<sup>(2)</sup>)</span>, where <span class="math-inline">θ = { W<sup>(1)</sup>, b<sup>(1)</sup>, W<sup>(2)</sup>, b<sup>(2)</sup>, … }</span> is the set of all trainable parameters reused in transfer learning.
+      </p>
+
+      <h3 class="sub-title">6.2 Weight Initialization</h3>
+      <div class="grid-2">
+        <div class="mini-card">
+          <strong>Traditional Learning (Random)</strong>
+          <div class="math-block coral-math">W<sub>initial</sub> ~ 𝒩(0, σ²)</div>
+          <p style="font-size:0.88rem;">Weights start from random noise; the network must learn every feature from zero.</p>
+        </div>
+        <div class="mini-card">
+          <strong>Transfer Learning (Pretrained Copy)</strong>
+          <div class="math-block teal-math">
+            W<sub>S</sub> = W<sub>T</sub><sup>(0)</sup> =
+            <span class="matrix-wrap">
+              <span class="matrix-bracket">[</span>
+              <span class="matrix-grid"><span>0.8</span><span>−0.3</span><span>0.5</span><span>0.9</span></span>
+              <span class="matrix-bracket">]</span>
+            </span>
+          </div>
+          <p style="font-size:0.88rem;">Shared layers start at <span class="math-inline">W<sub>initial</sub> = W<sub>pretrained</sub></span>; only the new classifier head is initialized separately.</p>
+        </div>
+      </div>
+
+      <h3 class="sub-title">6.3 Optimization &amp; Conceptual Loss Landscape</h3>
+      <div class="grid-3">
+        <div class="math-block">
+          θ<sub>S</sub><sup>*</sup> = <span class="argmin"><span class="op">arg min</span><span class="sub">θ<sub>S</sub></span></span> ℒ<sub>S</sub>(θ<sub>S</sub>)
+        </div>
+        <div class="math-block teal-math">θ<sub>T</sub><sup>(0)</sup> = θ<sub>S</sub><sup>*</sup></div>
+        <div class="math-block">
+          θ<sub>T</sub><sup>*</sup> = <span class="argmin"><span class="op">arg min</span><span class="sub">θ<sub>T</sub></span></span> ℒ<sub>T</sub>(θ<sub>T</sub>)
+        </div>
+      </div>
+
+      <!-- Loss Landscape SVG -->
+      <div class="svg-box">
+        <svg viewBox="0 0 640 240" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Conceptual Loss Landscape">
+          <!-- Axes -->
+          <line x1="65" y1="200" x2="600" y2="200" stroke="#64748b" stroke-width="2"/>
+          <line x1="65" y1="20" x2="65" y2="200" stroke="#64748b" stroke-width="2"/>
+          <text x="332" y="226" text-anchor="middle" font-size="13" font-weight="700" fill="#475569">Model Parameters θ (Conceptual)</text>
+          <text x="24" y="110" text-anchor="middle" font-size="13" font-weight="700" fill="#475569" transform="rotate(-90 24 110)">Target Task Loss</text>
+
+          <!-- Loss Curve -->
+          <path d="M 85 40 C 160 40, 210 190, 345 190 C 460 190, 520 95, 580 48" fill="none" stroke="#475569" stroke-width="4" stroke-linecap="round"/>
+
+          <!-- Dashed descent from random -->
+          <path d="M 118 47 Q 185 110 232 150" fill="none" stroke="#f97316" stroke-width="3" stroke-dasharray="6 5"/>
+          <circle cx="112" cy="45" r="8" fill="#f97316"/>
+          <text x="128" y="34" font-size="13" font-weight="800" fill="#c2410c">Random Initialization (Far from minimum)</text>
+
+          <!-- Short descent from pretrained -->
+          <path d="M 248 160 Q 290 184 334 189" fill="none" stroke="#0d9488" stroke-width="3.5"/>
+          <circle cx="242" cy="156" r="8" fill="#0d9488"/>
+          <text x="120" y="160" font-size="13" font-weight="800" fill="#0f766e">Pretrained Weights</text>
+
+          <!-- Minimum -->
+          <circle cx="345" cy="190" r="8" fill="#10b981"/>
+          <text x="362" y="194" font-size="13" font-weight="800" fill="#047857">Minimum Loss (θ*)</text>
+        </svg>
+        <div class="svg-caption">Useful pretrained weights start much closer to a good solution, requiring far fewer training iterations.</div>
+      </div>
+    </section>
+
+    <!-- ================================================================= -->
+    <!-- SEC 7: MATH OF FEATURE EXTRACTION                                 -->
+    <!-- ================================================================= -->
+    <section class="sec-card accent-teal">
+      <div class="sec-head">
+        <span class="sec-num">Section 7</span>
+        <h2 class="sec-title">Mathematical Understanding of Feature Extraction</h2>
+      </div>
+
+      <div class="svg-box">
+        <svg viewBox="0 0 760 110" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Feature Extraction Pipeline">
+          <rect x="10" y="25" width="90" height="54" rx="10" fill="#f1f5f9" stroke="#64748b" stroke-width="2"/>
+          <text x="55" y="48" text-anchor="middle" font-size="12" font-weight="800" fill="#0f172a">Input x</text>
+          <text x="55" y="66" text-anchor="middle" font-size="11" fill="#475569">Raw Image</text>
+
+          <line x1="100" y1="52" x2="128" y2="52" stroke="#64748b" stroke-width="2.5"/>
+          <polygon points="128,47 136,52 128,57" fill="#64748b"/>
+
+          <rect x="136" y="18" width="185" height="68" rx="12" fill="#e0f2fe" stroke="#0284c7" stroke-width="2"/>
+          <text x="228" y="42" text-anchor="middle" font-size="12" font-weight="800" fill="#0369a1">Pretrained Extractor</text>
+          <text x="228" y="59" text-anchor="middle" font-size="12" font-weight="700" fill="#0f172a">h = f_θf(x)</text>
+          <text x="228" y="76" text-anchor="middle" font-size="10.5" font-weight="700" fill="#0284c7">❄️ Parameters Frozen</text>
+
+          <line x1="321" y1="52" x2="349" y2="52" stroke="#0284c7" stroke-width="2.5"/>
+          <polygon points="349,47 357,52 349,57" fill="#0284c7"/>
+
+          <rect x="357" y="25" width="135" height="54" rx="10" fill="#f5f3ff" stroke="#7c3aed" stroke-width="2"/>
+          <text x="424" y="47" text-anchor="middle" font-size="12" font-weight="800" fill="#5b21b6">Feature Vector</text>
+          <text x="424" y="65" text-anchor="middle" font-size="11" fill="#475569">h = [h₁, h₂, …, hₙ]</text>
+
+          <line x1="492" y1="52" x2="520" y2="52" stroke="#7c3aed" stroke-width="2.5"/>
+          <polygon points="520,47 528,52 520,57" fill="#7c3aed"/>
+
+          <rect x="528" y="18" width="140" height="68" rx="12" fill="#ffedd5" stroke="#f97316" stroke-width="2"/>
+          <text x="598" y="42" text-anchor="middle" font-size="12" font-weight="800" fill="#c2410c">New Classifier</text>
+          <text x="598" y="59" text-anchor="middle" font-size="12" font-weight="700" fill="#0f172a">ŷ = g_θc(h)</text>
+          <text x="598" y="76" text-anchor="middle" font-size="10.5" font-weight="700" fill="#ea580c">🔥 Trainable</text>
+
+          <line x1="668" y1="52" x2="692" y2="52" stroke="#f97316" stroke-width="2.5"/>
+          <polygon points="692,47 700,52 692,57" fill="#f97316"/>
+
+          <rect x="700" y="29" width="52" height="46" rx="10" fill="#ecfdf5" stroke="#10b981" stroke-width="2"/>
+          <text x="726" y="57" text-anchor="middle" font-size="14" font-weight="900" fill="#065f46">ŷ</text>
+        </svg>
+      </div>
+
+      <div class="grid-2">
+        <div class="math-block teal-math">ŷ = g<sub>θ<sub>c</sub></sub>( f<sub>θ<sub>f</sub></sub>(x) )</div>
+        <div class="math-block">
+          θ<sub>c</sub><sup>*</sup> = <span class="argmin"><span class="op">arg min</span><span class="sub">θ<sub>c</sub></span></span> ℒ( g<sub>θ<sub>c</sub></sub>(f<sub>θ<sub>f</sub><sup>*</sup></sub>(x)), y )
+        </div>
+      </div>
+      <p>In fixed feature extraction, we minimize the loss <strong>only</strong> with respect to the new classifier parameters <span class="math-inline">θ<sub>c</sub></span> while <span class="math-inline">θ<sub>f</sub><sup>*</sup></span> stays constant.</p>
+    </section>
+
+    <!-- ================================================================= -->
+    <!-- SEC 8: FREEZING LAYERS MATHEMATICALLY (INTERACTIVE MINI-DEMO)     -->
+    <!-- ================================================================= -->
+    <section class="sec-card accent-amber">
+      <div class="sec-head">
+        <span class="sec-num">Section 8</span>
+        <h2 class="sec-title">Freezing Layers Mathematically</h2>
+      </div>
+
+      <div class="grid-2">
+        <div class="math-block">
+          W<sup>(t+1)</sup> = W<sup>(t)</sup> − η <span class="frac"><span class="num">∂ℒ</span><span class="den">∂W<sup>(t)</sup></span></span>
+        </div>
+        <div class="math-block teal-math">
+          η<sub>frozen</sub> = 0 &nbsp; ⇒ &nbsp; W<sup>(t+1)</sup> = W<sup>(t)</sup>
+        </div>
+      </div>
+
+      <!-- Interactive Mini-Demo -->
+      <div class="callout amber" style="display:flex; flex-direction:column; gap:0.8rem;">
+        <div style="display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:0.6rem;">
+          <div class="callout-title" style="margin:0;">🧮 Interactive Freezing Demo (W = 0.8, ∂ℒ/∂W = 0.4, η = 0.1)</div>
+          <div class="toggle-group" role="group" aria-label="Toggle layer state">
+            <button type="button" class="toggle-opt active" id="freeze-btn-train">🔥 Trainable Layer</button>
+            <button type="button" class="toggle-opt" id="freeze-btn-frozen">❄️ Frozen Layer</button>
+          </div>
+        </div>
+        <div id="freeze-calc-out" class="math-block" style="background:#ffffff;">
+          W<sub>new</sub> = 0.8 − (0.1)(0.4) = <strong>0.76</strong>
+        </div>
+        <p id="freeze-calc-note" style="font-size:0.88rem; color:var(--text-main);">
+          Because the layer is <strong>trainable</strong>, gradient descent updates the weight from 0.80 to 0.76.
+        </p>
+      </div>
+    </section>
+
+    <!-- ================================================================= -->
+    <!-- SEC 9: COMPLETE NUMERICAL EXAMPLE & CLASSROOM SIMULATOR           -->
+    <!-- ================================================================= -->
+    <section id="sec-numerical" class="sec-card accent-emerald">
+      <div class="sec-head">
+        <span class="sec-num">Section 9</span>
+        <h2 class="sec-title">Complete Numerical Example &amp; Interactive Classroom Lab</h2>
+      </div>
+
+      <p>
+        Suppose a frozen pretrained feature extractor outputs <span class="math-inline">h = [2, 1]<sup>T</sup></span> for a binary cat-vs-dog task (true label <span class="math-inline">y = 1</span>). We attach one trainable sigmoid neuron with <span class="math-inline">w<sub>1</sub> = 0.4</span>, <span class="math-inline">w<sub>2</sub> = −0.2</span>, <span class="math-inline">b = 0.1</span>, and <span class="math-inline">η = 0.1</span>.
+      </p>
+
+      <!-- 6 Worked Steps -->
+      <div class="step-grid">
+        <div class="step-card">
+          <span class="step-badge">Step 1 · Weighted Sum</span>
+          <div><span class="math-inline">z = w<sub>1</sub>h<sub>1</sub> + w<sub>2</sub>h<sub>2</sub> + b</span></div>
+          <div><span class="math-inline">z = (0.4)(2) + (−0.2)(1) + 0.1 = <strong>0.7</strong></span></div>
+        </div>
+        <div class="step-card">
+          <span class="step-badge">Step 2 · Sigmoid Activation</span>
+          <div><span class="math-inline">σ(z) = 1 / (1 + e<sup>−z</sup>)</span></div>
+          <div><span class="math-inline">ŷ = 1 / (1 + e<sup>−0.7</sup>) ≈ <strong>0.6682 (66.82%)</strong></span></div>
+        </div>
+        <div class="step-card">
+          <span class="step-badge">Step 3 · Binary Cross-Entropy Loss</span>
+          <div><span class="math-inline">ℒ = −[y ln(ŷ) + (1−y) ln(1−ŷ)]</span></div>
+          <div>Since <span class="math-inline">y = 1</span>: <span class="math-inline">ℒ = −ln(0.6682) ≈ <strong>0.4032</strong></span></div>
+        </div>
+        <div class="step-card">
+          <span class="step-badge">Step 4 · Gradients</span>
+          <div><span class="math-inline">∂ℒ/∂z = ŷ − y = 0.6682 − 1 = <strong>−0.3318</strong></span></div>
+          <div><span class="math-inline">∂ℒ/∂w<sub>1</sub> = −0.6636</span>, <span class="math-inline">∂ℒ/∂w<sub>2</sub> = −0.3318</span>, <span class="math-inline">∂ℒ/∂b = −0.3318</span></div>
+        </div>
+        <div class="step-card">
+          <span class="step-badge">Step 5 · Update Classifier Weights (η = 0.1)</span>
+          <div><span class="math-inline">w<sub>1</sub>' = 0.4 − 0.1(−0.6636) = <strong>0.46636</strong></span></div>
+          <div><span class="math-inline">w<sub>2</sub>' = <strong>−0.16682</strong></span>, <span class="math-inline">b' = <strong>0.13318</strong></span></div>
+        </div>
+        <div class="step-card">
+          <span class="step-badge">Step 6 · New Prediction &amp; Loss</span>
+          <div><span class="math-inline">z' = 0.89908</span> ⇒ <span class="math-inline">ŷ' ≈ <strong>0.7108 (71.08%)</strong></span></div>
+          <div><span class="math-inline">ℒ' = −ln(0.7108) ≈ <strong>0.3414 (−15.3% loss!)</strong></span></div>
+        </div>
+      </div>
+
+      <!-- INTERACTIVE CLASSROOM DEMONSTRATION -->
+      <div class="sim-box">
+        <div>
+          <h3 class="sub-title" style="margin:0; color:#0f766e;">🎛️ Interactive Classroom Demonstration</h3>
+          <p style="font-size:0.9rem;">Slide the learning rate <span class="math-inline">η</span> to watch one gradient descent update change the classifier weights, prediction confidence, and loss while the pretrained features stay completely frozen.</p>
+        </div>
+
+        <div class="slider-row">
+          <label for="lr-slider" style="font-weight:800; color:var(--text-main);">Learning Rate (η):</label>
+          <input id="lr-slider" type="range" min="0" max="0.5" step="0.01" value="0.10" />
+          <span id="lr-val" style="font-family:var(--font-mono); font-weight:900; font-size:1.1rem; color:var(--indigo); min-width:52px; text-align:right;">0.10</span>
+        </div>
+
+        <!-- Live Updating SVG -->
+        <div class="svg-box" style="background:#ffffff;">
+          <svg viewBox="0 0 580 185" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Interactive Classifier Update Diagram">
+            <!-- Frozen Feature Box -->
+            <rect x="20" y="18" width="165" height="150" rx="16" fill="#f1f5f9" stroke="#64748b" stroke-width="2"/>
+            <text x="102" y="42" text-anchor="middle" font-size="13" font-weight="800" fill="#334155">❄️ Frozen Features</text>
+            <circle cx="102" cy="82" r="22" fill="#e2e8f0" stroke="#475569" stroke-width="2"/>
+            <text x="102" y="88" text-anchor="middle" font-size="16" font-weight="800" fill="#0f172a">2</text>
+            <circle cx="102" cy="138" r="22" fill="#e2e8f0" stroke="#475569" stroke-width="2"/>
+            <text x="102" y="144" text-anchor="middle" font-size="16" font-weight="800" fill="#0f172a">1</text>
+
+            <!-- Connections -->
+            <line x1="124" y1="82" x2="412" y2="104" stroke="#10b981" stroke-width="3.5"/>
+            <line x1="124" y1="138" x2="412" y2="112" stroke="#10b981" stroke-width="3.5"/>
+
+            <!-- Dynamic Weight Labels -->
+            <text id="svg-w1" x="275" y="78" text-anchor="middle" font-size="14" font-weight="800" fill="#0f172a">w₁' = 0.466</text>
+            <text id="svg-w2" x="275" y="152" text-anchor="middle" font-size="14" font-weight="800" fill="#0f172a">w₂' = −0.167</text>
+
+            <!-- Bias & Sigmoid Node -->
+            <text id="svg-b" x="458" y="44" text-anchor="middle" font-size="14" font-weight="800" fill="#4f46e5">b' = 0.133</text>
+            <line x1="458" y1="50" x2="458" y2="66" stroke="#4f46e5" stroke-width="2" stroke-dasharray="3 2"/>
+            <circle cx="458" cy="108" r="42" fill="#ecfdf5" stroke="#10b981" stroke-width="3"/>
+            <text x="458" y="102" text-anchor="middle" font-size="13" font-weight="800" fill="#065f46">Sigmoid</text>
+            <text id="svg-pred" x="458" y="122" text-anchor="middle" font-size="15" font-weight="900" fill="#047857">71.1%</text>
+          </svg>
+        </div>
+
+        <!-- Live Metric Cards -->
+        <div class="metric-row">
+          <div class="metric-card">
+            <div class="metric-label">Initial Prediction</div>
+            <div class="metric-val">66.82%</div>
+          </div>
+          <div class="metric-card">
+            <div class="metric-label">Updated Prediction</div>
+            <div id="sim-pred" class="metric-val green">71.08%</div>
+          </div>
+          <div class="metric-card">
+            <div class="metric-label">Original → New Loss</div>
+            <div id="sim-loss" class="metric-val">0.4032 → 0.3414</div>
+          </div>
+          <div class="metric-card">
+            <div class="metric-label">Loss Reduction</div>
+            <div id="sim-drop" class="metric-val coral">−15.3%</div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ================================================================= -->
+    <!-- SEC 10: FINE-TUNING & DISCRIMINATIVE LEARNING RATES               -->
+    <!-- ================================================================= -->
+    <section id="sec-finetuning" class="sec-card accent-rose">
+      <div class="sec-head">
+        <span class="sec-num">Section 10</span>
+        <h2 class="sec-title">Fine-Tuning &amp; Discriminative Learning Rates</h2>
+      </div>
+
+      <p>In fine-tuning, both pretrained feature parameters <span class="math-inline">θ<sub>f</sub></span> and classifier parameters <span class="math-inline">θ<sub>c</sub></span> are updated, but with <strong>different learning rates</strong> (<span class="math-inline">η<sub>f</sub> &lt; η<sub>c</sub></span>):</p>
+
+      <div class="grid-2">
+        <div class="math-block teal-math">θ<sub>f</sub><sup>(t+1)</sup> = θ<sub>f</sub><sup>(t)</sup> − η<sub>f</sub> ∇<sub>θ<sub>f</sub></sub> ℒ</div>
+        <div class="math-block coral-math">θ<sub>c</sub><sup>(t+1)</sup> = θ<sub>c</sub><sup>(t)</sup> − η<sub>c</sub> ∇<sub>θ<sub>c</sub></sub> ℒ</div>
+      </div>
+
+      <div class="table-wrap">
+        <table class="coral-tbl">
+          <thead>
+            <tr>
+              <th>Parameter</th>
+              <th>Pretrained Layer (Gentle)</th>
+              <th>New Classifier (Aggressive)</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr><td><strong>Initial weight</strong></td><td>0.8</td><td>0.8</td></tr>
+            <tr><td><strong>Gradient</strong></td><td>0.5</td><td>0.5</td></tr>
+            <tr><td><strong>Learning rate</strong></td><td><strong>0.0001</strong></td><td><strong>0.01</strong></td></tr>
+            <tr><td><strong>Updated weight</strong></td><td>0.79995</td><td>0.795</td></tr>
+            <tr><td><strong>Magnitude of change</strong></td><td>0.00005</td><td><strong>0.005 (100× larger)</strong></td></tr>
+          </tbody>
+        </table>
+      </div>
+      <p>Assigning smaller learning rates to pretrained layers and larger ones to the new head is called <strong>discriminative learning rates</strong>—preventing large updates from destroying valuable pretrained representations.</p>
+    </section>
+
+    <!-- ================================================================= -->
+    <!-- SEC 11: REDUCTION IN TRAINABLE PARAMETERS (CALCULATOR)            -->
+    <!-- ================================================================= -->
+    <section class="sec-card accent-indigo">
+      <div class="sec-head">
+        <span class="sec-num">Section 11</span>
+        <h2 class="sec-title">Reduction in Trainable Parameters</h2>
+      </div>
+
+      <div class="math-block">P = n<sub>input</sub> × n<sub>output</sub> + n<sub>output</sub> &nbsp; (Weights + Biases)</div>
+
+      <p>
+        For a pretrained backbone with <strong>10,000,000</strong> frozen parameters producing a <strong>512</strong>-element feature vector for <strong>3</strong> classes, the new classifier needs only <span class="math-inline">(512 × 3) + 3 = <strong>1,539</strong></span> trainable parameters instead of 10,001,539—a <strong>99.9846% reduction</strong> in trainable parameters! <em>(Frozen parameters still run during the forward pass, but are skipped during weight updates.)</em>
+      </p>
+
+      <!-- Interactive Calculator -->
+      <div class="mini-card" style="background:var(--indigo-soft); border-color:#c7d2fe;">
+        <strong style="color:var(--indigo);">🧮 Interactive Parameter Reduction Calculator</strong>
+        <div class="calc-grid">
+          <div class="calc-field">
+            <label for="calc-base">Pretrained Base Params</label>
+            <input id="calc-base" type="number" value="10000000" min="0" step="100000" />
+          </div>
+          <div class="calc-field">
+            <label for="calc-in">Feature Vector (n_input)</label>
+            <input id="calc-in" type="number" value="512" min="1" />
+          </div>
+          <div class="calc-field">
+            <label for="calc-out">Output Classes (n_output)</label>
+            <input id="calc-out" type="number" value="3" min="1" />
+          </div>
+        </div>
+        <div class="metric-row" style="margin-top:0.4rem;">
+          <div class="metric-card">
+            <div class="metric-label">From Scratch (Total)</div>
+            <div id="calc-total" class="metric-val">10,001,539</div>
+          </div>
+          <div class="metric-card">
+            <div class="metric-label">Fixed Feature Extraction</div>
+            <div id="calc-head" class="metric-val green">1,539</div>
+          </div>
+          <div class="metric-card">
+            <div class="metric-label">Trainable Reduction</div>
+            <div id="calc-pct" class="metric-val coral">99.9846%</div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ================================================================= -->
+    <!-- SEC 12 & 13: FORMAL CATEGORIES & POSITIVE VS NEGATIVE TRANSFER    -->
+    <!-- ================================================================= -->
+    <section class="sec-card accent-purple">
+      <div class="sec-head">
+        <span class="sec-num">Sections 12 &amp; 13</span>
+        <h2 class="sec-title">Formal Categories &amp; Positive vs. Negative Transfer</h2>
+      </div>
+
+      <div class="table-wrap">
+        <table class="purple-tbl">
+          <thead>
+            <tr>
+              <th>Category</th>
+              <th>Description</th>
+              <th>Example</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr><td><strong>Inductive Transfer</strong></td><td>Source and target tasks are different</td><td>Object classification → Disease classification</td></tr>
+            <tr><td><strong>Transductive Transfer</strong></td><td>Tasks are the same, domains differ (target labels typically unavailable during adaptation)</td><td>Movie reviews → Product reviews sentiment</td></tr>
+            <tr><td><strong>Unsupervised Transfer</strong></td><td>Transfer between unsupervised learning tasks</td><td>Reusing learned representations for clustering</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <div class="grid-2">
+        <div class="mini-card">
+          <strong style="color:var(--emerald);">✅ Positive Transfer (A<sub>transfer</sub> &gt; A<sub>scratch</sub>)</strong>
+          <p style="font-size:0.88rem;">Transferred knowledge improves target-task accuracy.</p>
+          <div class="bar-group">
+            <div class="bar-row">
+              <div class="bar-meta"><span>From Scratch</span><span>72%</span></div>
+              <div class="bar-track"><div class="bar-fill" style="width:72%; background:#94a3b8;"></div></div>
+            </div>
+            <div class="bar-row">
+              <div class="bar-meta"><span style="color:var(--emerald);">Transfer Learning</span><span style="color:var(--emerald);">91%</span></div>
+              <div class="bar-track"><div class="bar-fill" style="width:91%; background:#10b981;"></div></div>
+            </div>
+          </div>
+        </div>
+
+        <div class="mini-card">
+          <strong style="color:var(--rose);">⚠️ Negative Transfer (A<sub>transfer</sub> &lt; A<sub>scratch</sub>)</strong>
+          <p style="font-size:0.88rem;">Domain mismatch or poor fine-tuning hurts performance.</p>
+          <div class="bar-group">
+            <div class="bar-row">
+              <div class="bar-meta"><span>From Scratch</span><span>72%</span></div>
+              <div class="bar-track"><div class="bar-fill" style="width:72%; background:#94a3b8;"></div></div>
+            </div>
+            <div class="bar-row">
+              <div class="bar-meta"><span style="color:var(--rose);">Negative Transfer</span><span style="color:var(--rose);">64%</span></div>
+              <div class="bar-track"><div class="bar-fill" style="width:64%; background:#e11d48;"></div></div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ================================================================= -->
+    <!-- SEC 14: INTERACTIVE 2x2 DECISION MATRIX                           -->
+    <!-- ================================================================= -->
+    <section id="sec-strategy" class="sec-card accent-teal">
+      <div class="sec-head">
+        <span class="sec-num">Section 14</span>
+        <h2 class="sec-title">When Should We Freeze or Fine-Tune?</h2>
+      </div>
+      <p>Click any quadrant in the 2×2 matrix below to see the recommended strategy based on <strong>Target Dataset Size</strong> and <strong>Domain Similarity</strong>:</p>
+
+      <div class="matrix-2x2">
+        <div class="m-head">Similarity ↓ / Size →</div>
+        <div class="m-head">Small Target Dataset</div>
+        <div class="m-head">Large Target Dataset</div>
+
+        <div class="m-head">Similar Domain</div>
+        <button type="button" class="m-cell c-teal active" data-quad="ss">
+          <strong>Fixed Feature Extraction</strong>
+          <span>Freeze base, train new head</span>
+        </button>
+        <button type="button" class="m-cell c-indigo" data-quad="sl">
+          <strong>Partial or Full Fine-Tuning</strong>
+          <span>Adapt deeper or all layers</span>
+        </button>
+
+        <div class="m-head">Different Domain</div>
+        <button type="button" class="m-cell c-amber" data-quad="ds">
+          <strong>Careful Partial Fine-Tuning</strong>
+          <span>Freeze early, gently tune mid/top</span>
+        </button>
+        <button type="button" class="m-cell c-purple" data-quad="dl">
+          <strong>Full Fine-Tuning or Train Afresh</strong>
+          <span>Enough data to reshape features</span>
+        </button>
+      </div>
+
+      <div id="quad-advice" class="callout teal">
+        <div id="quad-title" class="callout-title">Small Dataset + Similar Domain → Fixed Feature Extraction</div>
+        <p id="quad-body" style="color:var(--text-main);">Because the target domain closely matches the source domain, pretrained features already work well. Freezing the base prevents overfitting on the small dataset.</p>
+      </div>
+    </section>
+
+    <!-- ================================================================= -->
+    <!-- SEC 15, 16, 17: MODELS, PROS/CONS, APPLICATIONS                   -->
+    <!-- ================================================================= -->
+    <section class="sec-card accent-coral">
+      <div class="sec-head">
+        <span class="sec-num">Sections 15–17</span>
+        <h2 class="sec-title">Popular Pretrained Models, Trade-offs &amp; Applications</h2>
+      </div>
+
+      <div class="grid-4">
+        <div class="mini-card" style="border-top:4px solid var(--indigo);">
+          <strong>VGG16</strong>
+          <p style="font-size:0.86rem;">16-layer deep CNN widely used for image classification and clean feature extraction.</p>
+        </div>
+        <div class="mini-card" style="border-top:4px solid var(--teal);">
+          <strong>ResNet</strong>
+          <p style="font-size:0.86rem;">Uses residual skip connections to train very deep neural networks smoothly.</p>
+        </div>
+        <div class="mini-card" style="border-top:4px solid var(--coral);">
+          <strong>MobileNet</strong>
+          <p style="font-size:0.86rem;">Lightweight, efficient CNN built for mobile and resource-constrained devices.</p>
+        </div>
+        <div class="mini-card" style="border-top:4px solid var(--purple);">
+          <strong>BERT</strong>
+          <p style="font-size:0.86rem;">Pretrained NLP language model adapted for sentiment analysis, QA, and text tasks.</p>
+        </div>
+      </div>
+
+      <div class="table-wrap">
+        <table class="emerald-tbl">
+          <thead>
+            <tr>
+              <th>Advantages</th>
+              <th>Limitations</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr><td>Reduced training time &amp; computational cost</td><td>Possibility of negative transfer &amp; domain mismatch</td></tr>
+            <tr><td>Reduced data requirements</td><td>Dependence on pretrained model quality</td></tr>
+            <tr><td>Often better generalization</td><td>Inherited biases from source data</td></tr>
+            <tr><td>Reusability of learned features &amp; faster development</td><td>Risk of catastrophic forgetting &amp; careful hyperparameter tuning</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <div class="callout rose">
+        <div class="callout-title">⚠️ Catastrophic Forgetting</div>
+        Occurs when a neural network loses previously acquired capabilities while learning new information—commonly triggered by overly aggressive fine-tuning with a high learning rate.
+      </div>
+
+      <div class="table-wrap">
+        <table class="teal-tbl">
+          <thead>
+            <tr>
+              <th>Field</th>
+              <th>Source Knowledge</th>
+              <th>Target Application</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr><td><strong>Healthcare</strong></td><td>Pretrained image classification</td><td>Tumour detection</td></tr>
+            <tr><td><strong>Computer Vision</strong></td><td>General object recognition</td><td>Facial recognition</td></tr>
+            <tr><td><strong>NLP</strong></td><td>Pretrained language representations</td><td>Sentiment analysis</td></tr>
+            <tr><td><strong>Agriculture</strong></td><td>Pretrained CNN</td><td>Plant disease detection</td></tr>
+            <tr><td><strong>Cybersecurity</strong></td><td>Learned text / network representations</td><td>Malicious activity detection</td></tr>
+            <tr><td><strong>Speech Processing</strong></td><td>Pretrained speech models</td><td>Regional language recognition</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- ================================================================= -->
+    <!-- SEC 18: INTERACTIVE CLASSROOM ASSESSMENT QUIZ (6 QUESTIONS)       -->
+    <!-- ================================================================= -->
+    <section id="sec-quiz" class="sec-card accent-purple">
+      <div class="sec-head">
+        <span class="sec-num">Section 18</span>
+        <h2 class="sec-title">Classroom Assessment Quiz</h2>
+      </div>
+
+      <div class="quiz-header">
+        <span id="quiz-progress" class="quiz-score">0 of 6 answered • Score: 0 / 6</span>
+        <button id="quiz-reset-btn" type="button" class="timer-btn">Reset Quiz</button>
+      </div>
+
+      <div id="quiz-container" class="quiz-list"></div>
+    </section>
+
+    <!-- ================================================================= -->
+    <!-- SEC 19: LECTURE TIMELINE & 3 KEY EQUATIONS BANNER                 -->
+    <!-- ================================================================= -->
+    <section class="sec-card accent-teal">
+      <div class="sec-head">
+        <span class="sec-num">Section 19</span>
+        <h2 class="sec-title">Suggested Lecture Delivery Sequence (85 Minutes)</h2>
+      </div>
+
+      <div class="timeline">
+        <div class="tl-item"><div class="tl-time">05 min</div><div class="tl-topic">Real-world analogy &amp; definition</div></div>
+        <div class="tl-item"><div class="tl-time">10 min</div><div class="tl-topic">Traditional vs. transfer learning</div></div>
+        <div class="tl-item"><div class="tl-time">10 min</div><div class="tl-topic">Feature hierarchy &amp; pretrained models</div></div>
+        <div class="tl-item"><div class="tl-time">10 min</div><div class="tl-topic">Feature extraction, freezing &amp; fine-tuning</div></div>
+        <div class="tl-item"><div class="tl-time">15 min</div><div class="tl-topic">Mathematical foundations &amp; gradient descent</div></div>
+        <div class="tl-item"><div class="tl-time">15 min</div><div class="tl-topic">Complete numerical example</div></div>
+        <div class="tl-item"><div class="tl-time">05 min</div><div class="tl-topic">Trainable parameter calculation</div></div>
+        <div class="tl-item"><div class="tl-time">05 min</div><div class="tl-topic">Negative transfer &amp; applications</div></div>
+        <div class="tl-item"><div class="tl-time">10 min</div><div class="tl-topic">Questions &amp; classroom assessment</div></div>
+      </div>
+
+      <div class="final-banner">
+        <h2>✨ The 3 Equations Every Student Must Remember</h2>
+        <div class="eq-trio">
+          <div class="eq-card">
+            <div class="eq-formula">W<sub>T</sub><sup>(0)</sup> = W<sub>S</sub><sup>*</sup></div>
+            <div class="eq-desc">Pretrained Weight Initialization</div>
+          </div>
+          <div class="eq-card">
+            <div class="eq-formula">W<sub>frozen</sub><sup>(t+1)</sup> = W<sub>frozen</sub><sup>(t)</sup></div>
+            <div class="eq-desc">Frozen Parameter Preservation</div>
+          </div>
+          <div class="eq-card">
+            <div class="eq-formula">W<sup>(t+1)</sup> = W<sup>(t)</sup> − η ∇<sub>W</sub>ℒ</div>
+            <div class="eq-desc">Trainable Parameter Updating</div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <footer class="footer">
+    B.Sc. Computer Science — Semester V • Deep Learning • Transfer Learning Theory &amp; Mathematics
+  </footer>
+
+  <!-- =================================================================== -->
+  <!-- PURE VANILLA JAVASCRIPT (Zero External Dependencies)                -->
+  <!-- =================================================================== -->
+  <script>
+    document.addEventListener('DOMContentLoaded', function () {
+      /* -----------------------------------------------------------------
+         1. LIVE STUDY TIMER (Auto-start + Visibility Auto-Pause)
+         ----------------------------------------------------------------- */
+      var timerPill = document.getElementById('study-timer-pill');
+      var timerDisplay = document.getElementById('timer-display');
+      var timerToggleBtn = document.getElementById('timer-toggle-btn');
+      var timerResetBtn = document.getElementById('timer-reset-btn');
+
+      var elapsedSec = 0;
+      var manualPause = false;
+      var tabHidden = document.visibilityState === 'hidden';
+
+      function formatTime(sec) {
+        var h = Math.floor(sec / 3600);
+        var m = Math.floor((sec % 3600) / 60);
+        var s = sec % 60;
+        var mm = String(m).padStart(2, '0');
+        var ss = String(s).padStart(2, '0');
+        return h > 0 ? String(h).padStart(2, '0') + ':' + mm + ':' + ss : mm + ':' + ss;
+      }
+
+      function updateTimerUI() {
+        var paused = manualPause || tabHidden;
+        timerDisplay.textContent = formatTime(elapsedSec);
+        timerPill.classList.toggle('is-paused', paused);
+        timerToggleBtn.textContent = manualPause ? 'Resume' : 'Pause';
+      }
+
+      setInterval(function () {
+        if (!manualPause && !tabHidden) {
+          elapsedSec += 1;
+          timerDisplay.textContent = formatTime(elapsedSec);
+        }
+      }, 1000);
+
+      timerToggleBtn.addEventListener('click', function () {
+        manualPause = !manualPause;
+        updateTimerUI();
+      });
+
+      timerResetBtn.addEventListener('click', function () {
+        elapsedSec = 0;
+        updateTimerUI();
+      });
+
+      document.addEventListener('visibilitychange', function () {
+        tabHidden = document.visibilityState === 'hidden';
+        updateTimerUI();
+      });
+
+      /* -----------------------------------------------------------------
+         2. SEC 3: INTERACTIVE CNN FEATURE HIERARCHY
+         ----------------------------------------------------------------- */
+      var hierarchyData = [
+        {
+          badge: 'Stage 1 · Input',
+          title: 'Input Layer — Numerical Pixel Grid',
+          desc: 'Receives the original image as numerical pixel values (RGB matrices) and feeds them into the first convolutional filters.',
+          chips: ['Pixel Matrices', 'RGB Channels', 'No Learned Weights']
+        },
+        {
+          badge: 'Stage 2 · Highly Transferable',
+          title: 'Initial Layers — Universal Low-Level Features',
+          desc: 'Learn simple, universal patterns such as edges, lines, colours, and corners. Almost always frozen and reused across vision tasks.',
+          chips: ['Edges', 'Lines', 'Colours', 'Corners']
+        },
+        {
+          badge: 'Stage 3 · Moderately Transferable',
+          title: 'Intermediate Layers — Mid-Level Patterns',
+          desc: 'Combine simple edges into textures, curves, geometric shapes, and repeating motifs useful across many related domains.',
+          chips: ['Textures', 'Curves', 'Shapes', 'Feature Combinations']
+        },
+        {
+          badge: 'Stage 4 · Task-Specific',
+          title: 'Deeper Layers — High-Level Semantic Parts',
+          desc: 'Learn complex, increasingly task-specific concepts such as eyes, ears, and faces. Often unfrozen during partial fine-tuning.',
+          chips: ['Eyes', 'Ears', 'Faces', 'Object Parts']
+        },
+        {
+          badge: 'Stage 5 · Replaced in Transfer',
+          title: 'Output Layer — Final Class Probabilities',
+          desc: 'Maps high-level features to class probabilities (e.g., Dog: 96%). Replaced with a new classifier head matching the target classes.',
+          chips: ['Dog · 96%', 'Softmax / Sigmoid', 'Always Replaced']
+        }
+      ];
+
+      var layerBtns = document.querySelectorAll('.layer-btn');
+      var inspBadge = document.getElementById('insp-badge');
+      var inspTitle = document.getElementById('insp-title');
+      var inspDesc = document.getElementById('insp-desc');
+      var inspChips = document.getElementById('insp-chips');
+
+      layerBtns.forEach(function (btn) {
+        btn.addEventListener('click', function () {
+          var idx = parseInt(btn.getAttribute('data-layer'), 10);
+          var item = hierarchyData[idx];
+          layerBtns.forEach(function (b) { b.classList.remove('active'); });
+          btn.classList.add('active');
+          inspBadge.textContent = item.badge;
+          inspTitle.textContent = item.title;
+          inspDesc.textContent = item.desc;
+          inspChips.innerHTML = item.chips.map(function (c) {
+            return '<span class="inspector-chip">' + c + '</span>';
+          }).join('');
+        });
+      });
+
+      /* -----------------------------------------------------------------
+         3. SEC 5: THREE TYPES OF TRANSFER LEARNING SWITCHER
+         ----------------------------------------------------------------- */
+      var typeConfigs = {
+        fixed: {
+          states: ['frozen', 'frozen', 'frozen', 'frozen', 'trainable'],
+          title: 'A. Fixed Feature Extraction',
+          body: 'All pretrained feature layers are frozen; only the new classification head is trained. Example: replacing a 1,000-class ImageNet head with a new 3-class head (cat, dog, horse). Ideal when the target dataset is small.'
+        },
+        partial: {
+          states: ['frozen', 'frozen', 'frozen', 'trainable', 'trainable'],
+          title: 'B. Partial Fine-Tuning',
+          body: 'Initial layers remain frozen to preserve universal edge/texture detectors, while deeper layers and the new classifier are trained. Offers the best balance between computational efficiency and adaptability.'
+        },
+        full: {
+          states: ['trainable', 'trainable', 'trainable', 'trainable', 'trainable'],
+          title: 'C. Full Fine-Tuning',
+          body: 'All layers are allowed to update, starting from pretrained weights rather than random noise. Best when sufficient target training data and compute resources are available.'
+        }
+      };
+
+      var typeTabs = document.querySelectorAll('.tab-btn');
+      var netBlocks = document.querySelectorAll('#type-network .net-block');
+      var typeTitle = document.getElementById('type-detail-title');
+      var typeBody = document.getElementById('type-detail-body');
+
+      typeTabs.forEach(function (tab) {
+        tab.addEventListener('click', function () {
+          var key = tab.getAttribute('data-type');
+          var cfg = typeConfigs[key];
+          typeTabs.forEach(function (t) { t.classList.remove('active'); });
+          tab.classList.add('active');
+
+          netBlocks.forEach(function (block, i) {
+            var isTrain = cfg.states[i] === 'trainable';
+            block.className = 'net-block ' + (isTrain ? 'trainable' : 'frozen');
+            block.querySelector('.net-icon').textContent = isTrain ? '🔥' : '❄️';
+            block.querySelector('.net-state').textContent = isTrain ? 'Trainable' : 'Frozen';
+          });
+
+          typeTitle.textContent = cfg.title;
+          typeBody.textContent = cfg.body;
+        });
+      });
+
+      /* -----------------------------------------------------------------
+         4. SEC 8: FREEZING MINI-DEMO
+         ----------------------------------------------------------------- */
+      var btnTrain = document.getElementById('freeze-btn-train');
+      var btnFrozen = document.getElementById('freeze-btn-frozen');
+      var freezeOut = document.getElementById('freeze-calc-out');
+      var freezeNote = document.getElementById('freeze-calc-note');
+
+      btnTrain.addEventListener('click', function () {
+        btnTrain.classList.add('active');
+        btnFrozen.classList.remove('active');
+        freezeOut.innerHTML = 'W<sub>new</sub> = 0.8 − (0.1)(0.4) = <strong>0.76</strong>';
+        freezeNote.innerHTML = 'Because the layer is <strong>trainable</strong>, gradient descent updates the weight from 0.80 to 0.76.';
+      });
+
+      btnFrozen.addEventListener('click', function () {
+        btnFrozen.classList.add('active');
+        btnTrain.classList.remove('active');
+        freezeOut.innerHTML = 'W<sub>new</sub> = 0.8 − (0)(0.4) = <strong>0.80</strong>';
+        freezeNote.innerHTML = 'Because the layer is <strong>frozen</strong> (η<sub>frozen</sub> = 0), the pretrained weight stays untouched at 0.80.';
+      });
+
+      /* -----------------------------------------------------------------
+         5. SEC 9: INTERACTIVE CLASSROOM NUMERICAL SIMULATOR
+         ----------------------------------------------------------------- */
+      var lrSlider = document.getElementById('lr-slider');
+      var lrVal = document.getElementById('lr-val');
+      var svgW1 = document.getElementById('svg-w1');
+      var svgW2 = document.getElementById('svg-w2');
+      var svgB = document.getElementById('svg-b');
+      var svgPred = document.getElementById('svg-pred');
+      var simPred = document.getElementById('sim-pred');
+      var simLoss = document.getElementById('sim-loss');
+      var simDrop = document.getElementById('sim-drop');
+
+      function updateSimulator() {
+        var eta = parseFloat(lrSlider.value);
+        lrVal.textContent = eta.toFixed(2);
+
+        // Initial values from Section 9
+        var h1 = 2, h2 = 1;
+        var w1 = 0.4, w2 = -0.2, b = 0.1;
+        var z0 = w1 * h1 + w2 * h2 + b; // 0.7
+        var yHat0 = 1 / (1 + Math.exp(-z0)); // 0.66818777
+        var loss0 = -Math.log(yHat0); // 0.403186
+        var dz = yHat0 - 1; // -0.331812
+
+        var w1New = w1 - eta * (dz * h1);
+        var w2New = w2 - eta * (dz * h2);
+        var bNew = b - eta * dz;
+
+        var zNew = w1New * h1 + w2New * h2 + bNew;
+        var yHatNew = 1 / (1 + Math.exp(-zNew));
+        var lossNew = -Math.log(yHatNew);
+        var pctDrop = ((loss0 - lossNew) / loss0) * 100;
+
+        svgW1.textContent = "w₁' = " + w1New.toFixed(3);
+        svgW2.textContent = "w₂' = " + (w2New < 0 ? '−' + Math.abs(w2New).toFixed(3) : w2New.toFixed(3));
+        svgB.textContent = "b' = " + bNew.toFixed(3);
+        svgPred.textContent = (yHatNew * 100).toFixed(1) + '%';
+
+        simPred.textContent = (yHatNew * 100).toFixed(2) + '%';
+        simLoss.textContent = loss0.toFixed(4) + ' → ' + lossNew.toFixed(4);
+        simDrop.textContent = (pctDrop >= 0 ? '−' : '+') + Math.abs(pctDrop).toFixed(1) + '%';
+      }
+
+      lrSlider.addEventListener('input', updateSimulator);
+      updateSimulator();
+
+      /* -----------------------------------------------------------------
+         6. SEC 11: PARAMETER REDUCTION CALCULATOR
+         ----------------------------------------------------------------- */
+      var calcBase = document.getElementById('calc-base');
+      var calcIn = document.getElementById('calc-in');
+      var calcOut = document.getElementById('calc-out');
+      var calcTotal = document.getElementById('calc-total');
+      var calcHead = document.getElementById('calc-head');
+      var calcPct = document.getElementById('calc-pct');
+
+      function updateCalc() {
+        var base = Math.max(0, parseInt(calcBase.value, 10) || 0);
+        var nIn = Math.max(1, parseInt(calcIn.value, 10) || 1);
+        var nOut = Math.max(1, parseInt(calcOut.value, 10) || 1);
+        var head = nIn * nOut + nOut;
+        var total = base + head;
+        var reduction = total > 0 ? ((base / total) * 100) : 0;
+
+        calcTotal.textContent = total.toLocaleString();
+        calcHead.textContent = head.toLocaleString();
+        calcPct.textContent = reduction.toFixed(4) + '%';
+      }
+
+      calcBase.addEventListener('input', updateCalc);
+      calcIn.addEventListener('input', updateCalc);
+      calcOut.addEventListener('input', updateCalc);
+      updateCalc();
+
+      /* -----------------------------------------------------------------
+         7. SEC 14: INTERACTIVE 2x2 DECISION MATRIX
+         ----------------------------------------------------------------- */
+      var quadData = {
+        ss: {
+          title: 'Small Dataset + Similar Domain → Fixed Feature Extraction',
+          body: 'Because the target domain closely matches the source domain, pretrained features already work well. Freezing the base prevents overfitting on the small dataset.'
+        },
+        sl: {
+          title: 'Large Dataset + Similar Domain → Partial or Full Fine-Tuning',
+          body: 'With plenty of target data, you can safely unfreeze deeper layers (or the entire network) with a small learning rate to push accuracy even higher.'
+        },
+        ds: {
+          title: 'Small Dataset + Different Domain → Careful Partial Fine-Tuning',
+          body: 'Keep early universal layers frozen, and carefully fine-tune selected middle/top layers with strong regularization and a very small learning rate.'
+        },
+        dl: {
+          title: 'Large Dataset + Different Domain → Full Fine-Tuning or Train Afresh',
+          body: 'You have enough data to adapt all pretrained weights to the new domain—or even train a fresh architecture from scratch if source features are incompatible.'
+        }
+      };
+
+      var mCells = document.querySelectorAll('.m-cell');
+      var quadTitle = document.getElementById('quad-title');
+      var quadBody = document.getElementById('quad-body');
+
+      mCells.forEach(function (cell) {
+        cell.addEventListener('click', function () {
+          var q = quadData[cell.getAttribute('data-quad')];
+          mCells.forEach(function (c) { c.classList.remove('active'); });
+          cell.classList.add('active');
+          quadTitle.textContent = q.title;
+          quadBody.textContent = q.body;
+        });
+      });
+
+      /* -----------------------------------------------------------------
+         8. SEC 18: INTERACTIVE 6-QUESTION CLASSROOM QUIZ
+         ----------------------------------------------------------------- */
+      var quizQuestions = [
+        {
+          q: '1. What is primarily transferred from one neural network to another?',
+          opts: ['The original training images', 'Learned weights and biases', 'The original loss value', 'Only the output labels'],
+          ans: 1,
+          exp: 'A neural network encodes its learned knowledge inside its weights and biases.'
+        },
+        {
+          q: '2. What happens to the weights of a frozen layer?',
+          opts: ['They become zero', 'They are randomly initialized', 'They remain unchanged', 'They double after each epoch'],
+          ans: 2,
+          exp: 'Freezing sets the effective learning rate to zero, so W^(t+1) = W^(t).'
+        },
+        {
+          q: '3. A classifier receives 256 features and predicts 4 classes. How many parameters does it have, including biases?',
+          opts: ['1024', '1028', '256', '260'],
+          ans: 1,
+          exp: 'P = (256 × 4) + 4 = 1024 + 4 = 1028 parameters.'
+        },
+        {
+          q: '4. A trainable weight is 0.6, its gradient is 0.2 and its learning rate is 0.1. What is its updated value?',
+          opts: ['0.62', '0.4', '0.58', '0.8'],
+          ans: 2,
+          exp: 'W_new = 0.6 − (0.1)(0.2) = 0.6 − 0.02 = 0.58.'
+        },
+        {
+          q: '5. Why do pretrained layers often use a smaller learning rate during fine-tuning?',
+          opts: ['To remove all previously learned features', 'To increase the number of parameters', 'To preserve useful learned representations', 'To disable the activation function'],
+          ans: 2,
+          exp: 'Small updates adapt pretrained layers gently without destroying valuable prior features.'
+        },
+        {
+          q: '6. What is negative transfer?',
+          opts: ['When weights become negative', 'When transferred knowledge worsens target performance', 'When the learning rate is zero', 'When training loss becomes zero'],
+          ans: 1,
+          exp: 'Negative transfer occurs when A_transfer < A_scratch due to domain mismatch or incompatible features.'
+        }
+      ];
+
+      var quizContainer = document.getElementById('quiz-container');
+      var quizProgress = document.getElementById('quiz-progress');
+      var quizResetBtn = document.getElementById('quiz-reset-btn');
+      var answeredCount = 0;
+      var correctCount = 0;
+
+      function renderQuiz() {
+        answeredCount = 0;
+        correctCount = 0;
+        quizProgress.textContent = '0 of 6 answered • Score: 0 / 6';
+        quizContainer.innerHTML = '';
+
+        quizQuestions.forEach(function (item, qIdx) {
+          var card = document.createElement('div');
+          card.className = 'quiz-item';
+
+          var qEl = document.createElement('div');
+          qEl.className = 'quiz-q';
+          qEl.textContent = item.q;
+          card.appendChild(qEl);
+
+          var optsWrap = document.createElement('div');
+          optsWrap.className = 'quiz-opts';
+
+          var fb = document.createElement('div');
+          fb.className = 'quiz-feedback';
+
+          item.opts.forEach(function (optText, oIdx) {
+            var btn = document.createElement('button');
+            btn.type = 'button';
+            btn.className = 'quiz-opt';
+            btn.textContent = optText;
+
+            btn.addEventListener('click', function () {
+              var siblingBtns = optsWrap.querySelectorAll('.quiz-opt');
+              siblingBtns.forEach(function (b, idx) {
+                b.disabled = true;
+                if (idx === item.ans) {
+                  b.classList.add('correct');
+                }
+              });
+
+              answeredCount += 1;
+              if (oIdx === item.ans) {
+                correctCount += 1;
+                fb.textContent = '✅ Correct! ' + item.exp;
+                fb.className = 'quiz-feedback show ok';
+              } else {
+                btn.classList.add('wrong');
+                fb.textContent = '❌ Not quite. ' + item.exp;
+                fb.className = 'quiz-feedback show err';
+              }
+              quizProgress.textContent = answeredCount + ' of 6 answered • Score: ' + correctCount + ' / 6';
+            });
+
+            optsWrap.appendChild(btn);
+          });
+
+          card.appendChild(optsWrap);
+          card.appendChild(fb);
+          quizContainer.appendChild(card);
+        });
+      }
+
+      quizResetBtn.addEventListener('click', renderQuiz);
+      renderQuiz();
+    });
+  </script>
+</body>
+</html>
