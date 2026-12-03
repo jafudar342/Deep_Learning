@@ -402,7 +402,7 @@
     }
 
     /* =========================================================
-       3. LAB PRACTICALS GRID
+       3. LAB PRACTICALS & LECTURES GRID
        ========================================================= */
     .section-header {
       display: flex;
@@ -787,7 +787,7 @@
           Explore colorful, code-first lab guides designed for B.Sc. Computer Science students. Each practical features interactive architecture diagrams, line-by-line code explanations, and viva flashcards.
         </p>
 
-        <!-- Real-Time Search & Filter Chips -->
+        <!-- Real-Time Search & Filter Toolbar -->
         <div class="search-filter-box">
           <div class="search-input-wrap">
             <span class="search-icon" aria-hidden="true">🔍</span>
@@ -802,6 +802,7 @@
 
           <div class="filter-chips" role="group" aria-label="Filter labs by category">
             <button type="button" class="filter-chip active" data-filter="all">All Labs</button>
+            <button type="button" class="filter-chip" data-filter="foundations">Foundations</button>
             <button type="button" class="filter-chip" data-filter="computer-vision">Computer Vision</button>
             <button type="button" class="filter-chip" data-filter="transfer-learning">Transfer Learning</button>
             <button type="button" class="filter-chip" data-filter="coming-soon">Coming Soon</button>
@@ -811,12 +812,12 @@
     </section>
 
     <!-- ======================================================= -->
-    <!-- 3. LAB PRACTICALS GRID                                  -->
+    <!-- 3. LAB PRACTICALS & LECTURES GRID                       -->
     <!-- ======================================================= -->
     <section aria-labelledby="practicals-heading">
       <div class="section-header">
-        <h2 id="practicals-heading" class="section-title">Lab Practicals</h2>
-        <span id="visible-count" class="section-count">Showing 3 labs</span>
+        <h2 id="practicals-heading" class="section-title">Lab Practicals &amp; Lectures</h2>
+        <span id="visible-count" class="section-count">Showing 4 labs</span>
       </div>
 
       <div id="labs-grid" class="labs-grid">
@@ -859,7 +860,7 @@
         <!-- LECTURE 01 (LIVE & FEATURED) -->
         <article
           class="lab-card featured"
-          data-categories="computer-vision transfer-learning"
+          data-categories="foundations computer-vision transfer-learning"
           data-search="lecture 01 transfer learning theory mathematics weights freezing fine tuning gradient descent cnn hierarchy 6 quiz qs"
         >
           <div class="card-accent accent-live"></div>
@@ -885,6 +886,41 @@
             </div>
             <div class="card-footer">
               <a href="Transfer_Learning.html" class="btn-primary">
+                Open Lecture Notes →
+              </a>
+            </div>
+          </div>
+        </article>
+
+        <!-- LECTURE 02 (LIVE & FEATURED) -->
+        <article
+          class="lab-card featured"
+          data-categories="foundations"
+          data-search="lecture 02 activation functions relu gelu sigmoid tanh leaky relu swish softmax xor non-linearity vanishing gradient derivatives 6 quiz qs"
+        >
+          <div class="card-accent accent-live"></div>
+          <div class="card-body">
+            <div>
+              <div class="badge-row">
+                <span class="status-badge badge-live">
+                  <span class="badge-live-dot"></span>
+                  LECTURE 02 • LIVE
+                </span>
+              </div>
+              <h3 class="card-title">Activation Functions: Non-Linearity, Derivatives &amp; Softmax</h3>
+              <p class="card-desc">
+                Explore why neural networks need non-linearity (XOR problem), compare 7 activation functions with live plots, vanishing gradients, and Softmax temperature.
+              </p>
+              <div class="tag-list">
+                <span class="tag tag-indigo">ReLU &amp; GELU</span>
+                <span class="tag tag-teal">Sigmoid &amp; Tanh</span>
+                <span class="tag tag-coral">XOR Simulator</span>
+                <span class="tag tag-purple">Softmax</span>
+                <span class="tag tag-rose">6 Quiz Qs</span>
+              </div>
+            </div>
+            <div class="card-footer">
+              <a href="Activation_Functions.html" class="btn-primary">
                 Open Lecture Notes →
               </a>
             </div>
@@ -966,7 +1002,7 @@
       <!-- Friendly Empty Search State -->
       <div id="empty-state" class="empty-state">
         <h3>No matching labs found</h3>
-        <p>Try searching for <strong>ResNet50</strong>, <strong>MNIST</strong>, <strong>Theory</strong>, or select <strong>All Labs</strong>.</p>
+        <p>Try searching for <strong>ResNet50</strong>, <strong>Activation</strong>, <strong>ReLU</strong>, or select <strong>All Labs</strong>.</p>
       </div>
     </section>
 
