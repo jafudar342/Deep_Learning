@@ -856,20 +856,40 @@
           </div>
         </article>
 
-        <!-- PRACTICAL 02 (COMING SOON) -->
-<article class="lab-card" data-category="transfer" data-tags="all live transfer transfer-learning" data-search="transfer learning theory mathematics weights freezing fine tuning gradient descent">
-  <span class="badge live"><span class="dot"></span> LECTURE 01 • LIVE</span>
-  <h3>Transfer Learning: Theory &amp; Mathematics</h3>
-  <p>Intuition, CNN layer hierarchy, weight initialization, frozen layers, step-by-step gradient descent math, and a 6-question quiz.</p>
-  <div class="tags">
-    <span class="tag blue">Theory &amp; Math</span>
-    <span class="tag teal">Gradient Descent</span>
-    <span class="tag orange">Freezing &amp; Fine-Tuning</span>
-    <span class="tag purple">19 Sections</span>
-    <span class="tag pink">6 Quiz Qs</span>
-  </div>
-  <a class="btn" href="Transfer_Learning.html">Open Lecture Notes →</a>
-</article>
+        <!-- LECTURE 01 (LIVE & FEATURED) -->
+        <article
+          class="lab-card featured"
+          data-categories="computer-vision transfer-learning"
+          data-search="lecture 01 transfer learning theory mathematics weights freezing fine tuning gradient descent cnn hierarchy 6 quiz qs"
+        >
+          <div class="card-accent accent-live"></div>
+          <div class="card-body">
+            <div>
+              <div class="badge-row">
+                <span class="status-badge badge-live">
+                  <span class="badge-live-dot"></span>
+                  LECTURE 01 • LIVE
+                </span>
+              </div>
+              <h3 class="card-title">Transfer Learning: Theory &amp; Mathematics</h3>
+              <p class="card-desc">
+                Intuition, CNN layer hierarchy, weight initialization, frozen layers, step-by-step gradient descent math, and a 6-question quiz.
+              </p>
+              <div class="tag-list">
+                <span class="tag tag-indigo">Theory &amp; Math</span>
+                <span class="tag tag-teal">Gradient Descent</span>
+                <span class="tag tag-coral">Freezing &amp; Fine-Tuning</span>
+                <span class="tag tag-purple">19 Sections</span>
+                <span class="tag tag-rose">6 Quiz Qs</span>
+              </div>
+            </div>
+            <div class="card-footer">
+              <a href="Transfer_Learning.html" class="btn-primary">
+                Open Lecture Notes →
+              </a>
+            </div>
+          </div>
+        </article>
 
         <!-- PRACTICAL 03 (COMING SOON) -->
         <article
@@ -946,7 +966,7 @@
       <!-- Friendly Empty Search State -->
       <div id="empty-state" class="empty-state">
         <h3>No matching labs found</h3>
-        <p>Try searching for <strong>ResNet50</strong>, <strong>MNIST</strong>, <strong>CNN</strong>, or select <strong>All Labs</strong>.</p>
+        <p>Try searching for <strong>ResNet50</strong>, <strong>MNIST</strong>, <strong>Theory</strong>, or select <strong>All Labs</strong>.</p>
       </div>
     </section>
 
@@ -1024,7 +1044,6 @@
         timerToggleBtn.textContent = manuallyPaused ? 'Resume' : 'Pause';
       }
 
-      // Tick every second when active and tab is visible
       setInterval(function () {
         if (!manuallyPaused && !tabHidden) {
           elapsedSeconds += 1;
@@ -1032,19 +1051,16 @@
         }
       }, 1000);
 
-      // Pause / Resume toggle
       timerToggleBtn.addEventListener('click', function () {
         manuallyPaused = !manuallyPaused;
         renderTimerState();
       });
 
-      // Reset timer back to 00:00
       timerResetBtn.addEventListener('click', function () {
         elapsedSeconds = 0;
         renderTimerState();
       });
 
-      // Auto-pause when switching tabs, auto-resume when returning
       document.addEventListener('visibilitychange', function () {
         tabHidden = document.visibilityState === 'hidden';
         renderTimerState();
