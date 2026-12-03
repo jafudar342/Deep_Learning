@@ -1,0 +1,2264 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Python Essentials for Deep Learning — B.Sc. Computer Science (Sem V)</title>
+  <style>
+    /* =====================================================================
+       DESIGN TOKENS & RESET (Zero External Dependencies)
+       ===================================================================== */
+    :root {
+      --bg-page: #f4f7fb;
+      --bg-card: #ffffff;
+      --bg-subtle: #f1f5f9;
+      --text-main: #0f172a;
+      --text-muted: #475569;
+      --text-light: #64748b;
+      --border: #e2e8f0;
+      --indigo: #4f46e5;
+      --indigo-dark: #3730a3;
+      --indigo-soft: #eef2ff;
+      --teal: #0d9488;
+      --teal-soft: #f0fdfa;
+      --coral: #f97316;
+      --coral-soft: #fff7ed;
+      --emerald: #10b981;
+      --emerald-soft: #ecfdf5;
+      --rose: #e11d48;
+      --rose-soft: #fff1f2;
+      --amber: #f59e0b;
+      --amber-soft: #fffbeb;
+      --purple: #7c3aed;
+      --purple-soft: #f5f3ff;
+      --radius-sm: 8px;
+      --radius-md: 14px;
+      --radius-lg: 20px;
+      --radius-pill: 999px;
+      --shadow-sm: 0 2px 8px rgba(15, 23, 42, 0.05);
+      --shadow-md: 0 8px 24px rgba(15, 23, 42, 0.08);
+      --shadow-lg: 0 14px 36px rgba(79, 70, 229, 0.18);
+      --font-sans: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+      --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      --font-math: 'Cambria Math', 'STIX Two Math', Georgia, 'Times New Roman', serif;
+    }
+
+    *, *::before, *::after {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    html {
+      scroll-behavior: smooth;
+      scroll-padding-top: 86px;
+    }
+
+    body {
+      font-family: var(--font-sans);
+      background-color: var(--bg-page);
+      color: var(--text-main);
+      line-height: 1.65;
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    /* =====================================================================
+       1. STICKY TOP NAVIGATION BAR
+       ===================================================================== */
+    .navbar {
+      position: sticky;
+      top: 0;
+      z-index: 200;
+      background: rgba(255, 255, 255, 0.94);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      border-bottom: 1px solid var(--border);
+      box-shadow: 0 2px 12px rgba(15, 23, 42, 0.05);
+    }
+
+    .nav-inner {
+      max-width: 1240px;
+      margin: 0 auto;
+      padding: 0.65rem 1.25rem;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.75rem;
+      flex-wrap: wrap;
+    }
+
+    .nav-left {
+      display: flex;
+      align-items: center;
+      gap: 0.65rem;
+      flex-wrap: wrap;
+    }
+
+    .back-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.35rem;
+      padding: 0.42rem 0.85rem;
+      border-radius: var(--radius-pill);
+      background: var(--indigo-soft);
+      color: var(--indigo);
+      font-size: 0.8rem;
+      font-weight: 700;
+      text-decoration: none;
+      border: 1px solid #c7d2fe;
+      transition: all 0.15s ease;
+    }
+
+    .back-btn:hover {
+      background: var(--indigo);
+      color: #ffffff;
+      border-color: var(--indigo);
+    }
+
+    .brand-group {
+      display: flex;
+      align-items: center;
+      gap: 0.6rem;
+    }
+
+    .dl-badge {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 36px;
+      height: 36px;
+      border-radius: 10px;
+      background: linear-gradient(135deg, #4f46e5, #0d9488, #f97316);
+      color: #ffffff;
+      font-weight: 900;
+      font-size: 0.9rem;
+      letter-spacing: -0.02em;
+      box-shadow: 0 3px 10px rgba(79, 70, 229, 0.25);
+      flex-shrink: 0;
+    }
+
+    .brand-title {
+      font-size: 0.96rem;
+      font-weight: 800;
+      color: var(--text-main);
+      line-height: 1.15;
+    }
+
+    .brand-sub {
+      font-size: 0.72rem;
+      font-weight: 700;
+      color: var(--teal);
+    }
+
+    .nav-links {
+      display: flex;
+      align-items: center;
+      gap: 0.18rem;
+      flex-wrap: wrap;
+    }
+
+    .nav-links a {
+      text-decoration: none;
+      color: var(--text-muted);
+      font-size: 0.75rem;
+      font-weight: 700;
+      padding: 0.34rem 0.56rem;
+      border-radius: var(--radius-pill);
+      background: var(--bg-subtle);
+      transition: background 0.15s ease, color 0.15s ease;
+    }
+
+    .nav-links a:hover {
+      background: var(--indigo-soft);
+      color: var(--indigo);
+    }
+
+    /* Live Study Timer Pill */
+    .timer-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.45rem;
+      padding: 0.32rem 0.42rem 0.32rem 0.75rem;
+      border-radius: var(--radius-pill);
+      background: linear-gradient(135deg, #eef2ff 0%, #f0fdfa 60%, #fff7ed 100%);
+      border: 1.5px solid #c7d2fe;
+      box-shadow: var(--shadow-sm);
+    }
+
+    .timer-status {
+      display: flex;
+      align-items: center;
+      gap: 0.4rem;
+    }
+
+    .live-dot-wrap {
+      position: relative;
+      width: 10px;
+      height: 10px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .live-dot-ping {
+      position: absolute;
+      width: 100%;
+      height: 100%;
+      border-radius: 50%;
+      background-color: var(--emerald);
+      opacity: 0.7;
+      animation: pulse-ring 1.5s cubic-bezier(0.215, 0.61, 0.355, 1) infinite;
+    }
+
+    .live-dot-core {
+      position: relative;
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background-color: var(--emerald);
+    }
+
+    .timer-pill.is-paused .live-dot-ping { display: none; }
+    .timer-pill.is-paused .live-dot-core { background-color: var(--amber); }
+
+    @keyframes pulse-ring {
+      0% { transform: scale(0.8); opacity: 0.8; }
+      80%, 100% { transform: scale(2.1); opacity: 0; }
+    }
+
+    .timer-label {
+      font-size: 0.7rem;
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      color: var(--indigo-dark);
+    }
+
+    .timer-pill.is-paused .timer-label {
+      color: #b45309;
+    }
+
+    .timer-value {
+      font-family: var(--font-mono);
+      font-size: 0.88rem;
+      font-weight: 800;
+      color: var(--text-main);
+      font-variant-numeric: tabular-nums;
+      min-width: 48px;
+      text-align: center;
+    }
+
+    .timer-btn {
+      border: 1px solid #cbd5e1;
+      background: #ffffff;
+      color: var(--text-main);
+      font-family: var(--font-sans);
+      font-size: 0.72rem;
+      font-weight: 700;
+      padding: 0.28rem 0.6rem;
+      border-radius: var(--radius-pill);
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+
+    .timer-btn:hover {
+      background: var(--indigo);
+      color: #ffffff;
+      border-color: var(--indigo);
+    }
+
+    .timer-btn.reset-btn:hover {
+      background: var(--coral);
+      color: #ffffff;
+      border-color: var(--coral);
+    }
+
+    /* =====================================================================
+       MAIN CONTAINER & HERO HEADER BANNER
+       ===================================================================== */
+    .container {
+      width: 100%;
+      max-width: 1140px;
+      margin: 0 auto;
+      padding: 1.75rem 1.25rem 4rem;
+      display: flex;
+      flex-direction: column;
+      gap: 2rem;
+    }
+
+    .hero {
+      position: relative;
+      overflow: hidden;
+      border-radius: var(--radius-lg);
+      padding: 2.5rem 2.25rem;
+      background: linear-gradient(125deg, #4338ca 0%, #0d9488 55%, #f97316 100%);
+      color: #ffffff;
+      box-shadow: var(--shadow-lg);
+    }
+
+    .hero::before, .hero::after {
+      content: '';
+      position: absolute;
+      border-radius: 50%;
+      pointer-events: none;
+    }
+
+    .hero::before {
+      width: 320px;
+      height: 320px;
+      top: -110px;
+      right: -70px;
+      background: rgba(255, 255, 255, 0.14);
+    }
+
+    .hero::after {
+      width: 240px;
+      height: 240px;
+      bottom: -90px;
+      left: -60px;
+      background: rgba(15, 23, 42, 0.16);
+    }
+
+    .hero-inner {
+      position: relative;
+      z-index: 2;
+      max-width: 880px;
+      display: flex;
+      flex-direction: column;
+      gap: 1rem;
+    }
+
+    .hero-eyebrow {
+      display: inline-flex;
+      align-items: center;
+      align-self: flex-start;
+      padding: 0.34rem 0.9rem;
+      border-radius: var(--radius-pill);
+      background: rgba(255, 255, 255, 0.18);
+      border: 1px solid rgba(255, 255, 255, 0.32);
+      font-size: 0.8rem;
+      font-weight: 700;
+      letter-spacing: 0.02em;
+    }
+
+    .hero h1 {
+      font-size: clamp(1.85rem, 3.8vw, 2.85rem);
+      font-weight: 900;
+      line-height: 1.15;
+      letter-spacing: -0.025em;
+    }
+
+    .hero p {
+      font-size: 1.02rem;
+      color: rgba(255, 255, 255, 0.95);
+      max-width: 790px;
+    }
+
+    .hero-pills {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.65rem;
+      margin-top: 0.25rem;
+    }
+
+    .stat-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.4rem;
+      padding: 0.4rem 0.95rem;
+      border-radius: var(--radius-pill);
+      background: rgba(255, 255, 255, 0.22);
+      border: 1px solid rgba(255, 255, 255, 0.36);
+      font-size: 0.83rem;
+      font-weight: 800;
+      backdrop-filter: blur(4px);
+    }
+
+    /* =====================================================================
+       SECTION CARDS & TYPOGRAPHY
+       ===================================================================== */
+    .sec-card {
+      background: var(--bg-card);
+      border: 1.5px solid var(--border);
+      border-radius: var(--radius-lg);
+      padding: 1.9rem 2rem;
+      box-shadow: var(--shadow-sm);
+      display: flex;
+      flex-direction: column;
+      gap: 1.25rem;
+      border-top: 5px solid var(--indigo);
+    }
+
+    .sec-card.accent-indigo  { border-top-color: var(--indigo); }
+    .sec-card.accent-teal    { border-top-color: var(--teal); }
+    .sec-card.accent-coral   { border-top-color: var(--coral); }
+    .sec-card.accent-emerald { border-top-color: var(--emerald); }
+    .sec-card.accent-rose    { border-top-color: var(--rose); }
+    .sec-card.accent-purple  { border-top-color: var(--purple); }
+    .sec-card.accent-amber   { border-top-color: var(--amber); }
+
+    .sec-head {
+      display: flex;
+      align-items: center;
+      gap: 0.75rem;
+      flex-wrap: wrap;
+    }
+
+    .sec-num {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      padding: 0.28rem 0.75rem;
+      border-radius: var(--radius-pill);
+      font-size: 0.74rem;
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: #ffffff;
+      background: var(--indigo);
+    }
+
+    .accent-teal .sec-num    { background: var(--teal); }
+    .accent-coral .sec-num   { background: var(--coral); }
+    .accent-emerald .sec-num { background: var(--emerald); }
+    .accent-rose .sec-num    { background: var(--rose); }
+    .accent-purple .sec-num  { background: var(--purple); }
+    .accent-amber .sec-num   { background: var(--amber); }
+
+    .sec-title {
+      font-size: 1.42rem;
+      font-weight: 800;
+      color: var(--text-main);
+      letter-spacing: -0.02em;
+    }
+
+    p {
+      color: var(--text-muted);
+      font-size: 0.96rem;
+    }
+
+    strong {
+      color: var(--text-main);
+    }
+
+    code {
+      font-family: var(--font-mono);
+      font-size: 0.88em;
+      background: #f1f5f9;
+      color: #3730a3;
+      padding: 0.12rem 0.4rem;
+      border-radius: 5px;
+      border: 1px solid #e2e8f0;
+    }
+
+    .math-inline {
+      font-family: var(--font-math);
+      font-size: 1.06em;
+      color: #1e293b;
+      background: #f8fafc;
+      padding: 0.06rem 0.38rem;
+      border-radius: 5px;
+      border: 1px solid #e2e8f0;
+      white-space: nowrap;
+    }
+
+    .callout {
+      padding: 1.1rem 1.3rem;
+      border-radius: var(--radius-md);
+      border-left: 5px solid var(--indigo);
+      background: var(--indigo-soft);
+      color: var(--text-main);
+      font-size: 0.95rem;
+    }
+
+    .callout.teal    { border-left-color: var(--teal); background: var(--teal-soft); }
+    .callout.coral   { border-left-color: var(--coral); background: var(--coral-soft); }
+    .callout.emerald { border-left-color: var(--emerald); background: var(--emerald-soft); }
+    .callout.amber   { border-left-color: var(--amber); background: var(--amber-soft); }
+    .callout.rose    { border-left-color: var(--rose); background: var(--rose-soft); }
+
+    .callout-title {
+      font-weight: 800;
+      margin-bottom: 0.35rem;
+      font-size: 1rem;
+    }
+
+    .grid-2 {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(290px, 1fr));
+      gap: 1.25rem;
+    }
+
+    .grid-3 {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(245px, 1fr));
+      gap: 1.15rem;
+    }
+
+    .grid-4 {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(225px, 1fr));
+      gap: 1rem;
+    }
+
+    .mini-card {
+      background: #f8fafc;
+      border: 1.5px solid var(--border);
+      border-radius: var(--radius-md);
+      padding: 1.15rem 1.25rem;
+      display: flex;
+      flex-direction: column;
+      gap: 0.45rem;
+    }
+
+    /* =====================================================================
+       DARK SYNTAX-HIGHLIGHTED CODE CARDS (#0f172a)
+       ===================================================================== */
+    .code-shell {
+      background: #0f172a;
+      border-radius: var(--radius-md);
+      overflow: hidden;
+      border: 1.5px solid #1e293b;
+      box-shadow: var(--shadow-md);
+    }
+
+    .code-topbar {
+      background: #1e293b;
+      padding: 0.65rem 1rem;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.75rem;
+    }
+
+    .code-dots {
+      display: flex;
+      align-items: center;
+      gap: 0.4rem;
+    }
+
+    .code-dots span {
+      width: 11px;
+      height: 11px;
+      border-radius: 50%;
+      display: inline-block;
+    }
+
+    .code-filename {
+      font-family: var(--font-mono);
+      font-size: 0.8rem;
+      color: #cbd5e1;
+      font-weight: 700;
+      margin-left: 0.5rem;
+    }
+
+    .copy-code-btn {
+      border: none;
+      background: linear-gradient(135deg, #4f46e5, #0d9488);
+      color: #ffffff;
+      font-family: var(--font-sans);
+      font-size: 0.78rem;
+      font-weight: 700;
+      padding: 0.42rem 0.9rem;
+      border-radius: 8px;
+      cursor: pointer;
+      transition: filter 0.15s ease, background 0.2s ease;
+    }
+
+    .copy-code-btn:hover { filter: brightness(1.1); }
+    .copy-code-btn.copied { background: #10b981; }
+
+    pre.code-body {
+      padding: 1.15rem 1.25rem;
+      font-family: var(--font-mono);
+      font-size: 0.84rem;
+      line-height: 1.6;
+      color: #e2e8f0;
+      overflow-x: auto;
+      white-space: pre;
+    }
+
+    pre.code-body code {
+      background: transparent;
+      border: none;
+      padding: 0;
+      color: inherit;
+      font-size: inherit;
+    }
+
+    .tok-kw  { color: #c084fc; font-weight: 700; }
+    .tok-fn  { color: #38bdf8; }
+    .tok-str { color: #34d399; }
+    .tok-num { color: #fb923c; }
+    .tok-cmt { color: #94a3b8; font-style: italic; }
+
+    /* =====================================================================
+       SECTION 2: TENSOR HIERARCHY CARDS & SIMULATOR 1 (AXIS EXPLORER)
+       ===================================================================== */
+    .tensor-ladder {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(185px, 1fr));
+      gap: 0.9rem;
+    }
+
+    .t-rung {
+      background: #f8fafc;
+      border: 1.5px solid var(--border);
+      border-radius: var(--radius-md);
+      padding: 1rem;
+      text-align: center;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 0.4rem;
+    }
+
+    .t-dim-badge {
+      font-family: var(--font-mono);
+      font-size: 0.73rem;
+      font-weight: 800;
+      padding: 0.2rem 0.65rem;
+      border-radius: var(--radius-pill);
+      color: #ffffff;
+    }
+
+    .t-rung svg {
+      width: 110px;
+      height: 76px;
+      margin: 0.2rem auto;
+    }
+
+    .t-shape {
+      font-family: var(--font-mono);
+      font-size: 0.82rem;
+      font-weight: 800;
+      color: var(--text-main);
+    }
+
+    .sim-box {
+      background: linear-gradient(145deg, #f8fafc 0%, #eef2ff 100%);
+      border: 1.5px solid #c7d2fe;
+      border-radius: var(--radius-lg);
+      padding: 1.4rem;
+      display: flex;
+      flex-direction: column;
+      gap: 1.05rem;
+    }
+
+    .sim-box.teal-box {
+      background: linear-gradient(145deg, #f0fdfa 0%, #eef2ff 100%);
+      border-color: #99f6e4;
+    }
+
+    .sim-box.coral-box {
+      background: linear-gradient(145deg, #fff7ed 0%, #eef2ff 100%);
+      border-color: #fed7aa;
+    }
+
+    .pill-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.5rem;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .pill-group {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.45rem;
+    }
+
+    .pill-btn {
+      padding: 0.48rem 0.92rem;
+      border-radius: var(--radius-pill);
+      border: 1.5px solid #cbd5e1;
+      background: #ffffff;
+      color: var(--text-muted);
+      font-family: var(--font-sans);
+      font-size: 0.81rem;
+      font-weight: 700;
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+
+    .pill-btn:hover {
+      border-color: var(--indigo);
+      color: var(--indigo);
+    }
+
+    .pill-btn.active {
+      background: linear-gradient(135deg, #4f46e5, #0d9488);
+      color: #ffffff;
+      border-color: transparent;
+      box-shadow: 0 4px 12px rgba(79, 70, 229, 0.24);
+    }
+
+    .pill-btn.coral-active.active {
+      background: linear-gradient(135deg, #f97316, #e11d48);
+    }
+
+    /* Interactive Matrix Cells Grid for Simulator 1 */
+    .axis-stage {
+      display: grid;
+      grid-template-columns: minmax(280px, 1.2fr) minmax(240px, 1fr);
+      gap: 1.25rem;
+      align-items: center;
+    }
+
+    .matrix-card {
+      background: #ffffff;
+      border: 1.5px solid #cbd5e1;
+      border-radius: var(--radius-md);
+      padding: 1rem;
+      display: flex;
+      flex-direction: column;
+      gap: 0.65rem;
+    }
+
+    .matrix-grid-cells {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 0.45rem;
+    }
+
+    .m-cell {
+      padding: 0.65rem 0.4rem;
+      border-radius: 9px;
+      border: 1.5px solid #cbd5e1;
+      background: #f8fafc;
+      text-align: center;
+      font-family: var(--font-mono);
+      font-size: 0.9rem;
+      font-weight: 800;
+      color: var(--text-main);
+      transition: all 0.2s ease;
+    }
+
+    .m-cell.hl-col0 { background: #eef2ff; border-color: #4f46e5; color: #3730a3; }
+    .m-cell.hl-col1 { background: #f0fdfa; border-color: #0d9488; color: #0f766e; }
+    .m-cell.hl-col2 { background: #fff7ed; border-color: #f97316; color: #c2410c; }
+
+    .m-cell.hl-row0 { background: #eef2ff; border-color: #4f46e5; color: #3730a3; }
+    .m-cell.hl-row1 { background: #f0fdfa; border-color: #0d9488; color: #0f766e; }
+    .m-cell.hl-row2 { background: #fff7ed; border-color: #f97316; color: #c2410c; }
+    .m-cell.hl-row3 { background: #f5f3ff; border-color: #7c3aed; color: #5b21b6; }
+
+    .m-cell.hl-all  { background: #ecfdf5; border-color: #10b981; color: #065f46; }
+
+    .telemetry-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+      gap: 0.75rem;
+    }
+
+    .tele-card {
+      background: #ffffff;
+      border: 1.5px solid #e2e8f0;
+      border-radius: 12px;
+      padding: 0.75rem 0.9rem;
+      text-align: center;
+    }
+
+    .tele-lbl {
+      font-size: 0.72rem;
+      font-weight: 800;
+      text-transform: uppercase;
+      color: var(--text-light);
+      letter-spacing: 0.04em;
+    }
+
+    .tele-val {
+      font-family: var(--font-mono);
+      font-size: 1.02rem;
+      font-weight: 900;
+      color: var(--indigo);
+      margin-top: 0.2rem;
+    }
+
+    /* =====================================================================
+       SECTION 3: BROADCASTING INPUTS & TABLES
+       ===================================================================== */
+    .custom-dim-bar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 0.75rem;
+      background: #ffffff;
+      border: 1.5px solid #cbd5e1;
+      border-radius: var(--radius-md);
+      padding: 0.85rem 1rem;
+    }
+
+    .custom-dim-bar input[type="text"] {
+      font-family: var(--font-mono);
+      font-size: 0.88rem;
+      font-weight: 700;
+      padding: 0.45rem 0.75rem;
+      border-radius: 8px;
+      border: 1.5px solid #cbd5e1;
+      background: #f8fafc;
+      color: var(--text-main);
+      width: 150px;
+      outline: none;
+    }
+
+    .custom-dim-bar input[type="text"]:focus {
+      border-color: var(--coral);
+      background: #ffffff;
+    }
+
+    .status-badge {
+      display: inline-flex;
+      align-items: center;
+      padding: 0.38rem 0.95rem;
+      border-radius: var(--radius-pill);
+      font-size: 0.84rem;
+      font-weight: 800;
+    }
+
+    .status-badge.good {
+      background: var(--emerald-soft);
+      color: #065f46;
+      border: 1px solid #6ee7b7;
+    }
+
+    .status-badge.bad {
+      background: var(--rose-soft);
+      color: #9f1239;
+      border: 1px solid #fda4af;
+    }
+
+    .table-wrap {
+      width: 100%;
+      overflow-x: auto;
+      border-radius: var(--radius-md);
+      border: 1.5px solid var(--border);
+      background: #ffffff;
+    }
+
+    table.styled-tbl {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.88rem;
+      min-width: 520px;
+    }
+
+    table.styled-tbl thead th {
+      background: var(--indigo);
+      color: #ffffff;
+      text-align: left;
+      padding: 0.75rem 0.95rem;
+      font-weight: 700;
+      font-size: 0.83rem;
+    }
+
+    table.styled-tbl.teal-tbl thead th    { background: var(--teal); }
+    table.styled-tbl.coral-tbl thead th   { background: var(--coral); }
+    table.styled-tbl.emerald-tbl thead th { background: var(--emerald); }
+
+    table.styled-tbl tbody td {
+      padding: 0.68rem 0.95rem;
+      border-top: 1px solid var(--border);
+      color: var(--text-muted);
+    }
+
+    table.styled-tbl tbody tr:nth-child(even) {
+      background: #f8fafc;
+    }
+
+    td.nan-cell {
+      background: #fff1f2;
+      color: #be123c;
+      font-family: var(--font-mono);
+      font-weight: 800;
+    }
+
+    td.num-cell {
+      font-family: var(--font-mono);
+      font-weight: 700;
+      color: #0f172a;
+    }
+
+    /* Speed Comparison Bar */
+    .speed-bars {
+      display: flex;
+      flex-direction: column;
+      gap: 0.65rem;
+      background: #ffffff;
+      border: 1.5px solid var(--border);
+      border-radius: var(--radius-md);
+      padding: 1rem 1.2rem;
+    }
+
+    .s-row {
+      display: flex;
+      flex-direction: column;
+      gap: 0.25rem;
+    }
+
+    .s-meta {
+      display: flex;
+      justify-content: space-between;
+      font-size: 0.84rem;
+      font-weight: 800;
+    }
+
+    .s-track {
+      height: 14px;
+      background: #e2e8f0;
+      border-radius: var(--radius-pill);
+      overflow: hidden;
+    }
+
+    .s-fill {
+      height: 100%;
+      border-radius: var(--radius-pill);
+    }
+
+    /* =====================================================================
+       SECTION 6: TOP 4 BEGINNER PITFALLS (WRONG VS RIGHT)
+       ===================================================================== */
+    .pitfall-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));
+      gap: 1.2rem;
+    }
+
+    .pitfall-card {
+      background: #ffffff;
+      border: 1.5px solid var(--border);
+      border-top: 5px solid var(--rose);
+      border-radius: var(--radius-md);
+      padding: 1.2rem;
+      display: flex;
+      flex-direction: column;
+      gap: 0.65rem;
+      box-shadow: var(--shadow-sm);
+    }
+
+    .pitfall-card h3 {
+      font-size: 1.04rem;
+      font-weight: 800;
+      color: var(--rose);
+    }
+
+    .vr-box {
+      border-radius: 10px;
+      padding: 0.65rem 0.85rem;
+      font-family: var(--font-mono);
+      font-size: 0.8rem;
+      line-height: 1.5;
+      overflow-x: auto;
+      white-space: pre;
+    }
+
+    .vr-box.wrong {
+      background: #fff1f2;
+      border: 1.5px solid #fecdd3;
+      color: #9f1239;
+    }
+
+    .vr-box.right {
+      background: #ecfdf5;
+      border: 1.5px solid #a7f3d0;
+      color: #065f46;
+    }
+
+    /* =====================================================================
+       SECTION 7: INTERACTIVE QUIZ & 3 GOLDEN RULES BANNER
+       ===================================================================== */
+    .quiz-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 0.75rem;
+      background: var(--purple-soft);
+      border: 1.5px solid #ddd6fe;
+      padding: 0.85rem 1.15rem;
+      border-radius: var(--radius-md);
+    }
+
+    .quiz-score {
+      font-weight: 800;
+      color: var(--purple);
+      font-size: 0.95rem;
+    }
+
+    .quiz-list {
+      display: flex;
+      flex-direction: column;
+      gap: 1.1rem;
+    }
+
+    .quiz-item {
+      background: #f8fafc;
+      border: 1.5px solid var(--border);
+      border-radius: var(--radius-md);
+      padding: 1.15rem 1.25rem;
+      display: flex;
+      flex-direction: column;
+      gap: 0.7rem;
+    }
+
+    .quiz-q {
+      font-weight: 800;
+      font-size: 0.98rem;
+      color: var(--text-main);
+    }
+
+    .quiz-opts {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+      gap: 0.55rem;
+    }
+
+    .quiz-opt {
+      padding: 0.65rem 0.9rem;
+      border-radius: 10px;
+      border: 1.5px solid #cbd5e1;
+      background: #ffffff;
+      color: var(--text-main);
+      font-family: var(--font-sans);
+      font-size: 0.88rem;
+      font-weight: 600;
+      text-align: left;
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+
+    .quiz-opt:hover:not(:disabled) {
+      border-color: var(--purple);
+      background: var(--purple-soft);
+    }
+
+    .quiz-opt.correct {
+      background: var(--emerald-soft);
+      border-color: var(--emerald);
+      color: #065f46;
+      font-weight: 800;
+    }
+
+    .quiz-opt.wrong {
+      background: var(--rose-soft);
+      border-color: var(--rose);
+      color: #9f1239;
+    }
+
+    .quiz-feedback {
+      font-size: 0.86rem;
+      font-weight: 700;
+      display: none;
+      padding: 0.55rem 0.8rem;
+      border-radius: 8px;
+    }
+
+    .quiz-feedback.show { display: block; }
+    .quiz-feedback.ok   { background: var(--emerald-soft); color: #065f46; }
+    .quiz-feedback.err  { background: var(--rose-soft); color: #9f1239; }
+
+    .final-banner {
+      border-radius: var(--radius-lg);
+      padding: 2rem;
+      background: linear-gradient(135deg, #312e81 0%, #0f766e 55%, #c2410c 100%);
+      color: #ffffff;
+      box-shadow: 0 14px 32px rgba(49, 46, 129, 0.22);
+      display: flex;
+      flex-direction: column;
+      gap: 1.2rem;
+    }
+
+    .final-banner h3 {
+      font-size: 1.4rem;
+      font-weight: 900;
+      text-align: center;
+    }
+
+    .eq-trio {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+      gap: 1rem;
+    }
+
+    .eq-card {
+      background: rgba(255, 255, 255, 0.14);
+      border: 1.5px solid rgba(255, 255, 255, 0.28);
+      border-radius: var(--radius-md);
+      padding: 1.15rem;
+      text-align: center;
+      backdrop-filter: blur(6px);
+    }
+
+    .eq-formula {
+      font-family: var(--font-mono);
+      font-size: 1.05rem;
+      font-weight: 800;
+      color: #ffffff;
+      margin-bottom: 0.4rem;
+    }
+
+    .eq-desc {
+      font-size: 0.85rem;
+      color: rgba(255, 255, 255, 0.92);
+      font-weight: 600;
+    }
+
+    /* Academic Footer */
+    .footer {
+      background: #ffffff;
+      border-top: 1px solid var(--border);
+      padding: 1.35rem 1.25rem;
+      text-align: center;
+      font-size: 0.85rem;
+      font-weight: 600;
+      color: var(--text-light);
+    }
+
+    @media (max-width: 860px) {
+      .axis-stage { grid-template-columns: 1fr; }
+      .nav-links { display: none; }
+    }
+
+    @media (max-width: 600px) {
+      .sec-card { padding: 1.35rem 1.15rem; }
+      .hero { padding: 1.75rem 1.25rem; }
+      .timer-label { display: none; }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- =================================================================== -->
+  <!-- 1. STICKY TOP NAVIGATION BAR                                        -->
+  <!-- =================================================================== -->
+  <header class="navbar">
+    <div class="nav-inner">
+      <div class="nav-left">
+        <a href="index.html" class="back-btn">← Back to Course Hub</a>
+        <div class="brand-group">
+          <div class="dl-badge" aria-hidden="true">DL</div>
+          <div>
+            <div class="brand-title">Python Essentials for Deep Learning</div>
+            <div class="brand-sub">B.Sc. Computer Science • Sem V</div>
+          </div>
+        </div>
+      </div>
+
+      <nav class="nav-links" aria-label="Lecture sections">
+        <a href="#sec-idioms">Python Idioms</a>
+        <a href="#sec-tensors">Tensors &amp; Axes</a>
+        <a href="#sec-broadcast">Broadcasting</a>
+        <a href="#sec-pandas">Pandas Pipeline</a>
+        <a href="#sec-viz">Diagnostics &amp; Bridges</a>
+        <a href="#sec-pitfalls">Top 4 Pitfalls</a>
+        <a href="#sec-quiz">Quiz</a>
+      </nav>
+
+      <!-- Live Auto-Starting Study Timer Pill -->
+      <div id="study-timer-pill" class="timer-pill" aria-label="Live Study Timer">
+        <div class="timer-status">
+          <span class="live-dot-wrap" aria-hidden="true">
+            <span class="live-dot-ping"></span>
+            <span class="live-dot-core"></span>
+          </span>
+          <span id="timer-status-label" class="timer-label">Study Timer</span>
+          <span id="timer-display" class="timer-value">00:00</span>
+        </div>
+        <button id="timer-toggle-btn" type="button" class="timer-btn">Pause</button>
+        <button id="timer-reset-btn" type="button" class="timer-btn reset-btn">Reset</button>
+      </div>
+    </div>
+  </header>
+
+  <main class="container">
+
+    <!-- ================================================================= -->
+    <!-- 2. HERO HEADER BANNER                                             -->
+    <!-- ================================================================= -->
+    <section class="hero">
+      <div class="hero-inner">
+        <span class="hero-eyebrow">Lecture 06 • Foundations &amp; Data Pipeline</span>
+        <h1>Python Essentials for Deep Learning</h1>
+        <p>
+          Master the exact Python idioms, NumPy tensor shapes, broadcasting rules, Pandas tabular preprocessing pipelines, and Matplotlib/Seaborn diagnostic plots required before building neural networks in TensorFlow, Keras, or PyTorch.
+        </p>
+        <div class="hero-pills">
+          <span class="stat-pill">🔢 NumPy Tensors &amp; Broadcasting</span>
+          <span class="stat-pill">🐼 Pandas Data Cleaning</span>
+          <span class="stat-pill">🎛️ 3 Interactive Simulators</span>
+        </div>
+      </div>
+    </section>
+
+    <!-- ================================================================= -->
+    <!-- 3. SECTION 1: CORE PYTHON IDIOMS FOR DEEP LEARNING                -->
+    <!-- ================================================================= -->
+    <section id="sec-idioms" class="sec-card accent-indigo">
+      <div class="sec-head">
+        <span class="sec-num">Section 1</span>
+        <h2 class="sec-title">Core Python Idioms for Deep Learning</h2>
+      </div>
+
+      <p>
+        Deep learning codebases rely on concise, Pythonic constructs to load datasets, configure layer stacks, and log training progress cleanly without boilerplate loops:
+      </p>
+
+      <div class="grid-3">
+        <div class="mini-card" style="border-top:4px solid var(--indigo);">
+          <strong style="color:var(--indigo);">1. List &amp; Dict Comprehensions</strong>
+          <p style="font-size:0.86rem;">Transform file paths, filter layer names, or build metric lookup dictionaries in a single readable expression.</p>
+        </div>
+        <div class="mini-card" style="border-top:4px solid var(--teal);">
+          <strong style="color:var(--teal);">2. <code>zip()</code>, <code>enumerate()</code> &amp; f-Strings</strong>
+          <p style="font-size:0.86rem;">Pair inputs with target labels via <code>zip()</code>, track step indices via <code>enumerate()</code>, and format loss/accuracy with f-strings.</p>
+        </div>
+        <div class="mini-card" style="border-top:4px solid var(--coral);">
+          <strong style="color:var(--coral);">3. <code>lambda</code> &amp; Python Classes</strong>
+          <p style="font-size:0.86rem;"><code>lambda</code> powers quick data transforms, while <code>__init__</code> &amp; <code>__call__</code> form the exact blueprint of Keras &amp; PyTorch layers!</p>
+        </div>
+      </div>
+
+      <div class="grid-2">
+        <div class="code-shell">
+          <div class="code-topbar">
+            <div class="code-dots">
+              <span style="background:#ef4444;"></span>
+              <span style="background:#f59e0b;"></span>
+              <span style="background:#10b981;"></span>
+              <span class="code-filename">python_comprehensions_loops.py</span>
+            </div>
+            <button type="button" class="copy-code-btn" data-target="code-idioms-1">Copy Code</button>
+          </div>
+          <pre id="code-idioms-1" class="code-body"><code><span class="tok-cmt"># 1. List &amp; Dict Comprehensions</span>
+raw_files = [<span class="tok-str">"cat_01.jpg"</span>, <span class="tok-str">"dog_02.jpg"</span>, <span class="tok-str">"notes.txt"</span>]
+images = [f <span class="tok-kw">for</span> f <span class="tok-kw">in</span> raw_files <span class="tok-kw">if</span> f.<span class="tok-fn">endswith</span>(<span class="tok-str">".jpg"</span>)]
+class_map = {idx: name <span class="tok-kw">for</span> idx, name <span class="tok-kw">in</span> <span class="tok-fn">enumerate</span>([<span class="tok-str">"Cat"</span>, <span class="tok-str">"Dog"</span>])}
+
+<span class="tok-cmt"># 2. Lambda function for quick normalization</span>
+normalize = <span class="tok-kw">lambda</span> px: px / <span class="tok-num">255.0</span>
+
+<span class="tok-cmt"># 3. zip() + enumerate() + f-strings in training logs</span>
+y_true = [<span class="tok-num">0</span>, <span class="tok-num">1</span>, <span class="tok-num">1</span>]
+y_prob = [<span class="tok-num">0.12</span>, <span class="tok-num">0.89</span>, <span class="tok-num">0.76</span>]
+<span class="tok-kw">for</span> step, (yt, yp) <span class="tok-kw">in</span> <span class="tok-fn">enumerate</span>(<span class="tok-fn">zip</span>(y_true, y_prob), start=<span class="tok-num">1</span>):
+    <span class="tok-fn">print</span>(<span class="tok-str">f"Sample </span>{step}<span class="tok-str"> | True: </span>{yt}<span class="tok-str"> | Prob: </span>{yp:.2f}<span class="tok-str">"</span>)</code></pre>
+        </div>
+
+        <div class="code-shell">
+          <div class="code-topbar">
+            <div class="code-dots">
+              <span style="background:#ef4444;"></span>
+              <span style="background:#f59e0b;"></span>
+              <span style="background:#10b981;"></span>
+              <span class="code-filename">callable_layer_intuition.py</span>
+            </div>
+            <button type="button" class="copy-code-btn" data-target="code-idioms-2">Copy Code</button>
+          </div>
+          <pre id="code-idioms-2" class="code-body"><code><span class="tok-cmt"># Intuition behind Keras layers.Dense(64) &amp; PyTorch nn.Linear</span>
+<span class="tok-kw">class</span> <span class="tok-fn">DenseLayer</span>:
+    <span class="tok-kw">def</span> <span class="tok-fn">__init__</span>(self, weight, bias):
+        <span class="tok-cmt"># Called ONCE when creating the layer to store parameters</span>
+        self.w = weight
+        self.b = bias
+
+    <span class="tok-kw">def</span> <span class="tok-fn">__call__</span>(self, x):
+        <span class="tok-cmt"># Makes the object callable like a function: out = layer(x)</span>
+        z = self.w * x + self.b
+        <span class="tok-kw">return</span> <span class="tok-fn">max</span>(<span class="tok-num">0.0</span>, z)  <span class="tok-cmt"># ReLU activation</span>
+
+layer = <span class="tok-fn">DenseLayer</span>(weight=<span class="tok-num">0.8</span>, bias=<span class="tok-num">0.1</span>)
+<span class="tok-fn">print</span>(<span class="tok-str">f"Layer output: </span>{<span class="tok-fn">layer</span>(<span class="tok-num">2.0</span>):.2f}<span class="tok-str">"</span>)  <span class="tok-cmt"># -> 1.70</span></code></pre>
+        </div>
+      </div>
+    </section>
+
+    <!-- ================================================================= -->
+    <!-- 4. SECTION 2: NUMPY & THE TENSOR HIERARCHY (0D TO 4D)             -->
+    <!-- ================================================================= -->
+    <section id="sec-tensors" class="sec-card accent-teal">
+      <div class="sec-head">
+        <span class="sec-num">Section 2</span>
+        <h2 class="sec-title">NumPy &amp; The Tensor Hierarchy (0D to 4D)</h2>
+      </div>
+
+      <p>
+        In deep learning, all data—numbers, tabular tables, sentences, and color images—are stored as multi-dimensional arrays called <strong>Tensors</strong>:
+      </p>
+
+      <!-- 5 Visual Cards: 0D -> 4D -->
+      <div class="tensor-ladder">
+        <div class="t-rung" style="border-top:4px solid #64748b;">
+          <span class="t-dim-badge" style="background:#64748b;">0D · Scalar</span>
+          <svg viewBox="0 0 110 76"><circle cx="55" cy="38" r="21" fill="#eef2ff" stroke="#4f46e5" stroke-width="2.5"/><text x="55" y="43" text-anchor="middle" font-size="13" font-weight="800" fill="#3730a3">0.341</text></svg>
+          <div class="t-shape">shape: ()</div>
+          <p style="font-size:0.78rem;">Single loss value or learning rate</p>
+        </div>
+
+        <div class="t-rung" style="border-top:4px solid #4f46e5;">
+          <span class="t-dim-badge" style="background:#4f46e5;">1D · Vector</span>
+          <svg viewBox="0 0 110 76">
+            <rect x="15" y="25" width="20" height="26" fill="#eef2ff" stroke="#4f46e5" stroke-width="2"/>
+            <rect x="35" y="25" width="20" height="26" fill="#e0e7ff" stroke="#4f46e5" stroke-width="2"/>
+            <rect x="55" y="25" width="20" height="26" fill="#eef2ff" stroke="#4f46e5" stroke-width="2"/>
+            <rect x="75" y="25" width="20" height="26" fill="#e0e7ff" stroke="#4f46e5" stroke-width="2"/>
+          </svg>
+          <div class="t-shape">shape: (4,)</div>
+          <p style="font-size:0.78rem;">Single sample's feature vector</p>
+        </div>
+
+        <div class="t-rung" style="border-top:4px solid #0d9488;">
+          <span class="t-dim-badge" style="background:#0d9488;">2D · Matrix</span>
+          <svg viewBox="0 0 110 76">
+            <rect x="25" y="14" width="60" height="48" rx="4" fill="#f0fdfa" stroke="#0d9488" stroke-width="2"/>
+            <line x1="25" y1="30" x2="85" y2="30" stroke="#0d9488" stroke-width="1.5"/>
+            <line x1="25" y1="46" x2="85" y2="46" stroke="#0d9488" stroke-width="1.5"/>
+            <line x1="45" y1="14" x2="45" y2="62" stroke="#0d9488" stroke-width="1.5"/>
+            <line x1="65" y1="14" x2="65" y2="62" stroke="#0d9488" stroke-width="1.5"/>
+          </svg>
+          <div class="t-shape">shape: (32, 10)</div>
+          <p style="font-size:0.78rem;">Tabular batch (Samples × Features)</p>
+        </div>
+
+        <div class="t-rung" style="border-top:4px solid #f97316;">
+          <span class="t-dim-badge" style="background:#f97316;">3D · Sequence</span>
+          <svg viewBox="0 0 110 76">
+            <rect x="36" y="10" width="46" height="42" rx="4" fill="#fff7ed" stroke="#f97316" stroke-width="1.8"/>
+            <rect x="29" y="17" width="46" height="42" rx="4" fill="#ffedd5" stroke="#ea580c" stroke-width="1.8"/>
+            <rect x="22" y="24" width="46" height="42" rx="4" fill="#fef3c7" stroke="#d97706" stroke-width="1.8"/>
+          </svg>
+          <div class="t-shape">shape: (32, 50, 128)</div>
+          <p style="font-size:0.78rem;">NLP batch (Batch × Steps × Embed)</p>
+        </div>
+
+        <div class="t-rung" style="border-top:4px solid #7c3aed;">
+          <span class="t-dim-badge" style="background:#7c3aed;">4D · Image Batch</span>
+          <svg viewBox="0 0 110 76">
+            <rect x="44" y="8" width="44" height="40" rx="4" fill="#f5f3ff" stroke="#7c3aed" stroke-width="1.8"/>
+            <rect x="34" y="16" width="44" height="40" rx="4" fill="#eef2ff" stroke="#4f46e5" stroke-width="1.8"/>
+            <rect x="24" y="24" width="44" height="40" rx="4" fill="#f0fdfa" stroke="#0d9488" stroke-width="1.8"/>
+            <text x="46" y="48" text-anchor="middle" font-size="10.5" font-weight="800" fill="#0f766e">N,H,W,C</text>
+          </svg>
+          <div class="t-shape">shape: (64, 28, 28, 3)</div>
+          <p style="font-size:0.78rem;">CNN batch (Batch × H × W × C)</p>
+        </div>
+      </div>
+
+      <!-- SIMULATOR 1: INTERACTIVE TENSOR SHAPE & AXIS EXPLORER -->
+      <div class="sim-box teal-box">
+        <div class="pill-row">
+          <strong style="color:var(--teal); font-size:1rem;">🎛️ Simulator 1: Interactive Tensor Shape &amp; Axis Explorer</strong>
+          <div id="sim1-presets" class="pill-group" role="group" aria-label="Select tensor preset">
+            <button type="button" class="pill-btn active" data-preset="mat2d">2D Matrix (4 × 3)</button>
+            <button type="button" class="pill-btn" data-preset="seq3d">3D NLP Sequence (2 × 4 × 3)</button>
+            <button type="button" class="pill-btn" data-preset="img4d">4D Image Batch (64 × 28 × 28 × 3)</button>
+          </div>
+        </div>
+
+        <div class="pill-group" id="sim1-axes" role="group" aria-label="Select reduction axis">
+          <button type="button" class="pill-btn coral-active active" data-axis="0">axis=0 (Down Rows / Batch)</button>
+          <button type="button" class="pill-btn coral-active" data-axis="1">axis=1 (Across Columns / Features)</button>
+          <button type="button" class="pill-btn coral-active" data-axis="none">axis=None (Global Scalar)</button>
+        </div>
+
+        <div class="axis-stage">
+          <div class="matrix-card">
+            <div style="font-size:0.82rem; font-weight:800; color:var(--text-muted); text-align:center;" id="sim1-grid-title">
+              Sample 2D Tensor Slice — Shape (4, 3)
+            </div>
+            <div id="sim1-matrix-cells" class="matrix-grid-cells"></div>
+          </div>
+
+          <div style="display:flex; flex-direction:column; gap:0.8rem;">
+            <div class="telemetry-grid">
+              <div class="tele-card">
+                <div class="tele-lbl">Input Shape</div>
+                <div id="sim1-in-shape" class="tele-val">(4, 3)</div>
+              </div>
+              <div class="tele-card">
+                <div class="tele-lbl">Output Shape</div>
+                <div id="sim1-out-shape" class="tele-val" style="color:var(--teal);">(3,)</div>
+              </div>
+            </div>
+
+            <div class="callout teal" style="background:#ffffff;">
+              <div class="callout-title" style="font-family:var(--font-mono); color:var(--indigo);" id="sim1-code">
+                np.mean(X, axis=0)  # -> [5.5, 6.5, 7.5]
+              </div>
+              <p id="sim1-desc" style="color:var(--text-main); font-size:0.9rem;">
+                Collapses <strong>axis=0</strong> (down the 4 sample rows), computing the mean of each of the 3 feature columns!
+              </p>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ================================================================= -->
+    <!-- 5. SECTION 3: NUMPY VECTORIZATION & BROADCASTING RULES            -->
+    <!-- ================================================================= -->
+    <section id="sec-broadcast" class="sec-card accent-coral">
+      <div class="sec-head">
+        <span class="sec-num">Section 3</span>
+        <h2 class="sec-title">NumPy Vectorization &amp; Broadcasting Rules</h2>
+      </div>
+
+      <p>
+        Vectorization replaces slow Python <code>for</code> loops with compiled C/SIMD array instructions. Even computing a single forward pass on 10,000 samples is <strong>~70× faster</strong> with matrix multiplication (<code>@</code>) and broadcasting than iterating sample-by-sample:
+      </p>
+
+      <!-- Speed Comparison Bar -->
+      <div class="speed-bars">
+        <div class="s-row">
+          <div class="s-meta"><span style="color:var(--rose);">Python <code>for</code> Loop (10,000 samples × 784 features)</span><span style="color:var(--rose);">142.0 ms</span></div>
+          <div class="s-track"><div class="s-fill" style="width:100%; background:var(--rose);"></div></div>
+        </div>
+        <div class="s-row">
+          <div class="s-meta"><span style="color:var(--emerald);">Vectorized NumPy <code>X @ W + b</code></span><span style="color:var(--emerald);">1.9 ms (74× Faster!)</span></div>
+          <div class="s-track"><div class="s-fill" style="width:2.2%; background:var(--emerald);"></div></div>
+        </div>
+      </div>
+
+      <div class="grid-2">
+        <div class="mini-card" style="border-top:4px solid var(--indigo);">
+          <strong style="color:var(--indigo);">Element-Wise (<code>*</code>) vs. Matrix Multiply (<code>@</code>)</strong>
+          <p style="font-size:0.86rem;"><code>A * B</code> multiplies matching positions element-by-element (Hadamard product), whereas <code>X @ W</code> (or <code>np.dot(X, W)</code>) computes row-by-column dot products for neural network layers.</p>
+        </div>
+        <div class="mini-card" style="border-top:4px solid var(--teal);">
+          <strong style="color:var(--teal);">Reshaping: <code>.reshape</code>, <code>expand_dims</code>, <code>.squeeze</code></strong>
+          <p style="font-size:0.86rem;"><code>x.reshape(N, -1)</code> flattens images for Dense layers; <code>np.expand_dims(x, -1)</code> adds a channel axis; <code>x.squeeze()</code> removes size-1 dimensions.</p>
+        </div>
+      </div>
+
+      <!-- SIMULATOR 2: LIVE BROADCASTING SHAPE CHECKER -->
+      <div class="sim-box coral-box">
+        <div class="pill-row">
+          <strong style="color:var(--coral); font-size:1rem;">📡 Simulator 2: Live Broadcasting Shape Checker</strong>
+          <div id="bc-presets" class="pill-group" role="group" aria-label="Broadcasting presets">
+            <button type="button" class="pill-btn active" data-a="(32, 10)" data-b="(10,)">(32, 10) + (10,)</button>
+            <button type="button" class="pill-btn" data-a="(64, 28, 28, 3)" data-b="(3,)">(64, 28, 28, 3) + (3,)</button>
+            <button type="button" class="pill-btn" data-a="(32, 10)" data-b="(32,)">(32, 10) + (32,) [Bug]</button>
+            <button type="button" class="pill-btn" data-a="(4, 1)" data-b="(1, 5)">(4, 1) * (1, 5)</button>
+          </div>
+        </div>
+
+        <div class="custom-dim-bar">
+          <strong>Enter Shapes:</strong>
+          <label for="bc-in-a" style="font-size:0.84rem; font-weight:700;">Shape A:</label>
+          <input id="bc-in-a" type="text" value="(32, 10)" aria-label="Shape A" />
+
+          <label for="bc-in-b" style="font-size:0.84rem; font-weight:700;">Shape B:</label>
+          <input id="bc-in-b" type="text" value="(10,)" aria-label="Shape B" />
+
+          <span id="bc-verdict" class="status-badge good">Valid → Output Shape: (32, 10)</span>
+        </div>
+
+        <div class="table-wrap">
+          <table class="styled-tbl coral-tbl">
+            <thead id="bc-thead"></thead>
+            <tbody id="bc-tbody"></tbody>
+          </table>
+        </div>
+
+        <div id="bc-note" class="callout emerald" style="background:#ffffff; font-size:0.9rem;"></div>
+      </div>
+    </section>
+
+    <!-- ================================================================= -->
+    <!-- 6. SECTION 4: PANDAS FOR TABULAR DEEP LEARNING PIPELINES          -->
+    <!-- ================================================================= -->
+    <section id="sec-pandas" class="sec-card accent-emerald">
+      <div class="sec-head">
+        <span class="sec-num">Section 4</span>
+        <h2 class="sec-title">Pandas for Tabular Deep Learning Pipelines</h2>
+      </div>
+
+      <p>
+        Before feeding a CSV file into a neural network, you must inspect it with <code>.head()</code>, <code>.info()</code>, and <code>.describe()</code>, impute missing <code>NaN</code> entries, encode text categories, split into train/val/test sets, scale features (<code>StandardScaler</code> or <code>MinMaxScaler</code>), and export contiguous <code>float32</code> NumPy arrays via <code>.to_numpy(dtype=np.float32)</code>:
+      </p>
+
+      <!-- SIMULATOR 3: INTERACTIVE DATAFRAME-TO-TENSOR CLEANING PIPELINE -->
+      <div class="sim-box teal-box">
+        <div class="pill-group" id="pd-stage-pills" role="group" aria-label="DataFrame cleaning stages">
+          <button type="button" class="pill-btn active" data-stage="1">Stage 1: Raw CSV with NaNs &amp; Text</button>
+          <button type="button" class="pill-btn" data-stage="2">Stage 2: Missing Value Imputation</button>
+          <button type="button" class="pill-btn" data-stage="3">Stage 3: One-Hot Encoding</button>
+          <button type="button" class="pill-btn" data-stage="4">Stage 4: Min-Max Scaling &amp; float32 Export</button>
+        </div>
+
+        <div class="table-wrap">
+          <table class="styled-tbl emerald-tbl">
+            <thead id="pd-thead"></thead>
+            <tbody id="pd-tbody"></tbody>
+          </table>
+        </div>
+
+        <div class="telemetry-grid">
+          <div class="tele-card">
+            <div class="tele-lbl">Feature Tensor X.shape</div>
+            <div id="pd-x-shape" class="tele-val" style="color:var(--indigo);">DataFrame (5, 4)</div>
+          </div>
+          <div class="tele-card">
+            <div class="tele-lbl">Target Tensor y.shape</div>
+            <div id="pd-y-shape" class="tele-val" style="color:var(--teal);">Series (5,)</div>
+          </div>
+          <div class="tele-card">
+            <div class="tele-lbl">Array .dtype</div>
+            <div id="pd-dtype" class="tele-val" style="color:var(--coral);">object / float64</div>
+          </div>
+        </div>
+
+        <div class="callout emerald" style="background:#ffffff;">
+          <div class="callout-title" style="font-family:var(--font-mono); color:var(--teal);" id="pd-code">
+            df = pd.read_csv("patient_vitals.csv")
+          </div>
+          <p id="pd-desc" style="color:var(--text-main); font-size:0.9rem;">
+            Stage 1 shows raw CSV data: missing <code>NaN</code> entries in Age and Glucose, text categories in Risk_Group ("Low", "Mid", "High"), and unscaled numeric features.
+          </p>
+        </div>
+      </div>
+    </section>
+
+    <!-- ================================================================= -->
+    <!-- 7. SECTION 5: MATPLOTLIB & SEABORN DIAGNOSTICS + KERAS BRIDGES    -->
+    <!-- ================================================================= -->
+    <section id="sec-viz" class="sec-card accent-purple">
+      <div class="sec-head">
+        <span class="sec-num">Section 5</span>
+        <h2 class="sec-title">Matplotlib &amp; Seaborn Diagnostics + Keras/PyTorch Bridges</h2>
+      </div>
+
+      <div class="grid-2">
+        <div class="code-shell">
+          <div class="code-topbar">
+            <div class="code-dots">
+              <span style="background:#ef4444;"></span>
+              <span style="background:#f59e0b;"></span>
+              <span style="background:#10b981;"></span>
+              <span class="code-filename">plot_curves_and_cm.py</span>
+            </div>
+            <button type="button" class="copy-code-btn" data-target="code-viz">Copy Code</button>
+          </div>
+          <pre id="code-viz" class="code-body"><code><span class="tok-kw">import</span> matplotlib.pyplot <span class="tok-kw">as</span> plt
+<span class="tok-kw">import</span> seaborn <span class="tok-kw">as</span> sns
+<span class="tok-kw">from</span> sklearn.metrics <span class="tok-kw">import</span> confusion_matrix
+
+<span class="tok-cmt"># 1. Plot Training vs Validation Loss</span>
+plt.<span class="tok-fn">figure</span>(figsize=(<span class="tok-num">10</span>, <span class="tok-num">4</span>))
+plt.<span class="tok-fn">subplot</span>(<span class="tok-num">1</span>, <span class="tok-num">2</span>, <span class="tok-num">1</span>)
+plt.<span class="tok-fn">plot</span>(history.history[<span class="tok-str">"loss"</span>], label=<span class="tok-str">"Train Loss"</span>)
+plt.<span class="tok-fn">plot</span>(history.history[<span class="tok-str">"val_loss"</span>], label=<span class="tok-str">"Val Loss"</span>)
+plt.<span class="tok-fn">title</span>(<span class="tok-str">"Loss Curves"</span>); plt.<span class="tok-fn">legend</span>()
+
+<span class="tok-cmt"># 2. Plot Confusion Matrix Heatmap</span>
+plt.<span class="tok-fn">subplot</span>(<span class="tok-num">1</span>, <span class="tok-num">2</span>, <span class="tok-num">2</span>)
+cm = <span class="tok-fn">confusion_matrix</span>(y_test, y_pred)
+sns.<span class="tok-fn">heatmap</span>(cm, annot=<span class="tok-kw">True</span>, fmt=<span class="tok-str">"d"</span>, cmap=<span class="tok-str">"Blues"</span>)
+plt.<span class="tok-fn">title</span>(<span class="tok-str">"Confusion Matrix"</span>)
+plt.<span class="tok-fn">tight_layout</span>(); plt.<span class="tok-fn">show</span>()</code></pre>
+        </div>
+
+        <div class="code-shell">
+          <div class="code-topbar">
+            <div class="code-dots">
+              <span style="background:#ef4444;"></span>
+              <span style="background:#f59e0b;"></span>
+              <span style="background:#10b981;"></span>
+              <span class="code-filename">numpy_to_tf_dataset_bridge.py</span>
+            </div>
+            <button type="button" class="copy-code-btn" data-target="code-bridge">Copy Code</button>
+          </div>
+          <pre id="code-bridge" class="code-body"><code><span class="tok-kw">import</span> numpy <span class="tok-kw">as</span> np
+<span class="tok-kw">import</span> tensorflow <span class="tok-kw">as</span> tf
+
+<span class="tok-cmt"># Export cleaned Pandas DataFrame -> float32 NumPy array</span>
+X_train = X_df.<span class="tok-fn">to_numpy</span>(dtype=np.float32)
+y_train = y_series.<span class="tok-fn">to_numpy</span>(dtype=np.int64)
+
+<span class="tok-cmt"># Stream NumPy tensors efficiently into Keras via tf.data</span>
+train_ds = (
+    tf.data.Dataset.<span class="tok-fn">from_tensor_slices</span>((X_train, y_train))
+    .<span class="tok-fn">shuffle</span>(buffer_size=<span class="tok-num">1024</span>)
+    .<span class="tok-fn">batch</span>(<span class="tok-num">32</span>)
+    .<span class="tok-fn">prefetch</span>(tf.data.AUTOTUNE)
+)</code></pre>
+        </div>
+      </div>
+    </section>
+
+    <!-- ================================================================= -->
+    <!-- 8. SECTION 6: TOP 4 BEGINNER PITFALLS IN DL PYTHON CODE           -->
+    <!-- ================================================================= -->
+    <section id="sec-pitfalls" class="sec-card accent-rose">
+      <div class="sec-head">
+        <span class="sec-num">Section 6</span>
+        <h2 class="sec-title">Top 4 Beginner Pitfalls in Deep Learning Python Code</h2>
+      </div>
+
+      <div class="pitfall-grid">
+        <div class="pitfall-card">
+          <h3>1. Shape Mismatch / Forgetting <code>expand_dims</code></h3>
+          <p style="font-size:0.86rem;">Passing a 3D grayscale batch <code>(64, 28, 28)</code> into a <code>Conv2D</code> layer expecting 4D <code>(N, H, W, C)</code> crashes immediately.</p>
+          <div class="vr-box wrong"># ❌ WRONG: Rank 3 instead of Rank 4
+model.predict(x_test)  # ValueError: expected ndim=4</div>
+          <div class="vr-box right"># ✅ RIGHT: Add channel dimension at axis=-1
+x_test_4d = np.expand_dims(x_test, axis=-1)</div>
+        </div>
+
+        <div class="pitfall-card">
+          <h3>2. <code>int64</code> / <code>object</code> dtype Instead of <code>float32</code></h3>
+          <p style="font-size:0.86rem;">Leaving unencoded strings (<code>object</code>) or 64-bit floats wastes 2× GPU VRAM and causes tensor conversion errors.</p>
+          <div class="vr-box wrong"># ❌ WRONG: Leaves float64 or object columns
+X = df.values  # dtype=object or float64</div>
+          <div class="vr-box right"># ✅ RIGHT: Explicit float32 conversion
+X = df.to_numpy(dtype=np.float32)</div>
+        </div>
+
+        <div class="pitfall-card">
+          <h3>3. Data Leakage (Fitting Scaler Before Split)</h3>
+          <p style="font-size:0.86rem;">Computing mean and standard deviation across the entire dataset leaks test-set distribution info into training.</p>
+          <div class="vr-box wrong"># ❌ WRONG: Fits scaler on test data too!
+X_scaled = scaler.fit_transform(X_all)
+X_tr, X_te = train_test_split(X_scaled)</div>
+          <div class="vr-box right"># ✅ RIGHT: Split FIRST, fit ONLY on X_train
+X_tr, X_te = train_test_split(X_all)
+X_tr = scaler.fit_transform(X_tr)
+X_te = scaler.transform(X_te)</div>
+        </div>
+
+        <div class="pitfall-card">
+          <h3>4. Rank-1 <code>(N,)</code> vs. Column <code>(N, 1)</code> Broadcast Bug</h3>
+          <p style="font-size:0.86rem;">Subtracting a 1D vector <code>(32,)</code> from a <code>(32, 10)</code> matrix fails or creates an unintended <code>(32, 32)</code> outer grid!</p>
+          <div class="vr-box wrong"># ❌ WRONG: (32, 10) - (32,) -> ValueError!
+centered = X_batch - row_means  # shape (32,)</div>
+          <div class="vr-box right"># ✅ RIGHT: Keep dimensions or reshape to (32, 1)
+row_means = X_batch.mean(axis=1, keepdims=True)
+centered = X_batch - row_means  # (32, 10)</div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ================================================================= -->
+    <!-- 9. SECTION 7: 6-QUESTION CLASSROOM ASSESSMENT QUIZ & GOLDEN RULES -->
+    <!-- ================================================================= -->
+    <section id="sec-quiz" class="sec-card accent-purple">
+      <div class="sec-head">
+        <span class="sec-num">Section 7</span>
+        <h2 class="sec-title">Classroom Assessment Quiz &amp; 3 Golden Rules</h2>
+      </div>
+
+      <div class="quiz-header">
+        <span id="quiz-progress" class="quiz-score">0 / 6 Answered • Score: 0 / 6</span>
+        <button id="quiz-reset-btn" type="button" class="timer-btn">Reset Quiz</button>
+      </div>
+
+      <div id="quiz-container" class="quiz-list"></div>
+
+      <div class="final-banner">
+        <h3>✨ 3 Golden Rules to Remember</h3>
+        <div class="eq-trio">
+          <div class="eq-card">
+            <div class="eq-formula">print(X.shape, X.dtype)</div>
+            <div class="eq-desc">1. Always inspect tensor shapes and enforce float32 before model.fit()</div>
+          </div>
+          <div class="eq-card">
+            <div class="eq-formula">Z = X @ W + b</div>
+            <div class="eq-desc">2. Vectorize with NumPy &amp; Broadcasting—never loop over samples in Python</div>
+          </div>
+          <div class="eq-card">
+            <div class="eq-formula">Split → Fit → Transform</div>
+            <div class="eq-desc">3. Always split train/test data before fitting imputers or scalers</div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <footer class="footer">
+    B.Sc. Computer Science — Semester V • Deep Learning • Python Essentials for Deep Learning
+  </footer>
+
+  <!-- =================================================================== -->
+  <!-- PURE VANILLA JAVASCRIPT (Zero External Dependencies)                -->
+  <!-- =================================================================== -->
+  <script>
+    document.addEventListener('DOMContentLoaded', function () {
+      /* -----------------------------------------------------------------
+         1. LIVE AUTO-STARTING STUDY TIMER (Visibility Auto-Pause)
+         ----------------------------------------------------------------- */
+      var timerPill = document.getElementById('study-timer-pill');
+      var timerStatusLabel = document.getElementById('timer-status-label');
+      var timerDisplay = document.getElementById('timer-display');
+      var timerToggleBtn = document.getElementById('timer-toggle-btn');
+      var timerResetBtn = document.getElementById('timer-reset-btn');
+
+      var elapsedSec = 0;
+      var manualPause = false;
+      var tabHidden = document.visibilityState === 'hidden';
+
+      function formatTime(sec) {
+        var h = Math.floor(sec / 3600);
+        var m = Math.floor((sec % 3600) / 60);
+        var s = sec % 60;
+        var mm = String(m).padStart(2, '0');
+        var ss = String(s).padStart(2, '0');
+        return h > 0 ? String(h).padStart(2, '0') + ':' + mm + ':' + ss : mm + ':' + ss;
+      }
+
+      function updateTimerUI() {
+        var paused = manualPause || tabHidden;
+        timerDisplay.textContent = formatTime(elapsedSec);
+        timerPill.classList.toggle('is-paused', paused);
+        timerStatusLabel.textContent = paused ? 'Paused' : 'Study Timer';
+        timerToggleBtn.textContent = manualPause ? 'Resume' : 'Pause';
+      }
+
+      setInterval(function () {
+        if (!manualPause && !tabHidden) {
+          elapsedSec += 1;
+          timerDisplay.textContent = formatTime(elapsedSec);
+        }
+      }, 1000);
+
+      timerToggleBtn.addEventListener('click', function () {
+        manualPause = !manualPause;
+        updateTimerUI();
+      });
+
+      timerResetBtn.addEventListener('click', function () {
+        elapsedSec = 0;
+        updateTimerUI();
+      });
+
+      document.addEventListener('visibilitychange', function () {
+        tabHidden = document.visibilityState === 'hidden';
+        updateTimerUI();
+      });
+
+      /* -----------------------------------------------------------------
+         2. ONE-CLICK COPY CODE BUTTONS (Textarea Fallback)
+         ----------------------------------------------------------------- */
+      document.querySelectorAll('.copy-code-btn').forEach(function (btn) {
+        btn.addEventListener('click', function () {
+          var targetId = btn.getAttribute('data-target');
+          var codeEl = document.getElementById(targetId);
+          if (!codeEl) return;
+
+          var ta = document.createElement('textarea');
+          ta.value = codeEl.textContent;
+          ta.setAttribute('readonly', '');
+          ta.style.position = 'fixed';
+          ta.style.opacity = '0';
+          document.body.appendChild(ta);
+          ta.select();
+          try {
+            document.execCommand('copy');
+            var orig = btn.textContent;
+            btn.textContent = 'Copied!';
+            btn.classList.add('copied');
+            setTimeout(function () {
+              btn.textContent = orig;
+              btn.classList.remove('copied');
+            }, 2000);
+          } catch (e) {
+            btn.textContent = 'Select & Copy';
+          }
+          document.body.removeChild(ta);
+        });
+      });
+
+      /* -----------------------------------------------------------------
+         3. SIMULATOR 1: INTERACTIVE TENSOR SHAPE & AXIS EXPLORER
+         ----------------------------------------------------------------- */
+      var sim1Presets = document.querySelectorAll('#sim1-presets .pill-btn');
+      var sim1Axes = document.querySelectorAll('#sim1-axes .pill-btn');
+      var sim1GridTitle = document.getElementById('sim1-grid-title');
+      var sim1CellsWrap = document.getElementById('sim1-matrix-cells');
+      var sim1InShape = document.getElementById('sim1-in-shape');
+      var sim1OutShape = document.getElementById('sim1-out-shape');
+      var sim1Code = document.getElementById('sim1-code');
+      var sim1Desc = document.getElementById('sim1-desc');
+
+      var sampleMat = [
+        [1,  2,  3],
+        [4,  5,  6],
+        [7,  8,  9],
+        [10, 11, 12]
+      ];
+
+      var sim1PresetMeta = {
+        mat2d: { title: '2D Matrix Slice — Shape (4, 3)', shape: [4, 3] },
+        seq3d: { title: '3D NLP Sequence Batch (Slice 0) — Shape (2, 4, 3)', shape: [2, 4, 3] },
+        img4d: { title: '4D Image Batch (Sample 0 Channel Slice) — Shape (64, 28, 28, 3)', shape: [64, 28, 28, 3] }
+      };
+
+      var curSim1Preset = 'mat2d';
+      var curSim1Axis = '0';
+
+      function renderSim1() {
+        var meta = sim1PresetMeta[curSim1Preset];
+        var inShape = meta.shape;
+        sim1GridTitle.textContent = meta.title;
+        sim1InShape.textContent = '(' + inShape.join(', ') + ')';
+
+        // Build 4x3 cells with axis-dependent highlighting
+        var html = '';
+        for (var r = 0; r < 4; r++) {
+          for (var c = 0; c < 3; c++) {
+            var cls = 'm-cell';
+            if (curSim1Axis === '0') cls += ' hl-col' + c;
+            else if (curSim1Axis === '1') cls += ' hl-row' + r;
+            else cls += ' hl-all';
+            html += '<div class="' + cls + '">' + sampleMat[r][c] + '</div>';
+          }
+        }
+        sim1CellsWrap.innerHTML = html;
+
+        if (curSim1Axis === '0') {
+          var out0 = inShape.slice(1);
+          sim1OutShape.textContent = '(' + out0.join(', ') + ')';
+          if (curSim1Preset === 'mat2d') {
+            sim1Code.textContent = 'np.mean(X, axis=0)  # -> array([5.5, 6.5, 7.5])';
+            sim1Desc.innerHTML = 'Collapses <strong>axis=0</strong> (down the 4 rows), averaging each column: Col 0 = <code>5.5</code>, Col 1 = <code>6.5</code>, Col 2 = <code>7.5</code>.';
+          } else {
+            sim1Code.textContent = 'np.mean(X, axis=0)  # (' + inShape.join(', ') + ') -> (' + out0.join(', ') + ')';
+            sim1Desc.innerHTML = 'Collapses the batch dimension (<strong>axis=0</strong>), producing a single mean template of shape <code>(' + out0.join(', ') + ')</code>.';
+          }
+        } else if (curSim1Axis === '1') {
+          var out1 = [inShape[0]].concat(inShape.slice(2));
+          sim1OutShape.textContent = '(' + out1.join(', ') + ')';
+          if (curSim1Preset === 'mat2d') {
+            sim1Code.textContent = 'np.mean(X, axis=1)  # -> array([2.0, 5.0, 8.0, 11.0])';
+            sim1Desc.innerHTML = 'Collapses <strong>axis=1</strong> (across the 3 columns), computing one row average per sample: <code>[2.0, 5.0, 8.0, 11.0]</code>.';
+          } else {
+            sim1Code.textContent = 'np.mean(X, axis=1)  # (' + inShape.join(', ') + ') -> (' + out1.join(', ') + ')';
+            sim1Desc.innerHTML = 'Collapses <strong>axis=1</strong> while preserving the batch size <code>' + inShape[0] + '</code>, yielding shape <code>(' + out1.join(', ') + ')</code>.';
+          }
+        } else {
+          sim1OutShape.textContent = '() [0D Scalar]';
+          sim1Code.textContent = 'np.mean(X, axis=None)  # -> 6.5 (0D Scalar)';
+          sim1Desc.innerHTML = 'Reduces <strong>all axes simultaneously</strong> into a single 0D scalar value (<code>6.5</code> on the 4×3 grid)—just like computing total batch loss!';
+        }
+      }
+
+      sim1Presets.forEach(function (btn) {
+        btn.addEventListener('click', function () {
+          curSim1Preset = btn.getAttribute('data-preset');
+          sim1Presets.forEach(function (b) { b.classList.remove('active'); });
+          btn.classList.add('active');
+          renderSim1();
+        });
+      });
+
+      sim1Axes.forEach(function (btn) {
+        btn.addEventListener('click', function () {
+          curSim1Axis = btn.getAttribute('data-axis');
+          sim1Axes.forEach(function (b) { b.classList.remove('active'); });
+          btn.classList.add('active');
+          renderSim1();
+        });
+      });
+
+      renderSim1();
+
+      /* -----------------------------------------------------------------
+         4. SIMULATOR 2: LIVE BROADCASTING SHAPE CHECKER
+         ----------------------------------------------------------------- */
+      var bcPresets = document.querySelectorAll('#bc-presets .pill-btn');
+      var bcInA = document.getElementById('bc-in-a');
+      var bcInB = document.getElementById('bc-in-b');
+      var bcVerdict = document.getElementById('bc-verdict');
+      var bcThead = document.getElementById('bc-thead');
+      var bcTbody = document.getElementById('bc-tbody');
+      var bcNote = document.getElementById('bc-note');
+
+      function parseUserShape(raw) {
+        var cleaned = raw.replace(/[()\[\]\s]/g, '');
+        if (!cleaned) return null;
+        var parts = cleaned.split(',').filter(function (s) { return s.length > 0; });
+        if (parts.length === 0) return null;
+        var nums = [];
+        for (var i = 0; i < parts.length; i++) {
+          var n = Number(parts[i]);
+          if (!Number.isInteger(n) || n <= 0) return null;
+          nums.push(n);
+        }
+        return nums;
+      }
+
+      function renderBroadcasting() {
+        var sA = parseUserShape(bcInA.value);
+        var sB = parseUserShape(bcInB.value);
+
+        if (!sA || !sB) {
+          bcVerdict.className = 'status-badge bad';
+          bcVerdict.textContent = 'Enter valid positive integer shapes e.g. (32, 10)';
+          bcThead.innerHTML = '';
+          bcTbody.innerHTML = '';
+          bcNote.className = 'callout rose';
+          bcNote.innerHTML = '<strong>Format Tip:</strong> Type comma-separated positive integers such as <code>(32, 10)</code> and <code>(10,)</code>.';
+          return;
+        }
+
+        var maxD = Math.max(sA.length, sB.length);
+        var padA = new Array(maxD - sA.length).fill(1).concat(sA);
+        var padB = new Array(maxD - sB.length).fill(1).concat(sB);
+
+        var out = [];
+        var rules = [];
+        var valid = true;
+
+        for (var i = 0; i < maxD; i++) {
+          var a = padA[i];
+          var b = padB[i];
+          if (a === b) {
+            out.push(a);
+            rules.push('Equal (' + a + ' = ' + b + ')');
+          } else if (a === 1 || b === 1) {
+            out.push(Math.max(a, b));
+            rules.push('Stretch 1 → ' + Math.max(a, b));
+          } else {
+            valid = false;
+            out.push('CONFLICT');
+            rules.push('Mismatch (' + a + ' ≠ ' + b + ')');
+          }
+        }
+
+        var head = '<tr><th>Right-Aligned Step</th>';
+        for (var c = 0; c < maxD; c++) {
+          head += '<th>Axis ' + c + (c === maxD - 1 ? ' (Rightmost)' : '') + '</th>';
+        }
+        head += '</tr>';
+        bcThead.innerHTML = head;
+
+        var rA = '<tr><td><strong>Shape A (Left-Padded)</strong></td>' +
+          padA.map(function (v, idx) {
+            var isPad = idx < (maxD - sA.length);
+            return '<td class="num-cell">' + v + (isPad ? ' <span style="color:#94a3b8;font-size:0.75rem;">(pad)</span>' : '') + '</td>';
+          }).join('') + '</tr>';
+
+        var rB = '<tr><td><strong>Shape B (Left-Padded)</strong></td>' +
+          padB.map(function (v, idx) {
+            var isPad = idx < (maxD - sB.length);
+            return '<td class="num-cell">' + v + (isPad ? ' <span style="color:#94a3b8;font-size:0.75rem;">(pad)</span>' : '') + '</td>';
+          }).join('') + '</tr>';
+
+        var rOut = '<tr><td><strong>Resulting Dimension</strong></td>' +
+          out.map(function (v, idx) {
+            var bad = v === 'CONFLICT';
+            return '<td style="font-family:var(--font-mono); font-weight:800; color:' +
+              (bad ? '#e11d48' : '#059669') + ';">' + v + ' <span style="font-size:0.74rem; font-weight:600;">(' + rules[idx] + ')</span></td>';
+          }).join('') + '</tr>';
+
+        bcTbody.innerHTML = rA + rB + rOut;
+
+        if (valid) {
+          bcVerdict.className = 'status-badge good';
+          bcVerdict.textContent = 'Valid → Output Shape: (' + out.join(', ') + ')';
+          bcNote.className = 'callout emerald';
+          bcNote.innerHTML = '<strong>✅ Broadcasting Succeeds!</strong> Every right-aligned axis either matches or has size <code>1</code>, producing output tensor shape <code>(' + out.join(', ') + ')</code>.';
+        } else {
+          bcVerdict.className = 'status-badge bad';
+          bcVerdict.textContent = 'Incompatible → ValueError';
+          bcNote.className = 'callout rose';
+          bcNote.innerHTML = '<strong>❌ Broadcasting Fails!</strong> Trailing dimensions must either be equal or one of them must be <code>1</code>. Check whether you need <code>np.expand_dims()</code> or <code>.reshape()</code>.';
+        }
+      }
+
+      bcPresets.forEach(function (btn) {
+        btn.addEventListener('click', function () {
+          bcPresets.forEach(function (b) { b.classList.remove('active'); });
+          btn.classList.add('active');
+          bcInA.value = btn.getAttribute('data-a');
+          bcInB.value = btn.getAttribute('data-b');
+          renderBroadcasting();
+        });
+      });
+
+      [bcInA, bcInB].forEach(function (inp) {
+        inp.addEventListener('input', function () {
+          bcPresets.forEach(function (b) { b.classList.remove('active'); });
+          renderBroadcasting();
+        });
+      });
+
+      renderBroadcasting();
+
+      /* -----------------------------------------------------------------
+         5. SIMULATOR 3: INTERACTIVE DATAFRAME-TO-TENSOR CLEANING PIPELINE
+         ----------------------------------------------------------------- */
+      var pdStageBtns = document.querySelectorAll('#pd-stage-pills .pill-btn');
+      var pdThead = document.getElementById('pd-thead');
+      var pdTbody = document.getElementById('pd-tbody');
+      var pdXShape = document.getElementById('pd-x-shape');
+      var pdYShape = document.getElementById('pd-y-shape');
+      var pdDtype = document.getElementById('pd-dtype');
+      var pdCode = document.getElementById('pd-code');
+      var pdDesc = document.getElementById('pd-desc');
+
+      var medicalRows = [
+        { age: 25,   bmi: 21.5, glu: 85,   risk: 'Low',  diag: 0 },
+        { age: null, bmi: 28.0, glu: 140,  risk: 'High', diag: 1 },
+        { age: 45,   bmi: 24.5, glu: null, risk: 'Mid',  diag: 0 },
+        { age: 65,   bmi: 31.5, glu: 175,  risk: 'High', diag: 1 },
+        { age: 35,   bmi: 23.0, glu: 100,  risk: 'Low',  diag: 0 }
+      ];
+
+      function renderPandasPipeline(stage) {
+        if (stage === 1) {
+          pdThead.innerHTML = '<tr><th>Patient</th><th>Age</th><th>BMI</th><th>Glucose</th><th>Risk_Group</th><th>Diagnosis (y)</th></tr>';
+          pdTbody.innerHTML = medicalRows.map(function (r, i) {
+            return '<tr>' +
+              '<td>#' + (i + 1) + '</td>' +
+              (r.age === null ? '<td class="nan-cell">NaN</td>' : '<td class="num-cell">' + r.age + '</td>') +
+              '<td class="num-cell">' + r.bmi.toFixed(1) + '</td>' +
+              (r.glu === null ? '<td class="nan-cell">NaN</td>' : '<td class="num-cell">' + r.glu + '</td>') +
+              '<td><strong>"' + r.risk + '"</strong></td>' +
+              '<td class="num-cell">' + r.diag + '</td>' +
+              '</tr>';
+          }).join('');
+          pdXShape.textContent = 'DataFrame (5, 4)';
+          pdYShape.textContent = 'Series (5,)';
+          pdDtype.textContent = 'object / float64';
+          pdCode.textContent = 'df = pd.read_csv("patient_vitals.csv")  # df.isna().sum() -> 2 NaNs';
+          pdDesc.innerHTML = 'Stage 1 shows raw CSV data: missing <code>NaN</code> entries in Age and Glucose, text categories in Risk_Group ("Low", "Mid", "High"), and unscaled numeric features.';
+          return;
+        }
+
+        // Imputed: Age mean = (25+45+65+35)/4 = 42.5, Glucose mean = (85+140+175+100)/4 = 125.0
+        var imp = medicalRows.map(function (r) {
+          return {
+            age: r.age === null ? 42.5 : r.age,
+            bmi: r.bmi,
+            glu: r.glu === null ? 125.0 : r.glu,
+            risk: r.risk,
+            diag: r.diag
+          };
+        });
+
+        if (stage === 2) {
+          pdThead.innerHTML = '<tr><th>Patient</th><th>Age (Imputed)</th><th>BMI</th><th>Glucose (Imputed)</th><th>Risk_Group</th><th>Diagnosis (y)</th></tr>';
+          pdTbody.innerHTML = imp.map(function (r, i) {
+            return '<tr>' +
+              '<td>#' + (i + 1) + '</td>' +
+              '<td class="num-cell" style="color:#059669;">' + r.age.toFixed(1) + '</td>' +
+              '<td class="num-cell">' + r.bmi.toFixed(1) + '</td>' +
+              '<td class="num-cell" style="color:#059669;">' + r.glu.toFixed(1) + '</td>' +
+              '<td><strong>"' + r.risk + '"</strong></td>' +
+              '<td class="num-cell">' + r.diag + '</td>' +
+              '</tr>';
+          }).join('');
+          pdXShape.textContent = 'DataFrame (5, 4)';
+          pdYShape.textContent = 'Series (5,)';
+          pdDtype.textContent = 'object / float64';
+          pdCode.textContent = 'df[["Age", "Glucose"]] = df[["Age", "Glucose"]].fillna(df.mean(numeric_only=True))';
+          pdDesc.innerHTML = 'Missing <code>NaN</code> values are replaced with column means (<code>Age = 42.5</code>, <code>Glucose = 125.0</code>) so forward propagation never produces <code>NaN</code> outputs.';
+          return;
+        }
+
+        if (stage === 3) {
+          pdThead.innerHTML = '<tr><th>Patient</th><th>Age</th><th>BMI</th><th>Glucose</th><th>Risk_Low</th><th>Risk_Mid</th><th>Risk_High</th><th>Diagnosis (y)</th></tr>';
+          pdTbody.innerHTML = imp.map(function (r, i) {
+            return '<tr>' +
+              '<td>#' + (i + 1) + '</td>' +
+              '<td class="num-cell">' + r.age.toFixed(1) + '</td>' +
+              '<td class="num-cell">' + r.bmi.toFixed(1) + '</td>' +
+              '<td class="num-cell">' + r.glu.toFixed(1) + '</td>' +
+              '<td class="num-cell" style="color:#4f46e5;">' + (r.risk === 'Low' ? 1 : 0) + '</td>' +
+              '<td class="num-cell" style="color:#4f46e5;">' + (r.risk === 'Mid' ? 1 : 0) + '</td>' +
+              '<td class="num-cell" style="color:#4f46e5;">' + (r.risk === 'High' ? 1 : 0) + '</td>' +
+              '<td class="num-cell">' + r.diag + '</td>' +
+              '</tr>';
+          }).join('');
+          pdXShape.textContent = 'DataFrame (5, 6)';
+          pdYShape.textContent = 'Series (5,)';
+          pdDtype.textContent = 'float64';
+          pdCode.textContent = 'df_encoded = pd.get_dummies(df, columns=["Risk_Group"], dtype="float32")';
+          pdDesc.innerHTML = 'Text strings in <code>Risk_Group</code> are expanded into 3 binary one-hot columns (<code>Risk_Low</code>, <code>Risk_Mid</code>, <code>Risk_High</code>), increasing feature columns from 4 to 6.';
+          return;
+        }
+
+        // Stage 4: Min-Max Scaled & Exported to float32 NumPy Array
+        // Age [25..65] (span 40), BMI [21.5..31.5] (span 10), Glucose [85..175] (span 90)
+        var scaled = imp.map(function (r) {
+          return {
+            age: (r.age - 25.0) / 40.0,
+            bmi: (r.bmi - 21.5) / 10.0,
+            glu: (r.glu - 85.0) / 90.0,
+            low: r.risk === 'Low' ? 1.0 : 0.0,
+            mid: r.risk === 'Mid' ? 1.0 : 0.0,
+            high: r.risk === 'High' ? 1.0 : 0.0,
+            y: r.diag
+          };
+        });
+
+        pdThead.innerHTML = '<tr><th>Tensor Row</th><th>X[:,0] Age</th><th>X[:,1] BMI</th><th>X[:,2] Glu</th><th>X[:,3] Low</th><th>X[:,4] Mid</th><th>X[:,5] High</th><th>y[i]</th></tr>';
+        pdTbody.innerHTML = scaled.map(function (r, i) {
+          return '<tr>' +
+            '<td><code>[' + i + ']</code></td>' +
+            '<td class="num-cell" style="color:#0d9488;">' + r.age.toFixed(2) + '</td>' +
+            '<td class="num-cell" style="color:#0d9488;">' + r.bmi.toFixed(2) + '</td>' +
+            '<td class="num-cell" style="color:#0d9488;">' + r.glu.toFixed(2) + '</td>' +
+            '<td class="num-cell">' + r.low.toFixed(1) + '</td>' +
+            '<td class="num-cell">' + r.mid.toFixed(1) + '</td>' +
+            '<td class="num-cell">' + r.high.toFixed(1) + '</td>' +
+            '<td class="num-cell" style="color:#059669;">' + r.y + '</td>' +
+            '</tr>';
+        }).join('');
+        pdXShape.textContent = 'ndarray (5, 6)';
+        pdYShape.textContent = 'ndarray (5,)';
+        pdDtype.textContent = 'float32 / int64';
+        pdCode.textContent = 'X = scaler.fit_transform(X_df).astype(np.float32); y = df["Diagnosis"].to_numpy()';
+        pdDesc.innerHTML = 'All 6 input features are scaled cleanly into <code>[0.0, 1.0]</code> and exported as a contiguous <code>float32</code> NumPy tensor of shape <code>(5, 6)</code> ready for Keras or PyTorch!';
+      }
+
+      pdStageBtns.forEach(function (btn) {
+        btn.addEventListener('click', function () {
+          var st = parseInt(btn.getAttribute('data-stage'), 10);
+          pdStageBtns.forEach(function (b) { b.classList.remove('active'); });
+          btn.classList.add('active');
+          renderPandasPipeline(st);
+        });
+      });
+
+      renderPandasPipeline(1);
+
+      /* -----------------------------------------------------------------
+         6. SECTION 7: INTERACTIVE 6-QUESTION CLASSROOM ASSESSMENT QUIZ
+         ----------------------------------------------------------------- */
+      var quizData = [
+        {
+          q: '1. What is the shape of a 4D CNN image batch containing 64 RGB images of height 32 and width 32 in TensorFlow/Keras?',
+          opts: ['(32, 32, 3, 64)', '(64, 32, 32, 3)', '(64, 3, 32, 32)', '(64, 3072)'],
+          ans: 1,
+          exp: 'TensorFlow/Keras uses Channels-Last format: (Batch, Height, Width, Channels) = (64, 32, 32, 3).'
+        },
+        {
+          q: '2. Given a 2D batch matrix X of shape (32, 10) (32 samples, 10 features), what does np.mean(X, axis=0) compute?',
+          opts: [
+            'A single scalar average of all 320 numbers',
+            'The average of each sample across its 10 features — shape (32,)',
+            'The average of each feature across all 32 samples — shape (10,)',
+            'A ValueError because axis=0 is invalid'
+          ],
+          ans: 2,
+          exp: 'axis=0 collapses down the 32 rows, returning one mean value per feature column with shape (10,).'
+        },
+        {
+          q: '3. Under NumPy broadcasting rules, which of the following pairs of shapes is INCOMPATIBLE and raises a ValueError?',
+          opts: [
+            '(32, 10) and (10,)',
+            '(64, 28, 28, 3) and (3,)',
+            '(32, 10) and (32,)',
+            '(4, 1) and (1, 5)'
+          ],
+          ans: 2,
+          exp: '(32,) right-aligns with the trailing 10 in (32, 10). Since 10 ≠ 32 and neither is 1, NumPy raises a ValueError.'
+        },
+        {
+          q: '4. Why must you call scaler.fit_transform(X_train) ONLY on the training split and then scaler.transform(X_test) on the test split?',
+          opts: [
+            'To prevent data leakage of test-set statistics (mean/min/max) into the training process',
+            'Because StandardScaler crashes on test sets',
+            'To convert int64 labels into strings',
+            'Because test sets do not need scaling'
+          ],
+          ans: 0,
+          exp: 'Fitting a scaler before splitting leaks test-set distribution information into training, producing overly optimistic validation scores.'
+        },
+        {
+          q: '5. Which Pandas method exports a cleaned numeric DataFrame `X_df` directly into a 32-bit floating-point NumPy array?',
+          opts: [
+            'X_df.describe()',
+            'X_df.to_numpy(dtype=np.float32)',
+            'X_df.fillna(0)',
+            'X_df.info()'
+          ],
+          ans: 1,
+          exp: 'X_df.to_numpy(dtype=np.float32) converts the DataFrame directly into a contiguous float32 NumPy ndarray.'
+        },
+        {
+          q: '6. What is the difference between `A * B` and `A @ B` in NumPy?',
+          opts: [
+            'There is no difference; both perform matrix multiplication',
+            '`A * B` performs element-wise multiplication, whereas `A @ B` performs matrix multiplication (dot products)',
+            '`A @ B` only works on 1D scalars',
+            '`A * B` transposes B automatically'
+          ],
+          ans: 1,
+          exp: '`*` multiplies corresponding entries element-by-element, while `@` executes standard linear algebra matrix multiplication.'
+        }
+      ];
+
+      var quizContainer = document.getElementById('quiz-container');
+      var quizProgress = document.getElementById('quiz-progress');
+      var quizResetBtn = document.getElementById('quiz-reset-btn');
+      var answered = 0;
+      var score = 0;
+
+      function renderQuiz() {
+        answered = 0;
+        score = 0;
+        quizProgress.textContent = '0 / 6 Answered • Score: 0 / 6';
+        quizContainer.innerHTML = '';
+
+        quizData.forEach(function (item) {
+          var card = document.createElement('div');
+          card.className = 'quiz-item';
+
+          var qTitle = document.createElement('div');
+          qTitle.className = 'quiz-q';
+          qTitle.textContent = item.q;
+          card.appendChild(qTitle);
+
+          var optsWrap = document.createElement('div');
+          optsWrap.className = 'quiz-opts';
+
+          var fb = document.createElement('div');
+          fb.className = 'quiz-feedback';
+
+          item.opts.forEach(function (optText, idx) {
+            var btn = document.createElement('button');
+            btn.type = 'button';
+            btn.className = 'quiz-opt';
+            btn.textContent = optText;
+
+            btn.addEventListener('click', function () {
+              var allBtns = optsWrap.querySelectorAll('.quiz-opt');
+              allBtns.forEach(function (b, bIdx) {
+                b.disabled = true;
+                if (bIdx === item.ans) b.classList.add('correct');
+              });
+
+              answered += 1;
+              if (idx === item.ans) {
+                score += 1;
+                fb.textContent = '✅ Correct! ' + item.exp;
+                fb.className = 'quiz-feedback show ok';
+              } else {
+                btn.classList.add('wrong');
+                fb.textContent = '❌ Not quite. ' + item.exp;
+                fb.className = 'quiz-feedback show err';
+              }
+              quizProgress.textContent = answered + ' / 6 Answered • Score: ' + score + ' / 6';
+            });
+
+            optsWrap.appendChild(btn);
+          });
+
+          card.appendChild(optsWrap);
+          card.appendChild(fb);
+          quizContainer.appendChild(card);
+        });
+      }
+
+      quizResetBtn.addEventListener('click', renderQuiz);
+      renderQuiz();
+    });
+  </script>
+</body>
+</html>
