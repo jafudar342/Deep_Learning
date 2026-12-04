@@ -1,0 +1,1906 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Practical 02: Transfer Learning using AlexNet on MNIST — B.Sc. CS (Sem V)</title>
+  <style>
+    /* =====================================================================
+       DESIGN TOKENS & RESET (Zero External Dependencies)
+       ===================================================================== */
+    :root {
+      --bg-page: #f4f7fb;
+      --bg-card: #ffffff;
+      --bg-subtle: #f1f5f9;
+      --text-main: #0f172a;
+      --text-muted: #475569;
+      --text-light: #64748b;
+      --border: #e2e8f0;
+      --indigo: #4f46e5;
+      --indigo-dark: #3730a3;
+      --indigo-soft: #eef2ff;
+      --teal: #0d9488;
+      --teal-soft: #f0fdfa;
+      --coral: #f97316;
+      --coral-soft: #fff7ed;
+      --emerald: #10b981;
+      --emerald-soft: #ecfdf5;
+      --rose: #e11d48;
+      --rose-soft: #fff1f2;
+      --amber: #f59e0b;
+      --amber-soft: #fffbeb;
+      --purple: #7c3aed;
+      --purple-soft: #f5f3ff;
+      --radius-sm: 8px;
+      --radius-md: 14px;
+      --radius-lg: 20px;
+      --radius-pill: 999px;
+      --shadow-sm: 0 2px 8px rgba(15, 23, 42, 0.05);
+      --shadow-md: 0 8px 24px rgba(15, 23, 42, 0.08);
+      --shadow-lg: 0 14px 36px rgba(79, 70, 229, 0.18);
+      --font-sans: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+      --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    }
+
+    *, *::before, *::after {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    html {
+      scroll-behavior: smooth;
+      scroll-padding-top: 86px;
+    }
+
+    body {
+      font-family: var(--font-sans);
+      background-color: var(--bg-page);
+      color: var(--text-main);
+      line-height: 1.65;
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    /* =====================================================================
+       1. STICKY TOP NAVIGATION BAR
+       ===================================================================== */
+    .navbar {
+      position: sticky;
+      top: 0;
+      z-index: 200;
+      background: rgba(255, 255, 255, 0.94);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      border-bottom: 1px solid var(--border);
+      box-shadow: 0 2px 12px rgba(15, 23, 42, 0.05);
+    }
+
+    .nav-inner {
+      max-width: 1220px;
+      margin: 0 auto;
+      padding: 0.65rem 1.25rem;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.75rem;
+      flex-wrap: wrap;
+    }
+
+    .nav-left {
+      display: flex;
+      align-items: center;
+      gap: 0.65rem;
+      flex-wrap: wrap;
+    }
+
+    .back-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.35rem;
+      padding: 0.42rem 0.85rem;
+      border-radius: var(--radius-pill);
+      background: var(--indigo-soft);
+      color: var(--indigo);
+      font-size: 0.8rem;
+      font-weight: 700;
+      text-decoration: none;
+      border: 1px solid #c7d2fe;
+      transition: all 0.15s ease;
+    }
+
+    .back-btn:hover {
+      background: var(--indigo);
+      color: #ffffff;
+      border-color: var(--indigo);
+    }
+
+    .brand-group {
+      display: flex;
+      align-items: center;
+      gap: 0.55rem;
+    }
+
+    .dl-badge {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 34px;
+      height: 34px;
+      border-radius: 10px;
+      background: linear-gradient(135deg, #4f46e5, #0d9488, #f97316);
+      color: #ffffff;
+      font-weight: 900;
+      font-size: 0.85rem;
+      box-shadow: 0 3px 10px rgba(79, 70, 229, 0.25);
+      flex-shrink: 0;
+    }
+
+    .nav-title {
+      font-size: 0.92rem;
+      font-weight: 800;
+      color: var(--text-main);
+      line-height: 1.2;
+    }
+
+    .nav-links {
+      display: flex;
+      align-items: center;
+      gap: 0.2rem;
+      flex-wrap: wrap;
+    }
+
+    .nav-links a {
+      text-decoration: none;
+      color: var(--text-muted);
+      font-size: 0.76rem;
+      font-weight: 700;
+      padding: 0.34rem 0.58rem;
+      border-radius: var(--radius-pill);
+      background: var(--bg-subtle);
+      transition: background 0.15s ease, color 0.15s ease;
+    }
+
+    .nav-links a:hover {
+      background: var(--indigo-soft);
+      color: var(--indigo);
+    }
+
+    /* Live Study Timer Pill */
+    .timer-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.45rem;
+      padding: 0.32rem 0.42rem 0.32rem 0.75rem;
+      border-radius: var(--radius-pill);
+      background: linear-gradient(135deg, #eef2ff 0%, #f0fdfa 60%, #fff7ed 100%);
+      border: 1.5px solid #c7d2fe;
+      box-shadow: var(--shadow-sm);
+    }
+
+    .timer-status {
+      display: flex;
+      align-items: center;
+      gap: 0.4rem;
+    }
+
+    .live-dot-wrap {
+      position: relative;
+      width: 10px;
+      height: 10px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .live-dot-ping {
+      position: absolute;
+      width: 100%;
+      height: 100%;
+      border-radius: 50%;
+      background-color: var(--emerald);
+      opacity: 0.7;
+      animation: pulse-ring 1.5s cubic-bezier(0.215, 0.61, 0.355, 1) infinite;
+    }
+
+    .live-dot-core {
+      position: relative;
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background-color: var(--emerald);
+    }
+
+    .timer-pill.is-paused .live-dot-ping { display: none; }
+    .timer-pill.is-paused .live-dot-core { background-color: var(--amber); }
+
+    @keyframes pulse-ring {
+      0% { transform: scale(0.8); opacity: 0.8; }
+      80%, 100% { transform: scale(2.1); opacity: 0; }
+    }
+
+    .timer-value {
+      font-family: var(--font-mono);
+      font-size: 0.88rem;
+      font-weight: 800;
+      color: var(--text-main);
+      font-variant-numeric: tabular-nums;
+      min-width: 48px;
+      text-align: center;
+    }
+
+    .timer-btn {
+      border: 1px solid #cbd5e1;
+      background: #ffffff;
+      color: var(--text-main);
+      font-family: var(--font-sans);
+      font-size: 0.72rem;
+      font-weight: 700;
+      padding: 0.28rem 0.6rem;
+      border-radius: var(--radius-pill);
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+
+    .timer-btn:hover {
+      background: var(--indigo);
+      color: #ffffff;
+      border-color: var(--indigo);
+    }
+
+    .timer-btn.reset-btn:hover {
+      background: var(--coral);
+      color: #ffffff;
+      border-color: var(--coral);
+    }
+
+    /* =====================================================================
+       MAIN CONTAINER & HERO SECTION
+       ===================================================================== */
+    .container {
+      width: 100%;
+      max-width: 1140px;
+      margin: 0 auto;
+      padding: 1.75rem 1.25rem 4rem;
+      display: flex;
+      flex-direction: column;
+      gap: 2rem;
+    }
+
+    .hero {
+      position: relative;
+      overflow: hidden;
+      border-radius: var(--radius-lg);
+      padding: 2.5rem 2.25rem;
+      background: linear-gradient(125deg, #4338ca 0%, #0d9488 55%, #f97316 100%);
+      color: #ffffff;
+      box-shadow: var(--shadow-lg);
+    }
+
+    .hero::before, .hero::after {
+      content: '';
+      position: absolute;
+      border-radius: 50%;
+      pointer-events: none;
+    }
+
+    .hero::before {
+      width: 320px;
+      height: 320px;
+      top: -110px;
+      right: -70px;
+      background: rgba(255, 255, 255, 0.14);
+    }
+
+    .hero::after {
+      width: 240px;
+      height: 240px;
+      bottom: -90px;
+      left: -60px;
+      background: rgba(15, 23, 42, 0.16);
+    }
+
+    .hero-inner {
+      position: relative;
+      z-index: 2;
+      max-width: 900px;
+      display: flex;
+      flex-direction: column;
+      gap: 1.05rem;
+    }
+
+    .hero-eyebrow {
+      display: inline-flex;
+      align-items: center;
+      align-self: flex-start;
+      padding: 0.34rem 0.9rem;
+      border-radius: var(--radius-pill);
+      background: rgba(255, 255, 255, 0.18);
+      border: 1px solid rgba(255, 255, 255, 0.32);
+      font-size: 0.8rem;
+      font-weight: 700;
+      letter-spacing: 0.02em;
+    }
+
+    .hero h1 {
+      font-size: clamp(1.85rem, 3.8vw, 2.85rem);
+      font-weight: 900;
+      line-height: 1.15;
+      letter-spacing: -0.025em;
+    }
+
+    .hero p {
+      font-size: 1.01rem;
+      color: rgba(255, 255, 255, 0.95);
+      max-width: 820px;
+    }
+
+    .hero-pills {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.55rem;
+    }
+
+    .stat-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.35rem;
+      padding: 0.36rem 0.85rem;
+      border-radius: var(--radius-pill);
+      background: rgba(255, 255, 255, 0.22);
+      border: 1px solid rgba(255, 255, 255, 0.35);
+      font-size: 0.8rem;
+      font-weight: 800;
+      backdrop-filter: blur(4px);
+    }
+
+    .pip-box {
+      margin-top: 0.35rem;
+      background: rgba(15, 23, 42, 0.88);
+      border: 1.5px solid rgba(255, 255, 255, 0.22);
+      border-radius: 12px;
+      padding: 0.75rem 1rem;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.85rem;
+      flex-wrap: wrap;
+    }
+
+    .pip-cmd {
+      font-family: var(--font-mono);
+      font-size: 0.86rem;
+      color: #5eead4;
+      word-break: break-all;
+    }
+
+    .copy-btn {
+      border: none;
+      background: linear-gradient(135deg, #4f46e5, #0d9488);
+      color: #ffffff;
+      font-family: var(--font-sans);
+      font-size: 0.8rem;
+      font-weight: 700;
+      padding: 0.48rem 0.95rem;
+      border-radius: 8px;
+      cursor: pointer;
+      white-space: nowrap;
+      transition: transform 0.15s ease, filter 0.15s ease, background 0.2s ease;
+    }
+
+    .copy-btn:hover {
+      filter: brightness(1.08);
+      transform: translateY(-1px);
+    }
+
+    .copy-btn.copied {
+      background: var(--emerald);
+    }
+
+    /* =====================================================================
+       SECTION CARDS & TYPOGRAPHY
+       ===================================================================== */
+    .sec-card {
+      background: var(--bg-card);
+      border: 1.5px solid var(--border);
+      border-radius: var(--radius-lg);
+      padding: 1.9rem 2rem;
+      box-shadow: var(--shadow-sm);
+      display: flex;
+      flex-direction: column;
+      gap: 1.25rem;
+      border-top: 5px solid var(--indigo);
+    }
+
+    .sec-card.accent-indigo  { border-top-color: var(--indigo); }
+    .sec-card.accent-teal    { border-top-color: var(--teal); }
+    .sec-card.accent-coral   { border-top-color: var(--coral); }
+    .sec-card.accent-emerald { border-top-color: var(--emerald); }
+    .sec-card.accent-rose    { border-top-color: var(--rose); }
+    .sec-card.accent-purple  { border-top-color: var(--purple); }
+
+    .sec-head {
+      display: flex;
+      align-items: center;
+      gap: 0.75rem;
+      flex-wrap: wrap;
+    }
+
+    .sec-num {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      padding: 0.28rem 0.75rem;
+      border-radius: var(--radius-pill);
+      font-size: 0.74rem;
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: #ffffff;
+      background: var(--indigo);
+    }
+
+    .accent-teal .sec-num    { background: var(--teal); }
+    .accent-coral .sec-num   { background: var(--coral); }
+    .accent-emerald .sec-num { background: var(--emerald); }
+    .accent-rose .sec-num    { background: var(--rose); }
+    .accent-purple .sec-num  { background: var(--purple); }
+
+    .sec-title {
+      font-size: 1.42rem;
+      font-weight: 800;
+      color: var(--text-main);
+      letter-spacing: -0.02em;
+    }
+
+    p {
+      color: var(--text-muted);
+      font-size: 0.95rem;
+    }
+
+    strong {
+      color: var(--text-main);
+    }
+
+    code {
+      font-family: var(--font-mono);
+      font-size: 0.87em;
+      background: #f1f5f9;
+      color: #3730a3;
+      padding: 0.1rem 0.36rem;
+      border-radius: 5px;
+      border: 1px solid #e2e8f0;
+    }
+
+    /* =====================================================================
+       3. INTERACTIVE ALEXNET ARCHITECTURE & FREEZING VISUALIZER
+       ===================================================================== */
+    .phase-toggle-bar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.6rem;
+    }
+
+    .phase-btn {
+      padding: 0.62rem 1.15rem;
+      border-radius: var(--radius-pill);
+      border: 1.5px solid #cbd5e1;
+      background: #ffffff;
+      color: var(--text-muted);
+      font-family: var(--font-sans);
+      font-size: 0.86rem;
+      font-weight: 800;
+      cursor: pointer;
+      transition: all 0.18s ease;
+    }
+
+    .phase-btn:hover {
+      border-color: var(--indigo);
+      color: var(--indigo);
+    }
+
+    .phase-btn.active {
+      background: linear-gradient(135deg, #4f46e5, #0d9488);
+      color: #ffffff;
+      border-color: transparent;
+      box-shadow: 0 4px 14px rgba(79, 70, 229, 0.28);
+    }
+
+    .arch-flow {
+      display: flex;
+      align-items: stretch;
+      gap: 0.45rem;
+      overflow-x: auto;
+      padding: 1.15rem 0.75rem;
+      background: #f8fafc;
+      border: 1.5px solid var(--border);
+      border-radius: var(--radius-md);
+    }
+
+    .arch-block {
+      flex: 1 0 112px;
+      border-radius: 12px;
+      padding: 0.85rem 0.6rem;
+      text-align: center;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      align-items: center;
+      gap: 0.35rem;
+      border: 2px solid transparent;
+      transition: all 0.25s ease;
+    }
+
+    .arch-block.state-input {
+      background: #f1f5f9;
+      border-color: #94a3b8;
+      color: #334155;
+    }
+
+    .arch-block.state-pool {
+      background: #f5f3ff;
+      border-color: #c4b5fd;
+      color: #5b21b6;
+    }
+
+    .arch-block.state-frozen {
+      background: linear-gradient(155deg, #e0f2fe, #e2e8f0);
+      border-color: #38bdf8;
+      color: #0369a1;
+      box-shadow: 0 3px 10px rgba(56, 189, 248, 0.15);
+    }
+
+    .arch-block.state-trainable {
+      background: linear-gradient(155deg, #ecfdf5, #ffedd5);
+      border-color: #f97316;
+      color: #c2410c;
+      box-shadow: 0 6px 16px rgba(249, 115, 22, 0.22);
+      transform: translateY(-3px);
+    }
+
+    .arch-icon {
+      font-size: 1.15rem;
+    }
+
+    .arch-name {
+      font-size: 0.82rem;
+      font-weight: 800;
+      line-height: 1.2;
+    }
+
+    .arch-detail {
+      font-family: var(--font-mono);
+      font-size: 0.7rem;
+      font-weight: 700;
+      opacity: 0.9;
+    }
+
+    .arch-tag {
+      font-size: 0.66rem;
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      padding: 0.14rem 0.45rem;
+      border-radius: var(--radius-pill);
+      background: rgba(255, 255, 255, 0.8);
+    }
+
+    .arch-arrow {
+      display: flex;
+      align-items: center;
+      font-size: 1rem;
+      font-weight: 900;
+      color: #94a3b8;
+      flex-shrink: 0;
+    }
+
+    .metrics-bar {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+      gap: 0.85rem;
+    }
+
+    .metric-card {
+      background: #f8fafc;
+      border: 1.5px solid var(--border);
+      border-radius: 12px;
+      padding: 0.9rem 1rem;
+      display: flex;
+      flex-direction: column;
+      gap: 0.2rem;
+    }
+
+    .metric-lbl {
+      font-size: 0.72rem;
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      color: var(--text-light);
+    }
+
+    .metric-val {
+      font-family: var(--font-mono);
+      font-size: 1.05rem;
+      font-weight: 900;
+      color: var(--indigo);
+    }
+
+    .strategy-callout {
+      padding: 1rem 1.2rem;
+      border-radius: var(--radius-md);
+      border-left: 5px solid var(--teal);
+      background: var(--teal-soft);
+      color: var(--text-main);
+      font-size: 0.92rem;
+    }
+
+    /* =====================================================================
+       4. COMPLETE RUNNABLE PYTORCH CODE CARD
+       ===================================================================== */
+    .code-shell {
+      background: #0f172a;
+      border-radius: var(--radius-md);
+      overflow: hidden;
+      border: 1.5px solid #1e293b;
+      box-shadow: var(--shadow-md);
+    }
+
+    .code-topbar {
+      background: #1e293b;
+      padding: 0.65rem 1rem;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.75rem;
+      flex-wrap: wrap;
+    }
+
+    .code-dots {
+      display: flex;
+      align-items: center;
+      gap: 0.4rem;
+    }
+
+    .code-dots span {
+      width: 11px;
+      height: 11px;
+      border-radius: 50%;
+      display: inline-block;
+    }
+
+    .code-filename {
+      font-family: var(--font-mono);
+      font-size: 0.8rem;
+      color: #cbd5e1;
+      font-weight: 700;
+      margin-left: 0.5rem;
+    }
+
+    pre.code-body {
+      padding: 1.2rem 1.25rem;
+      font-family: var(--font-mono);
+      font-size: 0.82rem;
+      line-height: 1.58;
+      color: #e2e8f0;
+      overflow-x: auto;
+      white-space: pre;
+      max-height: 620px;
+      overflow-y: auto;
+    }
+
+    pre.code-body code {
+      background: transparent;
+      border: none;
+      padding: 0;
+      color: inherit;
+      font-size: inherit;
+    }
+
+    /* =====================================================================
+       5. LINE-BY-LINE ACCORDION (ALL 9 STEPS)
+       ===================================================================== */
+    .step-controls {
+      display: flex;
+      gap: 0.5rem;
+      flex-wrap: wrap;
+    }
+
+    .acc-list {
+      display: flex;
+      flex-direction: column;
+      gap: 0.75rem;
+    }
+
+    .acc-item {
+      border: 1.5px solid var(--border);
+      border-radius: var(--radius-md);
+      overflow: hidden;
+      background: #ffffff;
+    }
+
+    .acc-trigger {
+      width: 100%;
+      border: none;
+      background: #f8fafc;
+      padding: 0.95rem 1.15rem;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.75rem;
+      cursor: pointer;
+      font-family: var(--font-sans);
+      text-align: left;
+      transition: background 0.15s ease;
+    }
+
+    .acc-trigger:hover {
+      background: var(--indigo-soft);
+    }
+
+    .acc-title-wrap {
+      display: flex;
+      align-items: center;
+      gap: 0.65rem;
+      flex-wrap: wrap;
+    }
+
+    .acc-step-pill {
+      font-size: 0.72rem;
+      font-weight: 800;
+      text-transform: uppercase;
+      padding: 0.2rem 0.6rem;
+      border-radius: var(--radius-pill);
+      background: var(--indigo);
+      color: #ffffff;
+    }
+
+    .acc-title {
+      font-size: 0.98rem;
+      font-weight: 800;
+      color: var(--text-main);
+    }
+
+    .acc-chevron {
+      font-size: 0.9rem;
+      font-weight: 900;
+      color: var(--text-light);
+      transition: transform 0.2s ease;
+    }
+
+    .acc-item.open .acc-chevron {
+      transform: rotate(180deg);
+    }
+
+    .acc-panel {
+      display: none;
+      padding: 1.15rem 1.25rem;
+      border-top: 1px solid var(--border);
+      background: #ffffff;
+      flex-direction: column;
+      gap: 0.85rem;
+    }
+
+    .acc-item.open .acc-panel {
+      display: flex;
+    }
+
+    .snippet-box {
+      background: #0f172a;
+      color: #5eead4;
+      font-family: var(--font-mono);
+      font-size: 0.8rem;
+      line-height: 1.55;
+      padding: 0.85rem 1rem;
+      border-radius: 10px;
+      overflow-x: auto;
+      white-space: pre;
+    }
+
+    .explain-list {
+      list-style: none;
+      display: flex;
+      flex-direction: column;
+      gap: 0.5rem;
+      font-size: 0.9rem;
+      color: var(--text-muted);
+    }
+
+    .explain-list li {
+      padding-left: 1rem;
+      position: relative;
+    }
+
+    .explain-list li::before {
+      content: '▸';
+      position: absolute;
+      left: 0;
+      color: var(--teal);
+      font-weight: 900;
+    }
+
+    /* =====================================================================
+       6. COMPARISON TABLE (RESNET50 KERAS VS ALEXNET PYTORCH)
+       ===================================================================== */
+    .table-wrap {
+      width: 100%;
+      overflow-x: auto;
+      border-radius: var(--radius-md);
+      border: 1.5px solid var(--border);
+    }
+
+    table.styled-tbl {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.9rem;
+      min-width: 600px;
+    }
+
+    table.styled-tbl thead th {
+      background: var(--teal);
+      color: #ffffff;
+      text-align: left;
+      padding: 0.8rem 1rem;
+      font-weight: 700;
+      font-size: 0.85rem;
+    }
+
+    table.styled-tbl tbody td {
+      padding: 0.72rem 1rem;
+      border-top: 1px solid var(--border);
+      color: var(--text-muted);
+      vertical-align: top;
+    }
+
+    table.styled-tbl tbody tr:nth-child(even) {
+      background: #f8fafc;
+    }
+
+    /* =====================================================================
+       7. 7 INTERACTIVE VIVA FLASHCARDS
+       ===================================================================== */
+    .viva-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+      gap: 1.15rem;
+    }
+
+    .viva-card {
+      background: #ffffff;
+      border: 1.5px solid var(--border);
+      border-top: 4px solid var(--purple);
+      border-radius: var(--radius-md);
+      padding: 1.2rem;
+      cursor: pointer;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 0.85rem;
+      box-shadow: var(--shadow-sm);
+      transition: transform 0.16s ease, box-shadow 0.16s ease, border-color 0.16s ease;
+    }
+
+    .viva-card:hover {
+      transform: translateY(-3px);
+      box-shadow: var(--shadow-md);
+      border-color: var(--purple);
+    }
+
+    .viva-q-num {
+      font-size: 0.72rem;
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: var(--purple);
+    }
+
+    .viva-q {
+      font-size: 0.98rem;
+      font-weight: 800;
+      color: var(--text-main);
+      line-height: 1.38;
+      margin-top: 0.25rem;
+    }
+
+    .viva-hint {
+      font-size: 0.78rem;
+      font-weight: 700;
+      color: var(--indigo);
+    }
+
+    .viva-a {
+      display: none;
+      padding: 0.85rem 0.95rem;
+      border-radius: 10px;
+      background: var(--emerald-soft);
+      border: 1px solid #a7f3d0;
+      color: #065f46;
+      font-size: 0.88rem;
+      line-height: 1.55;
+    }
+
+    .viva-card.revealed .viva-a {
+      display: block;
+    }
+
+    .viva-card.revealed .viva-hint {
+      color: var(--teal);
+    }
+
+    /* =====================================================================
+       8. CLEAN ACADEMIC FOOTER
+       ===================================================================== */
+    .footer {
+      background: #ffffff;
+      border-top: 1px solid var(--border);
+      padding: 1.35rem 1.25rem;
+      text-align: center;
+      font-size: 0.85rem;
+      font-weight: 600;
+      color: var(--text-light);
+    }
+
+    @media (max-width: 860px) {
+      .nav-links { display: none; }
+    }
+
+    @media (max-width: 600px) {
+      .sec-card { padding: 1.35rem 1.15rem; }
+      .hero { padding: 1.75rem 1.25rem; }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- =================================================================== -->
+  <!-- 1. STICKY TOP NAVIGATION BAR                                        -->
+  <!-- =================================================================== -->
+  <header class="navbar">
+    <div class="nav-inner">
+      <div class="nav-left">
+        <a href="index.html" class="back-btn">← Back to Course Hub</a>
+        <div class="brand-group">
+          <div class="dl-badge" aria-hidden="true">DL</div>
+          <div class="nav-title">Practical 02: AlexNet Transfer Learning</div>
+        </div>
+      </div>
+
+      <nav class="nav-links" aria-label="Quick section links">
+        <a href="#overview">Overview</a>
+        <a href="#architecture">Architecture</a>
+        <a href="#full-code">Full Code</a>
+        <a href="#line-by-line">Line-by-Line</a>
+        <a href="#comparison">Keras vs PyTorch</a>
+        <a href="#viva">Viva Cards</a>
+      </nav>
+
+      <!-- Live Auto-Starting Study Timer Pill -->
+      <div id="study-timer-pill" class="timer-pill" aria-label="Live Study Timer">
+        <div class="timer-status">
+          <span class="live-dot-wrap" aria-hidden="true">
+            <span class="live-dot-ping"></span>
+            <span class="live-dot-core"></span>
+          </span>
+          <span id="timer-display" class="timer-value">00:00</span>
+        </div>
+        <button id="timer-toggle-btn" type="button" class="timer-btn">Pause</button>
+        <button id="timer-reset-btn" type="button" class="timer-btn reset-btn">Reset</button>
+      </div>
+    </div>
+  </header>
+
+  <main class="container">
+
+    <!-- ================================================================= -->
+    <!-- 2. COLORFUL HERO SECTION                                          -->
+    <!-- ================================================================= -->
+    <section id="overview" class="hero">
+      <div class="hero-inner">
+        <span class="hero-eyebrow">Practical 02 • PyTorch &amp; Torchvision</span>
+        <h1>Transfer Learning using AlexNet on MNIST</h1>
+        <p>
+          Adapt a pre-trained ImageNet <strong>AlexNet (Krizhevsky et al., 2012)</strong> model to classify handwritten digits (0–9) using the exact same 9-step, two-phase workflow (Feature Extraction + Fine-Tuning) as Practical 01—implemented in <strong>PyTorch</strong> because <code>tf.keras.applications</code> does not include AlexNet.
+        </p>
+
+        <div class="hero-pills">
+          <span class="stat-pill">🔥 PyTorch / Torchvision</span>
+          <span class="stat-pill">🏛️ ImageNet AlexNet</span>
+          <span class="stat-pill">🖼️ 224×224 RGB</span>
+          <span class="stat-pill">⚙️ Two-Phase Training</span>
+          <span class="stat-pill">🎓 7 Viva Cards</span>
+        </div>
+
+        <div class="pip-box">
+          <code id="pip-cmd" class="pip-cmd">pip install torch torchvision numpy matplotlib scikit-learn seaborn</code>
+          <button type="button" class="copy-btn" data-copy-target="pip-cmd">Copy Command</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- ================================================================= -->
+    <!-- 3. INTERACTIVE ALEXNET ARCHITECTURE & FREEZING VISUALIZER         -->
+    <!-- ================================================================= -->
+    <section id="architecture" class="sec-card accent-teal">
+      <div class="sec-head">
+        <span class="sec-num">Interactive Visualizer</span>
+        <h2 class="sec-title">AlexNet Architecture &amp; Two-Phase Freezing Strategy</h2>
+      </div>
+      <p>
+        Toggle between <strong>Phase 1 (Feature Extraction)</strong> and <strong>Phase 2 (Fine-Tuning)</strong> to see which convolutional blocks stay locked and which layers update during backpropagation:
+      </p>
+
+      <div class="phase-toggle-bar" role="group" aria-label="Select training phase">
+        <button type="button" class="phase-btn active" data-phase="1">Phase 1: Feature Extraction (Epochs 1–5)</button>
+        <button type="button" class="phase-btn" data-phase="2">Phase 2: Fine-Tuning (Epochs 6–8)</button>
+      </div>
+
+      <!-- Visual Block Diagram -->
+      <div class="arch-flow" aria-live="polite">
+        <div class="arch-block state-input">
+          <span class="arch-icon">🖼️</span>
+          <span class="arch-name">Input</span>
+          <span class="arch-detail">1×28×28 →<br />3×224×224</span>
+          <span class="arch-tag">Preprocess</span>
+        </div>
+        <span class="arch-arrow">→</span>
+
+        <div class="arch-block state-frozen" id="blk-conv1">
+          <span class="arch-icon">🔒</span>
+          <span class="arch-name">Conv1 + Pool</span>
+          <span class="arch-detail">11×11, s=4<br />64 filters</span>
+          <span class="arch-tag">Frozen</span>
+        </div>
+        <span class="arch-arrow">→</span>
+
+        <div class="arch-block state-frozen" id="blk-conv2">
+          <span class="arch-icon">🔒</span>
+          <span class="arch-name">Conv2 + Pool</span>
+          <span class="arch-detail">5×5, p=2<br />192 filters</span>
+          <span class="arch-tag">Frozen</span>
+        </div>
+        <span class="arch-arrow">→</span>
+
+        <div class="arch-block state-frozen" id="blk-conv3">
+          <span class="arch-icon">🔒</span>
+          <span class="arch-name">Conv3</span>
+          <span class="arch-detail">3×3, p=1<br />384 filters</span>
+          <span class="arch-tag">Frozen</span>
+        </div>
+        <span class="arch-arrow">→</span>
+
+        <div class="arch-block state-frozen" id="blk-conv4">
+          <span class="arch-icon">🔒</span>
+          <span class="arch-name">Conv4</span>
+          <span class="arch-detail">3×3, p=1<br />256 filters</span>
+          <span class="arch-tag">Frozen</span>
+        </div>
+        <span class="arch-arrow">→</span>
+
+        <div class="arch-block state-frozen" id="blk-conv5">
+          <span class="arch-icon">🔒</span>
+          <span class="arch-name">Conv5 + Pool</span>
+          <span class="arch-detail">3×3, p=1<br />256 filters</span>
+          <span class="arch-tag">Frozen</span>
+        </div>
+        <span class="arch-arrow">→</span>
+
+        <div class="arch-block state-pool">
+          <span class="arch-icon">📐</span>
+          <span class="arch-name">AdaptiveAvgPool</span>
+          <span class="arch-detail">6×6×256<br />= 9,216</span>
+          <span class="arch-tag">Flatten</span>
+        </div>
+        <span class="arch-arrow">→</span>
+
+        <div class="arch-block state-trainable" id="blk-head" style="flex:1 0 155px;">
+          <span class="arch-icon">🔥</span>
+          <span class="arch-name">Custom Classifier</span>
+          <span class="arch-detail">Drop(0.5)→9216→256<br />ReLU→Drop(0.5)→10</span>
+          <span class="arch-tag">Trainable</span>
+        </div>
+      </div>
+
+      <!-- Live Metrics Bar -->
+      <div class="metrics-bar">
+        <div class="metric-card">
+          <span class="metric-lbl">Frozen Parameters</span>
+          <span id="m-frozen" class="metric-val" style="color:#0369a1;">~2.47M (Conv1–Conv5)</span>
+        </div>
+        <div class="metric-card">
+          <span class="metric-lbl">Trainable Parameters</span>
+          <span id="m-train" class="metric-val" style="color:#c2410c;">~2.36M (Classifier Head)</span>
+        </div>
+        <div class="metric-card">
+          <span class="metric-lbl">Active Learning Rate</span>
+          <span id="m-lr" class="metric-val" style="color:var(--indigo);">1e-3 (0.001)</span>
+        </div>
+      </div>
+
+      <div id="m-note" class="strategy-callout">
+        <strong>Phase 1 Strategy (Feature Extraction):</strong> All 5 ImageNet convolutional blocks stay frozen (<code>requires_grad = False</code>) so we only train our newly initialized 10-digit classifier head safely at <code>lr = 1e-3</code>.
+      </div>
+    </section>
+
+    <!-- ================================================================= -->
+    <!-- 4. COMPLETE RUNNABLE PYTORCH SCRIPT                               -->
+    <!-- ================================================================= -->
+    <section id="full-code" class="sec-card accent-indigo">
+      <div class="sec-head">
+        <span class="sec-num">Complete Script</span>
+        <h2 class="sec-title">Runnable PyTorch Code (transfer_learning_alexnet_mnist.py)</h2>
+      </div>
+      <p>
+        Copy and run this complete 9-step script on your lab PC, Google Colab, or laptop. It mirrors Practical 01's exact dataset split, two-phase training, evaluation metrics, plots, and model saving:
+      </p>
+
+      <div class="code-shell">
+        <div class="code-topbar">
+          <div class="code-dots">
+            <span style="background:#ef4444;"></span>
+            <span style="background:#f59e0b;"></span>
+            <span style="background:#10b981;"></span>
+            <span class="code-filename">transfer_learning_alexnet_mnist.py</span>
+          </div>
+          <button type="button" class="copy-btn" data-copy-target="full-script-code">Copy Full Script</button>
+        </div>
+        <pre id="full-script-code" class="code-body"><code># ==============================================================================
+# Practical 02: Transfer Learning using Pre-Trained AlexNet on MNIST (PyTorch)
+# Class: B.Sc. Computer Science — Semester V (Deep Learning Lab)
+# ==============================================================================
+
+# --- Step 1: Imports, Device Setup & Reproducibility ---
+import numpy as np
+import matplotlib.pyplot as plt
+import seaborn as sns
+import torch
+import torch.nn as nn
+import torch.optim as optim
+from torch.utils.data import DataLoader, Subset
+from torchvision import datasets, transforms
+from torchvision.models import alexnet, AlexNet_Weights
+from sklearn.metrics import confusion_matrix, classification_report
+
+print("PyTorch version:", torch.__version__)
+device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
+print("Using device   :", device)
+
+torch.manual_seed(42)
+np.random.seed(42)
+if torch.cuda.is_available():
+    torch.cuda.manual_seed_all(42)
+
+# Configuration Constants (mirroring Practical 01)
+IMG_SIZE = 224          # AlexNet's 11x11 stride-4 Conv1 expects 224x224 input
+BATCH_SIZE = 64
+NUM_CLASSES = 10
+TRAIN_SAMPLES = 12000   # Subset for fast lab execution
+TEST_SAMPLES = 2000
+EPOCHS_FEATURE = 5      # Phase 1: Feature Extraction
+EPOCHS_FINETUNE = 3     # Phase 2: Fine-Tuning
+
+# --- Step 3: Preprocessing Transforms (Defined before loading Datasets) ---
+transform = transforms.Compose([
+    transforms.Resize((IMG_SIZE, IMG_SIZE)),
+    transforms.Grayscale(num_output_channels=3),
+    transforms.ToTensor(),
+    transforms.Normalize(mean=[0.485, 0.456, 0.406],
+                         std=[0.229, 0.224, 0.225])
+])
+
+# --- Step 2: Load & Split the MNIST Dataset ---
+raw_train = datasets.MNIST(root="./data", train=True, download=True, transform=transform)
+raw_test  = datasets.MNIST(root="./data", train=False, download=True, transform=transform)
+
+val_split = int(0.9 * TRAIN_SAMPLES)  # 10,800 train / 1,200 val
+train_ds = Subset(raw_train, range(0, val_split))
+val_ds   = Subset(raw_train, range(val_split, TRAIN_SAMPLES))
+test_ds  = Subset(raw_test,  range(0, TEST_SAMPLES))
+
+print(f"Train: {len(train_ds)}, Validation: {len(val_ds)}, Test: {len(test_ds)}")
+
+# Plot 10 sample MNIST digits (using raw underlying uint8 images)
+plt.figure(figsize=(10, 2))
+for i in range(10):
+    plt.subplot(1, 10, i + 1)
+    plt.imshow(raw_train.data[i].numpy(), cmap="gray")
+    plt.title(int(raw_train.targets[i]))
+    plt.axis("off")
+plt.suptitle("Sample MNIST Training Digits")
+plt.tight_layout()
+plt.show()
+
+# DataLoaders (shuffle ONLY for training)
+train_loader = DataLoader(train_ds, batch_size=BATCH_SIZE, shuffle=True)
+val_loader   = DataLoader(val_ds,   batch_size=BATCH_SIZE, shuffle=False)
+test_loader  = DataLoader(test_ds,  batch_size=BATCH_SIZE, shuffle=False)
+
+# --- Step 4: Load Pre-Trained AlexNet (ImageNet Weights) ---
+model = alexnet(weights=AlexNet_Weights.DEFAULT)
+
+# --- Step 5: Freeze Feature Extractor & Attach Custom Classifier Head ---
+for param in model.features.parameters():
+    param.requires_grad = False
+
+model.classifier = nn.Sequential(
+    nn.Dropout(p=0.5),
+    nn.Linear(256 * 6 * 6, 256),
+    nn.ReLU(inplace=True),
+    nn.Dropout(p=0.5),
+    nn.Linear(256, NUM_CLASSES)
+)
+model = model.to(device)
+
+trainable_params = sum(p.numel() for p in model.parameters() if p.requires_grad)
+frozen_params    = sum(p.numel() for p in model.parameters() if not p.requires_grad)
+print(f"Phase 1 — Trainable params: {trainable_params:,} | Frozen params: {frozen_params:,}")
+
+# --- Helper Functions for Training & Evaluation ---
+criterion = nn.CrossEntropyLoss()
+
+def train_one_epoch(model, loader, optimizer):
+    model.train()
+    running_loss, correct, total = 0.0, 0, 0
+    for images, labels in loader:
+        images, labels = images.to(device), labels.to(device)
+        optimizer.zero_grad()
+        outputs = model(images)
+        loss = criterion(outputs, labels)
+        loss.backward()
+        optimizer.step()
+
+        running_loss += loss.item() * images.size(0)
+        preds = outputs.argmax(dim=1)
+        correct += (preds == labels).sum().item()
+        total += labels.size(0)
+    return running_loss / total, correct / total
+
+def evaluate(model, loader):
+    model.eval()
+    running_loss, correct, total = 0.0, 0, 0
+    all_preds, all_labels = [], []
+    with torch.no_grad():
+        for images, labels in loader:
+            images, labels = images.to(device), labels.to(device)
+            outputs = model(images)
+            loss = criterion(outputs, labels)
+
+            running_loss += loss.item() * images.size(0)
+            preds = outputs.argmax(dim=1)
+            correct += (preds == labels).sum().item()
+            total += labels.size(0)
+            all_preds.extend(preds.cpu().numpy())
+            all_labels.extend(labels.cpu().numpy())
+    return running_loss / total, correct / total, np.array(all_preds), np.array(all_labels)
+
+# --- Step 6: Phase 1 — Feature Extraction (Epochs 1 to 5) ---
+optimizer = optim.Adam(filter(lambda p: p.requires_grad, model.parameters()), lr=1e-3)
+history1 = {"accuracy": [], "val_accuracy": [], "loss": [], "val_loss": []}
+
+print("\n--- Phase 1: Feature Extraction ---")
+for epoch in range(1, EPOCHS_FEATURE + 1):
+    tr_loss, tr_acc = train_one_epoch(model, train_loader, optimizer)
+    va_loss, va_acc, _, _ = evaluate(model, val_loader)
+    history1["loss"].append(tr_loss)
+    history1["accuracy"].append(tr_acc)
+    history1["val_loss"].append(va_loss)
+    history1["val_accuracy"].append(va_acc)
+    print(f"Epoch {epoch}/{EPOCHS_FEATURE} | "
+          f"Loss: {tr_loss:.4f} Acc: {tr_acc:.4f} | "
+          f"Val Loss: {va_loss:.4f} Val Acc: {va_acc:.4f}")
+
+# --- Step 7: Phase 2 — Unfreeze Conv3–Conv5 (features[6:]) & Fine-Tune ---
+for param in model.features[6:].parameters():
+    param.requires_grad = True
+
+trainable_p2 = sum(p.numel() for p in model.parameters() if p.requires_grad)
+frozen_p2    = sum(p.numel() for p in model.parameters() if not p.requires_grad)
+print(f"\nPhase 2 — Trainable params: {trainable_p2:,} | Frozen params: {frozen_p2:,}")
+
+optimizer = optim.Adam(filter(lambda p: p.requires_grad, model.parameters()), lr=1e-5)
+history2 = {"accuracy": [], "val_accuracy": [], "loss": [], "val_loss": []}
+
+print("--- Phase 2: Fine-Tuning ---")
+for epoch in range(EPOCHS_FEATURE + 1, EPOCHS_FEATURE + EPOCHS_FINETUNE + 1):
+    tr_loss, tr_acc = train_one_epoch(model, train_loader, optimizer)
+    va_loss, va_acc, _, _ = evaluate(model, val_loader)
+    history2["loss"].append(tr_loss)
+    history2["accuracy"].append(tr_acc)
+    history2["val_loss"].append(va_loss)
+    history2["val_accuracy"].append(va_acc)
+    print(f"Epoch {epoch}/{EPOCHS_FEATURE + EPOCHS_FINETUNE} | "
+          f"Loss: {tr_loss:.4f} Acc: {tr_acc:.4f} | "
+          f"Val Loss: {va_loss:.4f} Val Acc: {va_acc:.4f}")
+
+# --- Step 8: Evaluate on Held-Out Test Set ---
+test_loss, test_acc, y_pred, y_true = evaluate(model, test_loader)
+print(f"\nTest Loss     : {test_loss:.4f}")
+print(f"Test Accuracy : {test_acc * 100:.2f}%")
+print("\nClassification Report:")
+print(classification_report(y_true, y_pred, digits=4))
+
+# --- Step 9: Visualizations & Saving Model Weights ---
+# 9a. Combined Accuracy & Loss Curves
+acc      = history1["accuracy"] + history2["accuracy"]
+val_acc  = history1["val_accuracy"] + history2["val_accuracy"]
+loss     = history1["loss"] + history2["loss"]
+val_loss = history1["val_loss"] + history2["val_loss"]
+epochs_range = range(1, len(acc) + 1)
+
+plt.figure(figsize=(12, 4))
+plt.subplot(1, 2, 1)
+plt.plot(epochs_range, acc, label="Train Accuracy")
+plt.plot(epochs_range, val_acc, label="Val Accuracy")
+plt.axvline(EPOCHS_FEATURE + 0.5, color="gray", linestyle="--", label="Fine-Tuning Starts")
+plt.title("AlexNet Accuracy (Phase 1 + Phase 2)")
+plt.xlabel("Epoch"); plt.ylabel("Accuracy"); plt.legend()
+
+plt.subplot(1, 2, 2)
+plt.plot(epochs_range, loss, label="Train Loss")
+plt.plot(epochs_range, val_loss, label="Val Loss")
+plt.axvline(EPOCHS_FEATURE + 0.5, color="gray", linestyle="--", label="Fine-Tuning Starts")
+plt.title("AlexNet Loss (Phase 1 + Phase 2)")
+plt.xlabel("Epoch"); plt.ylabel("Loss"); plt.legend()
+plt.tight_layout()
+plt.show()
+
+# 9b. Confusion Matrix Heatmap
+cm = confusion_matrix(y_true, y_pred)
+plt.figure(figsize=(8, 6))
+sns.heatmap(cm, annot=True, fmt="d", cmap="Blues")
+plt.title("AlexNet on MNIST — Confusion Matrix")
+plt.xlabel("Predicted Label"); plt.ylabel("True Label")
+plt.tight_layout()
+plt.show()
+
+# 9c. 3x5 Grid of Sample Test Predictions
+plt.figure(figsize=(10, 6))
+for i in range(15):
+    plt.subplot(3, 5, i + 1)
+    plt.imshow(raw_test.data[i].numpy(), cmap="gray")
+    color = "green" if y_pred[i] == y_true[i] else "red"
+    plt.title(f"Pred: {y_pred[i]} (True: {y_true[i]})", color=color, fontsize=9)
+    plt.axis("off")
+plt.suptitle("Sample Test Predictions (Green = Correct, Red = Wrong)")
+plt.tight_layout()
+plt.show()
+
+# 9d. Save Trained Model Weights
+torch.save(model.state_dict(), "alexnet_mnist_transfer.pth")
+print("Saved trained weights to alexnet_mnist_transfer.pth")</code></pre>
+      </div>
+    </section>
+
+    <!-- ================================================================= -->
+    <!-- 5. LINE-BY-LINE CODE EXPLANATION (ALL 9 STEPS)                    -->
+    <!-- ================================================================= -->
+    <section id="line-by-line" class="sec-card accent-coral">
+      <div class="sec-head">
+        <span class="sec-num">Step-by-Step Guide</span>
+        <h2 class="sec-title">Line-by-Line Code Explanation (All 9 Steps)</h2>
+      </div>
+      <div class="step-controls">
+        <button id="expand-all-btn" type="button" class="timer-btn">Expand All Steps</button>
+        <button id="collapse-all-btn" type="button" class="timer-btn">Collapse All</button>
+      </div>
+
+      <div id="accordion-list" class="acc-list">
+
+        <!-- Step 1 -->
+        <div class="acc-item open">
+          <button type="button" class="acc-trigger">
+            <span class="acc-title-wrap">
+              <span class="acc-step-pill">Step 1</span>
+              <span class="acc-title">Imports, Device Selection &amp; Reproducibility</span>
+            </span>
+            <span class="acc-chevron">▼</span>
+          </button>
+          <div class="acc-panel">
+            <div class="snippet-box">device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
+torch.manual_seed(42)
+np.random.seed(42)
+IMG_SIZE = 224  # AlexNet's 11x11 stride-4 Conv1 requires 224x224</div>
+            <ul class="explain-list">
+              <li><strong><code>device</code>:</strong> Automatically runs on an NVIDIA GPU (<code>cuda</code>) if available, or falls back cleanly to <code>cpu</code> on standard lab PCs.</li>
+              <li><strong><code>manual_seed(42)</code>:</strong> Locks random weight initialization and batch shuffling so every student gets reproducible accuracy.</li>
+              <li><strong>Why <code>IMG_SIZE = 224</code>?</strong> AlexNet's very first layer uses a massive <strong>11×11 kernel with stride 4</strong>, followed by multiple pooling layers. Feeding tiny 28×28 or 64×64 images shrinks feature maps too aggressively; <code>224×224</code> matches AlexNet's native ImageNet geometry.</li>
+            </ul>
+          </div>
+        </div>
+
+        <!-- Step 2 -->
+        <div class="acc-item">
+          <button type="button" class="acc-trigger">
+            <span class="acc-title-wrap">
+              <span class="acc-step-pill">Step 2</span>
+              <span class="acc-title">Load &amp; Split MNIST Dataset (10,800 Train / 1,200 Val / 2,000 Test)</span>
+            </span>
+            <span class="acc-chevron">▼</span>
+          </button>
+          <div class="acc-panel">
+            <div class="snippet-box">raw_train = datasets.MNIST(root="./data", train=True, download=True, transform=transform)
+val_split = int(0.9 * TRAIN_SAMPLES)
+train_ds = Subset(raw_train, range(0, val_split))
+val_ds   = Subset(raw_train, range(val_split, TRAIN_SAMPLES))</div>
+            <ul class="explain-list">
+              <li><strong><code>datasets.MNIST(..., download=True)</code>:</strong> Downloads the 70,000 handwritten digit images automatically into <code>./data</code> on the first run.</li>
+              <li><strong><code>Subset(...)</code>:</strong> Slices the first 12,000 training images (90% train / 10% validation) and 2,000 test images without copying raw arrays in RAM.</li>
+              <li><strong>Visual Sanity Check:</strong> Plotting the first 10 digits from <code>raw_train.data</code> confirms the dataset loaded cleanly before training begins.</li>
+            </ul>
+          </div>
+        </div>
+
+        <!-- Step 3 -->
+        <div class="acc-item">
+          <button type="button" class="acc-trigger">
+            <span class="acc-title-wrap">
+              <span class="acc-step-pill">Step 3</span>
+              <span class="acc-title">On-the-Fly Transforms &amp; DataLoaders</span>
+            </span>
+            <span class="acc-chevron">▼</span>
+          </button>
+          <div class="acc-panel">
+            <div class="snippet-box">transform = transforms.Compose([
+    transforms.Resize((224, 224)),
+    transforms.Grayscale(num_output_channels=3),
+    transforms.ToTensor(),
+    transforms.Normalize(mean=[0.485, 0.456, 0.406], std=[0.229, 0.224, 0.225])
+])</div>
+            <ul class="explain-list">
+              <li><strong><code>Grayscale(num_output_channels=3)</code>:</strong> Replicates the single grayscale channel 3 times (<code>1×224×224 → 3×224×224</code>) because AlexNet's Conv1 expects 3 RGB channels.</li>
+              <li><strong><code>ToTensor()</code>:</strong> Converts PIL images from <code>[0, 255]</code> integers into <code>float32</code> PyTorch tensors scaled to <code>[0.0, 1.0]</code> in Channels-First format <code>(C, H, W)</code>.</li>
+              <li><strong><code>Normalize(mean, std)</code>:</strong> Standardizes pixel values using the exact ImageNet channel means and standard deviations that AlexNet was pre-trained with.</li>
+              <li><strong><code>DataLoader</code>:</strong> Streams mini-batches of 64 images. We set <code>shuffle=True</code> <em>only</em> for <code>train_loader</code> so <code>test_loader</code> predictions stay aligned with <code>y_true</code>.</li>
+            </ul>
+          </div>
+        </div>
+
+        <!-- Step 4 -->
+        <div class="acc-item">
+          <button type="button" class="acc-trigger">
+            <span class="acc-title-wrap">
+              <span class="acc-step-pill">Step 4</span>
+              <span class="acc-title">Load Pre-Trained AlexNet (ImageNet Weights)</span>
+            </span>
+            <span class="acc-chevron">▼</span>
+          </button>
+          <div class="acc-panel">
+            <div class="snippet-box">model = alexnet(weights=AlexNet_Weights.DEFAULT)</div>
+            <ul class="explain-list">
+              <li><strong><code>AlexNet_Weights.DEFAULT</code>:</strong> Loads Torchvision's official pre-trained ImageNet-1K weights (edges, curves, textures, and object parts learned from 1.2 million images).</li>
+              <li><strong>Structure:</strong> PyTorch splits AlexNet cleanly into three attributes: <code>model.features</code> (5 Conv blocks), <code>model.avgpool</code> (AdaptiveAvgPool2d), and <code>model.classifier</code> (3 Linear layers).</li>
+            </ul>
+          </div>
+        </div>
+
+        <!-- Step 5 -->
+        <div class="acc-item">
+          <button type="button" class="acc-trigger">
+            <span class="acc-title-wrap">
+              <span class="acc-step-pill">Step 5</span>
+              <span class="acc-title">Freeze Feature Extractor &amp; Replace Classifier Head</span>
+            </span>
+            <span class="acc-chevron">▼</span>
+          </button>
+          <div class="acc-panel">
+            <div class="snippet-box">for param in model.features.parameters():
+    param.requires_grad = False
+
+model.classifier = nn.Sequential(
+    nn.Dropout(p=0.5),
+    nn.Linear(256 * 6 * 6, 256),
+    nn.ReLU(inplace=True),
+    nn.Dropout(p=0.5),
+    nn.Linear(256, NUM_CLASSES)
+)</div>
+            <ul class="explain-list">
+              <li><strong><code>param.requires_grad = False</code>:</strong> PyTorch's equivalent of Keras's <code>base_model.trainable = False</code>. Autograd skips computing gradients for all ~2.47M convolutional weights.</li>
+              <li><strong>Why <code>256 * 6 * 6</code> (= 9,216)?</strong> AlexNet's <code>AdaptiveAvgPool2d((6, 6))</code> always outputs 256 feature maps of size 6×6, which flattens to 9,216 features entering our custom head.</li>
+              <li><strong>No Softmax Layer!</strong> Our final <code>nn.Linear(256, 10)</code> outputs raw logits—never add <code>nn.Softmax()</code> here when using <code>nn.CrossEntropyLoss()</code>, because PyTorch fuses LogSoftmax + NLLLoss internally for numerical stability.</li>
+            </ul>
+          </div>
+        </div>
+
+        <!-- Step 6 -->
+        <div class="acc-item">
+          <button type="button" class="acc-trigger">
+            <span class="acc-title-wrap">
+              <span class="acc-step-pill">Step 6</span>
+              <span class="acc-title">Phase 1 — Feature Extraction Training Loop (LR = 1e-3)</span>
+            </span>
+            <span class="acc-chevron">▼</span>
+          </button>
+          <div class="acc-panel">
+            <div class="snippet-box">optimizer = optim.Adam(filter(lambda p: p.requires_grad, model.parameters()), lr=1e-3)
+# Inside train_one_epoch:
+optimizer.zero_grad()
+outputs = model(images)
+loss = criterion(outputs, labels)
+loss.backward()
+optimizer.step()</div>
+            <ul class="explain-list">
+              <li><strong><code>filter(lambda p: p.requires_grad, ...)</code>:</strong> Passes only the unfrozen classifier parameters to Adam so frozen layers consume zero optimizer state memory.</li>
+              <li><strong>Why <code>optimizer.zero_grad()</code> is mandatory:</strong> PyTorch accumulates gradients by default across backward passes. Clearing them at the start of every batch prevents gradients from previous batches from corrupting the current update.</li>
+              <li><strong><code>model.train()</code> vs <code>model.eval()</code>:</strong> <code>model.train()</code> activates Dropout(0.5); <code>model.eval()</code> + <code>torch.no_grad()</code> disables Dropout and stops gradient tracking during validation/testing.</li>
+            </ul>
+          </div>
+        </div>
+
+        <!-- Step 7 -->
+        <div class="acc-item">
+          <button type="button" class="acc-trigger">
+            <span class="acc-title-wrap">
+              <span class="acc-step-pill">Step 7</span>
+              <span class="acc-title">Phase 2 — Unfreeze Conv3–Conv5 &amp; Fine-Tune (LR = 1e-5)</span>
+            </span>
+            <span class="acc-chevron">▼</span>
+          </button>
+          <div class="acc-panel">
+            <div class="snippet-box">for param in model.features[6:].parameters():
+    param.requires_grad = True
+optimizer = optim.Adam(filter(lambda p: p.requires_grad, model.parameters()), lr=1e-5)</div>
+            <ul class="explain-list">
+              <li><strong>Why <code>model.features[6:]</code>?</strong> Indices <code>0–5</code> hold Conv1 + ReLU + MaxPool + Conv2 + ReLU + MaxPool (universal edge/curve detectors that stay frozen). Indices <code>6–12</code> hold Conv3, Conv4, and Conv5 (higher-level shape detectors we adapt to handwritten strokes).</li>
+              <li><strong>Why drop LR 100× (<code>1e-3 → 1e-5</code>)?</strong> Pre-trained convolutional filters already hold valuable ImageNet knowledge. A tiny learning rate gently polishes them for MNIST instead of causing catastrophic forgetting.</li>
+            </ul>
+          </div>
+        </div>
+
+        <!-- Step 8 -->
+        <div class="acc-item">
+          <button type="button" class="acc-trigger">
+            <span class="acc-title-wrap">
+              <span class="acc-step-pill">Step 8</span>
+              <span class="acc-title">Evaluate on Held-Out Test Set &amp; Classification Report</span>
+            </span>
+            <span class="acc-chevron">▼</span>
+          </button>
+          <div class="acc-panel">
+            <div class="snippet-box">test_loss, test_acc, y_pred, y_true = evaluate(model, test_loader)
+print(classification_report(y_true, y_pred, digits=4))</div>
+            <ul class="explain-list">
+              <li><strong><code>outputs.argmax(dim=1)</code>:</strong> Picks the digit index (0–9) with the highest logit score for every test image.</li>
+              <li><strong><code>classification_report</code>:</strong> Prints per-digit Precision, Recall, and F1-Score to 4 decimal places so students can spot which digits (like <code>4</code> vs <code>9</code>) are hardest.</li>
+            </ul>
+          </div>
+        </div>
+
+        <!-- Step 9 -->
+        <div class="acc-item">
+          <button type="button" class="acc-trigger">
+            <span class="acc-title-wrap">
+              <span class="acc-step-pill">Step 9</span>
+              <span class="acc-title">Visualizations &amp; Saving Trained Weights (.pth)</span>
+            </span>
+            <span class="acc-chevron">▼</span>
+          </button>
+          <div class="acc-panel">
+            <div class="snippet-box">plt.axvline(EPOCHS_FEATURE + 0.5, color="gray", linestyle="--", label="Fine-Tuning Starts")
+sns.heatmap(confusion_matrix(y_true, y_pred), annot=True, fmt="d", cmap="Blues")
+torch.save(model.state_dict(), "alexnet_mnist_transfer.pth")</div>
+            <ul class="explain-list">
+              <li><strong>Combined Curves:</strong> Concatenates Phase 1 (Epochs 1–5) and Phase 2 (Epochs 6–8) with a vertical dashed line at <code>5.5</code> showing the exact moment fine-tuning starts.</li>
+              <li><strong>Confusion Matrix &amp; 3×5 Grid:</strong> Seaborn's heatmap highlights exact digit confusions, while the 3×5 grid colors correct predictions green and mistakes red.</li>
+              <li><strong><code>torch.save(model.state_dict(), ...)</code>:</strong> Saves all learned weights and biases cleanly in PyTorch's recommended <code>.pth</code> state-dictionary format.</li>
+            </ul>
+          </div>
+        </div>
+
+      </div>
+    </section>
+
+    <!-- ================================================================= -->
+    <!-- 6. RESNET50 (KERAS) VS. ALEXNET (PYTORCH) COMPARISON TABLE        -->
+    <!-- ================================================================= -->
+    <section id="comparison" class="sec-card accent-emerald">
+      <div class="sec-head">
+        <span class="sec-num">Side-by-Side</span>
+        <h2 class="sec-title">Practical 01 (ResNet50 / Keras) vs. Practical 02 (AlexNet / PyTorch)</h2>
+      </div>
+
+      <div class="table-wrap">
+        <table class="styled-tbl">
+          <thead>
+            <tr>
+              <th>Feature / Concept</th>
+              <th>Practical 01: ResNet50 (TensorFlow / Keras)</th>
+              <th>Practical 02: AlexNet (PyTorch / Torchvision)</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><strong>Framework</strong></td>
+              <td>TensorFlow / Keras (<code>tf.keras.applications</code>)</td>
+              <td>PyTorch / Torchvision (<code>torchvision.models</code>)</td>
+            </tr>
+            <tr>
+              <td><strong>Architecture Depth &amp; Year</strong></td>
+              <td>50 layers (He et al., 2015)</td>
+              <td>8 learned layers: 5 Conv + 3 FC (Krizhevsky et al., 2012)</td>
+            </tr>
+            <tr>
+              <td><strong>Skip Connections</strong></td>
+              <td>Yes — Residual blocks (<code>F(x) + x</code>)</td>
+              <td>No — Sequential straight-through CNN</td>
+            </tr>
+            <tr>
+              <td><strong>Batch Normalization</strong></td>
+              <td>Yes — must stay frozen in Phase 2</td>
+              <td>No — invented in 2012 before BatchNorm (2015)</td>
+            </tr>
+            <tr>
+              <td><strong>Input Size &amp; Layout</strong></td>
+              <td><code>(64, 64, 3)</code> Channels-Last (H, W, C)</td>
+              <td><code>(3, 224, 224)</code> Channels-First (C, H, W)</td>
+            </tr>
+            <tr>
+              <td><strong>Freezing Syntax</strong></td>
+              <td><code>base_model.trainable = False</code></td>
+              <td><code>param.requires_grad = False</code></td>
+            </tr>
+            <tr>
+              <td><strong>Classifier Replacement</strong></td>
+              <td><code>include_top=False</code> + Functional API head</td>
+              <td>Assign new <code>nn.Sequential(...)</code> to <code>model.classifier</code></td>
+            </tr>
+            <tr>
+              <td><strong>Loss Function</strong></td>
+              <td><code>sparse_categorical_crossentropy</code> (needs Softmax)</td>
+              <td><code>nn.CrossEntropyLoss()</code> (takes raw logits, no Softmax)</td>
+            </tr>
+            <tr>
+              <td><strong>Save Format</strong></td>
+              <td><code>model.save("resnet50_mnist_transfer.keras")</code></td>
+              <td><code>torch.save(model.state_dict(), "alexnet_mnist_transfer.pth")</code></td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- ================================================================= -->
+    <!-- 7. 7 INTERACTIVE VIVA FLASHCARDS                                  -->
+    <!-- ================================================================= -->
+    <section id="viva" class="sec-card accent-purple">
+      <div class="sec-head">
+        <span class="sec-num">Viva Prep</span>
+        <h2 class="sec-title">7 Interactive Viva Flashcards</h2>
+      </div>
+      <div class="step-controls">
+        <button id="viva-reveal-all" type="button" class="timer-btn">Reveal All</button>
+        <button id="viva-hide-all" type="button" class="timer-btn">Hide All</button>
+      </div>
+
+      <div id="viva-grid" class="viva-grid"></div>
+    </section>
+
+  </main>
+
+  <!-- =================================================================== -->
+  <!-- 8. CLEAN ACADEMIC FOOTER                                            -->
+  <!-- =================================================================== -->
+  <footer class="footer">
+    B.Sc. Computer Science — Semester V • Deep Learning Lab
+  </footer>
+
+  <!-- =================================================================== -->
+  <!-- PURE VANILLA JAVASCRIPT (Zero External Dependencies)                -->
+  <!-- =================================================================== -->
+  <script>
+    document.addEventListener('DOMContentLoaded', function () {
+      /* -----------------------------------------------------------------
+         1. AUTO-STARTING LIVE STUDY TIMER (Visibility Auto-Pause)
+         ----------------------------------------------------------------- */
+      var timerPill = document.getElementById('study-timer-pill');
+      var timerDisplay = document.getElementById('timer-display');
+      var timerToggleBtn = document.getElementById('timer-toggle-btn');
+      var timerResetBtn = document.getElementById('timer-reset-btn');
+
+      var elapsedSec = 0;
+      var manualPause = false;
+      var tabHidden = document.visibilityState === 'hidden';
+
+      function formatTime(sec) {
+        var h = Math.floor(sec / 3600);
+        var m = Math.floor((sec % 3600) / 60);
+        var s = sec % 60;
+        var mm = String(m).padStart(2, '0');
+        var ss = String(s).padStart(2, '0');
+        return h > 0 ? String(h).padStart(2, '0') + ':' + mm + ':' + ss : mm + ':' + ss;
+      }
+
+      function updateTimerUI() {
+        var paused = manualPause || tabHidden;
+        timerDisplay.textContent = formatTime(elapsedSec);
+        timerPill.classList.toggle('is-paused', paused);
+        timerToggleBtn.textContent = manualPause ? 'Resume' : 'Pause';
+      }
+
+      setInterval(function () {
+        if (!manualPause && !tabHidden) {
+          elapsedSec += 1;
+          timerDisplay.textContent = formatTime(elapsedSec);
+        }
+      }, 1000);
+
+      timerToggleBtn.addEventListener('click', function () {
+        manualPause = !manualPause;
+        updateTimerUI();
+      });
+
+      timerResetBtn.addEventListener('click', function () {
+        elapsedSec = 0;
+        updateTimerUI();
+      });
+
+      document.addEventListener('visibilitychange', function () {
+        tabHidden = document.visibilityState === 'hidden';
+        updateTimerUI();
+      });
+
+      /* -----------------------------------------------------------------
+         2. ONE-CLICK COPY BUTTONS (Textarea Fallback for Sandboxed Iframes)
+         ----------------------------------------------------------------- */
+      document.querySelectorAll('[data-copy-target]').forEach(function (btn) {
+        btn.addEventListener('click', function () {
+          var targetEl = document.getElementById(btn.getAttribute('data-copy-target'));
+          if (!targetEl) return;
+          var text = targetEl.textContent.trim();
+          var ta = document.createElement('textarea');
+          ta.value = text;
+          ta.setAttribute('readonly', '');
+          ta.style.position = 'fixed';
+          ta.style.opacity = '0';
+          document.body.appendChild(ta);
+          ta.select();
+          try {
+            document.execCommand('copy');
+            var origText = btn.textContent;
+            btn.textContent = 'Copied!';
+            btn.classList.add('copied');
+            setTimeout(function () {
+              btn.textContent = origText;
+              btn.classList.remove('copied');
+            }, 2000);
+          } catch (err) {
+            btn.textContent = 'Select & Copy';
+          }
+          document.body.removeChild(ta);
+        });
+      });
+
+      /* -----------------------------------------------------------------
+         3. INTERACTIVE ALEXNET ARCHITECTURE & FREEZING VISUALIZER
+         ----------------------------------------------------------------- */
+      var phaseBtns = document.querySelectorAll('.phase-btn');
+      var blkConv3 = document.getElementById('blk-conv3');
+      var blkConv4 = document.getElementById('blk-conv4');
+      var blkConv5 = document.getElementById('blk-conv5');
+      var mFrozen = document.getElementById('m-frozen');
+      var mTrain = document.getElementById('m-train');
+      var mLr = document.getElementById('m-lr');
+      var mNote = document.getElementById('m-note');
+
+      function setBlockState(el, isTrainable) {
+        el.className = 'arch-block ' + (isTrainable ? 'state-trainable' : 'state-frozen');
+        el.querySelector('.arch-icon').textContent = isTrainable ? '🔥' : '🔒';
+        el.querySelector('.arch-tag').textContent = isTrainable ? 'Trainable' : 'Frozen';
+      }
+
+      phaseBtns.forEach(function (btn) {
+        btn.addEventListener('click', function () {
+          var phase = btn.getAttribute('data-phase');
+          phaseBtns.forEach(function (b) { b.classList.remove('active'); });
+          btn.classList.add('active');
+
+          if (phase === '1') {
+            setBlockState(blkConv3, false);
+            setBlockState(blkConv4, false);
+            setBlockState(blkConv5, false);
+            mFrozen.textContent = '~2.47M (Conv1–Conv5)';
+            mTrain.textContent = '~2.36M (Classifier Head)';
+            mLr.textContent = '1e-3 (0.001)';
+            mNote.innerHTML = '<strong>Phase 1 Strategy (Feature Extraction):</strong> All 5 ImageNet convolutional blocks stay frozen (<code>requires_grad = False</code>) so we only train our newly initialized 10-digit classifier head safely at <code>lr = 1e-3</code>.';
+          } else {
+            setBlockState(blkConv3, true);
+            setBlockState(blkConv4, true);
+            setBlockState(blkConv5, true);
+            mFrozen.textContent = '~0.33M (Conv1–Conv2)';
+            mTrain.textContent = '~4.50M (Conv3–Conv5 + Head)';
+            mLr.textContent = '1e-5 (0.00001 — 100× smaller)';
+            mNote.innerHTML = '<strong>Phase 2 Strategy (Fine-Tuning):</strong> Conv1–Conv2 stay frozen to preserve universal edge/curve filters, while <code>model.features[6:]</code> (Conv3–Conv5) + Custom Classifier train together at a gentle <code>lr = 1e-5</code>.';
+          }
+        });
+      });
+
+      /* -----------------------------------------------------------------
+         4. LINE-BY-LINE ACCORDION CONTROLS
+         ----------------------------------------------------------------- */
+      var accItems = document.querySelectorAll('.acc-item');
+      accItems.forEach(function (item) {
+        item.querySelector('.acc-trigger').addEventListener('click', function () {
+          item.classList.toggle('open');
+        });
+      });
+
+      document.getElementById('expand-all-btn').addEventListener('click', function () {
+        accItems.forEach(function (item) { item.classList.add('open'); });
+      });
+
+      document.getElementById('collapse-all-btn').addEventListener('click', function () {
+        accItems.forEach(function (item) { item.classList.remove('open'); });
+      });
+
+      /* -----------------------------------------------------------------
+         5. 7 INTERACTIVE VIVA FLASHCARDS
+         ----------------------------------------------------------------- */
+      var vivaData = [
+        {
+          q: '1. Why did we switch to PyTorch for AlexNet instead of tf.keras.applications?',
+          a: 'tf.keras.applications does not include a pre-trained AlexNet model (its built-in CNNs start at VGG16/ResNet50). PyTorch\'s torchvision.models provides genuine ImageNet-pretrained AlexNet weights out of the box via alexnet(weights=AlexNet_Weights.DEFAULT).'
+        },
+        {
+          q: '2. Why do we resize 28×28 MNIST digits to 224×224 and convert them to 3 channels?',
+          a: 'AlexNet\'s first layer (Conv1) expects 3 RGB channels and uses an 11×11 kernel with stride 4 followed by multiple pooling layers. Converting grayscale to 3 channels and resizing to 224×224 matches AlexNet\'s native ImageNet input geometry.'
+        },
+        {
+          q: '3. What is the difference between freezing layers in Keras vs. PyTorch?',
+          a: 'In Keras, you set layer.trainable = False and must call model.compile() again for the change to take effect. In PyTorch, you set param.requires_grad = False on the parameter tensors and pass only active parameters (filter(lambda p: p.requires_grad, model.parameters())) to the optimizer.'
+        },
+        {
+          q: '4. Why don\'t we put a Softmax layer at the end of our PyTorch AlexNet classifier?',
+          a: 'Because nn.CrossEntropyLoss() internally combines LogSoftmax and Negative Log-Likelihood Loss (NLLLoss) in one numerically stable operation. Adding a Softmax layer would apply Softmax twice and hurt gradient flow.'
+        },
+        {
+          q: '5. Why do we freeze Conv1–Conv2 and only unfreeze Conv3–Conv5 (features[6:]) during fine-tuning?',
+          a: 'Conv1 and Conv2 learn universal low-level features (edges, lines, simple curves) that are already ideal for handwritten digits. Conv3–Conv5 learn higher-level shapes, so unfreezing them adapts AlexNet\'s representations specifically to MNIST strokes.'
+        },
+        {
+          q: '6. Why does AlexNet not need special BatchNormalization freezing like ResNet50?',
+          a: 'AlexNet was published in 2012—three years before Batch Normalization was invented in 2015. Because AlexNet contains zero BatchNorm layers, there are no running mean/variance statistics to freeze.'
+        },
+        {
+          q: '7. Why must we lower the learning rate from 1e-3 to 1e-5 during Phase 2 fine-tuning?',
+          a: 'A high learning rate (1e-3) works for randomly initialized classifier weights in Phase 1, but would make large updates that destroy AlexNet\'s valuable ImageNet convolutional filters in Phase 2 (catastrophic forgetting). Dropping LR 100× to 1e-5 ensures gentle adaptation.'
+        }
+      ];
+
+      var vivaGrid = document.getElementById('viva-grid');
+      vivaData.forEach(function (item, idx) {
+        var card = document.createElement('article');
+        card.className = 'viva-card';
+        card.innerHTML =
+          '<div>' +
+            '<div class="viva-q-num">Viva Card ' + (idx + 1) + ' of 7</div>' +
+            '<div class="viva-q">' + item.q + '</div>' +
+          '</div>' +
+          '<div class="viva-a">' + item.a + '</div>' +
+          '<div class="viva-hint">Click to reveal answer ↻</div>';
+
+        card.addEventListener('click', function () {
+          card.classList.toggle('revealed');
+          card.querySelector('.viva-hint').textContent = card.classList.contains('revealed')
+            ? 'Click to hide answer ▲'
+            : 'Click to reveal answer ↻';
+        });
+
+        vivaGrid.appendChild(card);
+      });
+
+      document.getElementById('viva-reveal-all').addEventListener('click', function () {
+        document.querySelectorAll('.viva-card').forEach(function (c) {
+          c.classList.add('revealed');
+          c.querySelector('.viva-hint').textContent = 'Click to hide answer ▲';
+        });
+      });
+
+      document.getElementById('viva-hide-all').addEventListener('click', function () {
+        document.querySelectorAll('.viva-card').forEach(function (c) {
+          c.classList.remove('revealed');
+          c.querySelector('.viva-hint').textContent = 'Click to reveal answer ↻';
+        });
+      });
+    });
+  </script>
+</body>
+</html>
